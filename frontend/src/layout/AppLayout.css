@@ -1,0 +1,95 @@
+.app-layout {
+  min-height: 100vh;
+}
+
+.app-sider-brand {
+  height: var(--layout-header-height);
+  padding: 0 var(--space-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-surface);
+  font-size: var(--font-size-body-lg);
+  font-weight: var(--font-weight-strong);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-bottom: 1px solid var(--color-sider-divider);
+}
+
+.app-layout .app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  height: var(--layout-header-height);
+  padding: 0 var(--space-lg);
+  background-color: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.app-header-left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+
+.app-header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  flex-shrink: 0;
+}
+
+.app-brand-title {
+  font-size: var(--font-size-body-lg);
+  font-weight: var(--font-weight-strong);
+  color: var(--color-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-layout .app-content {
+  padding: var(--layout-content-padding-desktop);
+  background-color: var(--color-background);
+  min-height: calc(100vh - var(--layout-header-height));
+}
+
+.app-content-inner {
+  background-color: var(--color-surface);
+  padding: var(--space-lg);
+  border-radius: var(--radius-surface);
+  min-height: 100%;
+}
+
+@media (max-width: 991px) {
+  .app-layout .app-header {
+    padding: 0 var(--space-sm);
+    gap: var(--space-xs);
+  }
+
+  .app-header-left {
+    gap: var(--space-xs);
+  }
+
+  .app-header-actions .ant-btn {
+    padding-inline: var(--space-sm);
+  }
+
+  .app-layout .app-content {
+    padding: var(--layout-content-padding-mobile);
+  }
+
+  .app-content-inner {
+    padding: var(--space-md);
+  }
+
+  .app-nav-menu.ant-menu .ant-menu-item,
+  .app-nav-menu.ant-menu .ant-menu-submenu-title {
+    min-height: var(--layout-touch-target-mobile);
+    height: auto;
+    line-height: var(--layout-touch-target-mobile);
+  }
+}
