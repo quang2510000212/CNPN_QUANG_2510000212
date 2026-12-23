@@ -120,7 +120,7 @@ export const MENU_ITEMS = [
         label: 'Vai trò và quyền',
         path: '/quan-tri/vai-tro',
         permission: 'ROLE_MANAGE',
-        isImplemented: false,
+        isImplemented: true,
       },
       {
         key: 'loan-rules',

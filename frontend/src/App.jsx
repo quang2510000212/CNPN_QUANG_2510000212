@@ -10,6 +10,7 @@ import { CatalogPage } from './pages/CatalogPage';
 import { ForbiddenPage } from './pages/ForbiddenPage';
 import { HomePage } from './pages/HomePage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { RolesPermissionsPage } from './pages/RolesPermissionsPage';
 import { appTheme } from './theme/themeConfig';
 
 export function AppRoutes() {
@@ -23,6 +24,14 @@ export function AppRoutes() {
           element={
             <ProtectedRoute>
               <AccountPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/quan-tri/vai-tro"
+          element={
+            <ProtectedRoute permission="ROLE_MANAGE">
+              <RolesPermissionsPage />
             </ProtectedRoute>
           }
         />
