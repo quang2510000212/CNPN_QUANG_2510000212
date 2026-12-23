@@ -14,7 +14,7 @@ Kế hoạch đã duyệt: [docs/ke-hoach-giai-doan-1.md](docs/ke-hoach-giai-doa
 - `scripts/kiem-tra-truy-vet.py`: kiểm tra đủ mã, đủ liên kết, link nội bộ, ma trận quyền khớp với FSD và hợp đồng API.
 - Jira ghi được: đã tạo `CQ2-1`.
 - `CLAUDE.md`, `rule.md`, `AGENTS.md`, `docs/coding-standards.md`, skill `clean-code`.
-- Figma: ghi được dù seat là View (đã tạo rồi xóa một frame tạm, file vẫn trống). Chưa vẽ màn hình nào.
+- Figma: đã vẽ 18 frame Desktop, 6 frame Mobile, 20 khung phụ (tab, drawer, modal), token và component dùng chung. **Chờ duyệt**. Link từng frame ở `docs/analysis/04-thiet-ke-ui.md`.
 
 ## Đang chặn, chờ người dùng
 
@@ -25,9 +25,8 @@ Zip gốc đã thất lạc. Ngày 2026-12-23 người dùng đồng ý soạn l
 
 ## Bước tiếp theo
 
-1. Vẽ Figma (bước 6 của kế hoạch): vẽ thử một frame, rồi token, component, 18 frame Desktop và 6 frame Mobile. Ghi link từng frame vào `04`. Nên mở phiên mới.
-2. `gh` đăng nhập xong: tạo PR vào `develop` khi tài liệu hoàn tất.
-3. Hết Giai đoạn 1 thì dừng, chờ duyệt.
+1. `gh` đăng nhập xong: tạo PR vào `develop` khi tài liệu hoàn tất.
+2. Hết Giai đoạn 1 thì dừng, chờ duyệt.
 
 ## Lưu ý
 

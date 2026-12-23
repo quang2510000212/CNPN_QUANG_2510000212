@@ -1,6 +1,6 @@
 # 04. Thiết kế giao diện
 
-Mã BR, FR, UC, SCR lấy từ [00-ma-tran-truy-vet.md](00-ma-tran-truy-vet.md). Đây là đặc tả để dựng Figma và code frontend. Chưa có frame nào được vẽ.
+Mã BR, FR, UC, SCR lấy từ [00-ma-tran-truy-vet.md](00-ma-tran-truy-vet.md). Đây là đặc tả để dựng Figma và code frontend. Bản vẽ: [file Figma](https://www.figma.com/design/x7s8dfEacEzTZXKkZqi6AI/?node-id=0-1), trang "Màn hình"; component dùng chung và các trạng thái tải, rỗng, lỗi, 403, 404 ở [trang "Component"](https://www.figma.com/design/x7s8dfEacEzTZXKkZqi6AI/?node-id=10-2). Số liệu và tên trong bản vẽ là dữ liệu mẫu. Bản vẽ khác tài liệu thì theo tài liệu.
 
 ## 1. Nguyên tắc chung
 
@@ -107,7 +107,7 @@ Menu hiện theo **mã quyền**, không theo tên vai trò. Nhóm không còn m
 - **Trường:** đăng nhập (tên đăng nhập hoặc email, mật khẩu); đăng ký (tên đăng nhập, họ, tên, email, mật khẩu, nhập lại); quên mật khẩu (tên đăng nhập hoặc email). Không có cột, bộ lọc.
 - **Hành động:** "Đăng nhập", "Đăng ký", "Quên mật khẩu?", "Gửi email", "Đăng xuất" (ở header); không cần mã quyền.
 - **Trạng thái và lỗi:** sai tài khoản hoặc mật khẩu; tài khoản bị khóa; email đã được dùng; mật khẩu nhập lại không khớp; đã gửi email đặt lại mật khẩu; cần xác minh email trước khi vào hệ thống. Không kết nối được Keycloak thì header hiện cảnh báo.
-- **Figma:** chưa vẽ
+- **Figma:** [Desktop](https://www.figma.com/design/x7s8dfEacEzTZXKkZqi6AI/?node-id=11-2), [Mobile](https://www.figma.com/design/x7s8dfEacEzTZXKkZqi6AI/?node-id=12-517), [Đăng ký](https://www.figma.com/design/x7s8dfEacEzTZXKkZqi6AI/?node-id=15-1501), [Xác minh email](https://www.figma.com/design/x7s8dfEacEzTZXKkZqi6AI/?node-id=15-1533), [Quên mật khẩu](https://www.figma.com/design/x7s8dfEacEzTZXKkZqi6AI/?node-id=15-1538)
 
 ### SCR-02 Trang chủ
 
@@ -118,7 +118,7 @@ Menu hiện theo **mã quyền**, không theo tên vai trò. Nhóm không còn m
 - **Trường:** ô tìm (tên sách, tác giả, ISBN); thẻ sách; 8 cuốn mỗi khối.
 - **Hành động:** "Tìm sách" sang SCR-03 kèm từ khóa; bấm thẻ sang SCR-04; không cần mã quyền.
 - **Trạng thái và lỗi:** "Gợi ý cho bạn" chỉ hiện khi đã đăng nhập, lỗi hoặc rỗng thì ẩn. "Chưa có sách nào trong thư viện"; "Không tải được danh sách sách mới".
-- **Figma:** chưa vẽ
+- **Figma:** [Desktop](https://www.figma.com/design/x7s8dfEacEzTZXKkZqi6AI/?node-id=11-23), [Mobile](https://www.figma.com/design/x7s8dfEacEzTZXKkZqi6AI/?node-id=12-537)
 
 ### SCR-03 Tra cứu sách
 
@@ -129,7 +129,7 @@ Menu hiện theo **mã quyền**, không theo tên vai trò. Nhóm không còn m
 - **Bộ lọc:** từ khóa, thể loại, tác giả, nhà xuất bản, từ năm, đến năm, "Chỉ còn sách". Sắp xếp: tên, năm xuất bản, mới thêm.
 - **Hành động:** tìm, lọc, sắp xếp, mở SCR-04; không cần mã quyền.
 - **Trạng thái và lỗi:** "Không tìm thấy sách phù hợp"; "Không tải được danh sách sách"; dòng "Tổng n đầu sách".
-- **Figma:** chưa vẽ
+- **Figma:** [Desktop](https://www.figma.com/design/x7s8dfEacEzTZXKkZqi6AI/?node-id=11-146), [Mobile](https://www.figma.com/design/x7s8dfEacEzTZXKkZqi6AI/?node-id=12-692)
 
 ### SCR-04 Chi tiết sách
 
@@ -143,7 +143,7 @@ Menu hiện theo **mã quyền**, không theo tên vai trò. Nhóm không còn m
   - "Đặt trước": cần `RESERVATION_OWN`, chỉ hiện khi không còn bản sẵn sàng. Đặt xong đổi thành "Đã đặt trước".
   - Theo CH-02, CH-05: thẻ bị khóa, hết hạn, còn phạt chưa đóng hoặc đang giữ sách quá hạn thì nút bị vô hiệu, lý do ghi ngay dưới nút.
 - **Trạng thái và lỗi:** lý do vô hiệu: "Thẻ của bạn đã bị khóa", "Thẻ của bạn đã hết hạn", "Bạn còn khoản phạt chưa đóng", "Bạn đang giữ sách quá hạn". Lỗi khác: đã đặt trước sách này; đang mượn sách này; "Không đặt trước được sách". Id sai: 404. Lỗi sách tương tự thì ẩn khối đó.
-- **Figma:** chưa vẽ
+- **Figma:** [Desktop](https://www.figma.com/design/x7s8dfEacEzTZXKkZqi6AI/?node-id=11-331), [Mobile](https://www.figma.com/design/x7s8dfEacEzTZXKkZqi6AI/?node-id=12-857)
 
 ### SCR-05 Tài khoản và thông báo
 
@@ -154,7 +154,7 @@ Menu hiện theo **mã quyền**, không theo tên vai trò. Nhóm không còn m
 - **Trường:** tab Hồ sơ: mã thẻ, loại độc giả, hạn thẻ, trạng thái thẻ, email, vai trò (chỉ đọc); họ tên, số điện thoại (sửa được). Tab Thông báo: biểu tượng loại, tiêu đề, nội dung, thời gian, đã đọc hay chưa; phân trang. Loại: sắp đến hạn, quá hạn, sách đặt trước đã sẵn sàng, hệ thống.
 - **Hành động:** "Lưu hồ sơ", đánh dấu đã đọc, "Đánh dấu tất cả đã đọc": chỉ cần đăng nhập.
 - **Trạng thái và lỗi:** "Vui lòng nhập họ tên"; "Số điện thoại không hợp lệ"; "Đã cập nhật hồ sơ"; cảnh báo khi chưa có số điện thoại; "Tài khoản của bạn không có hồ sơ độc giả" (ẩn form thẻ); "Email này đã gắn với hồ sơ khác, vui lòng liên hệ thủ thư" (CH-07); "Chưa có thông báo".
-- **Figma:** chưa vẽ
+- **Figma:** [Desktop](https://www.figma.com/design/x7s8dfEacEzTZXKkZqi6AI/?node-id=11-440), [Mobile](https://www.figma.com/design/x7s8dfEacEzTZXKkZqi6AI/?node-id=12-946), [Tab Thông báo](https://www.figma.com/design/x7s8dfEacEzTZXKkZqi6AI/?node-id=15-1550)
 
 ### SCR-06 Sách của tôi: đang mượn, lịch sử, đặt trước, phạt
 
@@ -171,7 +171,7 @@ Menu hiện theo **mã quyền**, không theo tên vai trò. Nhóm không còn m
   - "Gia hạn" (có xác nhận): cần `LOAN_RENEW_OWN`. Vô hiệu kèm lý do khi: sách quá hạn, hết số lần gia hạn, có người đang đặt trước, hoặc theo CH-03 (thẻ khóa, hết hạn, còn phạt chưa đóng).
   - "Hủy" đặt trước đang chờ hoặc sẵn sàng (có xác nhận): cần `RESERVATION_OWN`.
 - **Trạng thái và lỗi:** "Đã gia hạn, hạn trả mới dd/MM/yyyy"; "Đã hủy đặt trước"; lỗi gia hạn hiện đúng lý do server trả về. Rỗng: "Bạn chưa mượn cuốn sách nào", "Chưa có lịch sử mượn", "Bạn chưa đặt trước cuốn sách nào", "Bạn không có khoản phạt nào".
-- **Figma:** chưa vẽ
+- **Figma:** [Desktop](https://www.figma.com/design/x7s8dfEacEzTZXKkZqi6AI/?node-id=11-511), [Mobile](https://www.figma.com/design/x7s8dfEacEzTZXKkZqi6AI/?node-id=12-1007), [Tab Lịch sử](https://www.figma.com/design/x7s8dfEacEzTZXKkZqi6AI/?node-id=15-1614), [Tab Đặt trước](https://www.figma.com/design/x7s8dfEacEzTZXKkZqi6AI/?node-id=15-1662), [Tab Phạt](https://www.figma.com/design/x7s8dfEacEzTZXKkZqi6AI/?node-id=15-1713)
 
 ### SCR-07 Quản lý sách và bản sao
 
@@ -189,7 +189,7 @@ Menu hiện theo **mã quyền**, không theo tên vai trò. Nhóm không còn m
   - "Import Excel", "Tải file mẫu", "Xuất Excel": `BOOK_IMPORT`.
 - **Import:** file `.xlsx` tối đa 5 MB; tùy chọn "Bỏ qua dòng lỗi"; kết quả gồm số dòng đã nhập, số dòng bỏ qua, bảng lỗi (dòng, lỗi). Giá trống hoặc không lớn hơn 0 là lỗi dòng (CH-04).
 - **Trạng thái và lỗi:** "ISBN đã tồn tại"; "Mã vạch đã tồn tại"; "Giá sách phải lớn hơn 0"; không xóa được sách hoặc bản sao đang mượn hoặc có lịch sử; lưu được sách nhưng tải ảnh lỗi; "Chưa nhập dòng nào, sửa file rồi thử lại"; "Không có sách phù hợp".
-- **Figma:** chưa vẽ
+- **Figma:** [Desktop](https://www.figma.com/design/x7s8dfEacEzTZXKkZqi6AI/?node-id=12-1110), [Drawer đầu sách](https://www.figma.com/design/x7s8dfEacEzTZXKkZqi6AI/?node-id=15-1752), [Drawer bản sao](https://www.figma.com/design/x7s8dfEacEzTZXKkZqi6AI/?node-id=15-1805), [Modal import](https://www.figma.com/design/x7s8dfEacEzTZXKkZqi6AI/?node-id=15-1878)
 
 ### SCR-08 Danh mục: thể loại, tác giả, nhà xuất bản
 
@@ -200,7 +200,7 @@ Menu hiện theo **mã quyền**, không theo tên vai trò. Nhóm không còn m
 - **Cột và trường:** tên (bắt buộc, tối đa 255), mô tả (tối đa 1000), thao tác. Không có bộ lọc.
 - **Hành động:** "Thêm", "Sửa", "Xóa": `BOOK_MANAGE`.
 - **Trạng thái và lỗi:** tên đã tồn tại; "Không xóa được: đang được sách sử dụng"; bảng rỗng theo từng loại.
-- **Figma:** chưa vẽ
+- **Figma:** [Desktop](https://www.figma.com/design/x7s8dfEacEzTZXKkZqi6AI/?node-id=12-1339), [Modal thể loại](https://www.figma.com/design/x7s8dfEacEzTZXKkZqi6AI/?node-id=15-1911)
 
 ### SCR-09 Quản lý độc giả
 
@@ -213,7 +213,7 @@ Menu hiện theo **mã quyền**, không theo tên vai trò. Nhóm không còn m
 - **Trường:** họ tên, email, số điện thoại, loại, hạn thẻ; mã thẻ tự sinh. Gia hạn thẻ: số tháng từ 1 đến 48.
 - **Hành động:** xem chi tiết và "Xuất Excel": `READER_VIEW`. "Thêm độc giả", "Sửa", "Gia hạn", "Khóa"/"Mở khóa": `READER_MANAGE`.
 - **Trạng thái và lỗi:** "Email đã được sử dụng"; "Email không hợp lệ"; số tháng ngoài khoảng; "Không có độc giả phù hợp".
-- **Figma:** chưa vẽ
+- **Figma:** [Desktop](https://www.figma.com/design/x7s8dfEacEzTZXKkZqi6AI/?node-id=12-1455), [Modal độc giả](https://www.figma.com/design/x7s8dfEacEzTZXKkZqi6AI/?node-id=15-1927), [Modal gia hạn thẻ](https://www.figma.com/design/x7s8dfEacEzTZXKkZqi6AI/?node-id=15-1959)
 
 ### SCR-10 Lập phiếu mượn
 
@@ -225,7 +225,7 @@ Menu hiện theo **mã quyền**, không theo tên vai trò. Nhóm không còn m
 - **Cột:** STT, mã vạch, thao tác. Kết quả: tên sách, mã bản sao, hạn trả.
 - **Hành động:** "Kiểm tra", quét thêm, "Xóa" dòng, "Lập phiếu", "Làm lại", "Phiếu mới": `LOAN_CREATE`. Tab đi theo thứ tự mã thẻ, mã vạch, "Lập phiếu". Sau "Kiểm tra" đạt, focus chuyển sang ô mã vạch; "Phiếu mới" đưa focus về ô mã thẻ.
 - **Trạng thái và lỗi:** không tìm thấy thẻ; lý do không đủ điều kiện (thẻ khóa, hết hạn, đạt số sách tối đa, còn phạt, đang giữ sách quá hạn); mã đã có trong danh sách; vượt số cuốn còn được mượn; bản sao không sẵn sàng hoặc đang giữ cho người khác; "Không lập được phiếu mượn".
-- **Figma:** chưa vẽ
+- **Figma:** [Desktop](https://www.figma.com/design/x7s8dfEacEzTZXKkZqi6AI/?node-id=12-1671), [Lập phiếu xong](https://www.figma.com/design/x7s8dfEacEzTZXKkZqi6AI/?node-id=15-1972)
 
 ### SCR-11 Trả sách
 
@@ -237,7 +237,7 @@ Menu hiện theo **mã quyền**, không theo tên vai trò. Nhóm không còn m
 - **Kết quả:** tên sách, mã bản sao, ngày trả, tình trạng; khoản phạt: lý do, sách, số tiền, tổng.
 - **Hành động:** quét, chọn tình trạng, xóa dòng, "Xác nhận trả", "Phiếu trả mới": `LOAN_RETURN`. Link "Đi tới thu tiền phạt": chỉ hiện khi có `FINE_MANAGE`.
 - **Trạng thái và lỗi:** không có lượt mượn đang mở cho mã vạch; mã đã có trong danh sách; "Không xác nhận trả sách được"; "Không phát sinh khoản phạt nào"; ghi chú phạt hư hỏng/mất được tính khi xác nhận.
-- **Figma:** chưa vẽ
+- **Figma:** [Desktop](https://www.figma.com/design/x7s8dfEacEzTZXKkZqi6AI/?node-id=12-1778), [Trả sách xong](https://www.figma.com/design/x7s8dfEacEzTZXKkZqi6AI/?node-id=15-1999)
 
 ### SCR-12 Phiếu mượn và đặt trước
 
@@ -249,7 +249,7 @@ Menu hiện theo **mã quyền**, không theo tên vai trò. Nhóm không còn m
 - **Cột:** phiếu: mã phiếu, độc giả, số sách, ngày lập, người lập. Chi tiết: tên sách, mã bản sao, hạn trả, trạng thái, tình trạng sách. Đặt trước: sách, độc giả, vị trí hàng đợi, trạng thái kèm hạn giữ, ngày đặt.
 - **Hành động:** xem, lọc: `LOAN_CREATE`. "Xuất Excel" phiếu mượn: `LOAN_CREATE` (CH-01), xuất theo bộ lọc.
 - **Trạng thái và lỗi:** "Không có phiếu mượn nào"; "Không có lượt đặt trước nào"; "Không tải được danh sách". Đặt trước quá hạn giữ tự chuyển "Hết hạn" (UC-30), không có nút thao tác tay.
-- **Figma:** chưa vẽ
+- **Figma:** [Desktop](https://www.figma.com/design/x7s8dfEacEzTZXKkZqi6AI/?node-id=12-1892), [Tab Đặt trước](https://www.figma.com/design/x7s8dfEacEzTZXKkZqi6AI/?node-id=15-2058)
 
 ### SCR-13 Thu tiền phạt
 
@@ -261,7 +261,7 @@ Menu hiện theo **mã quyền**, không theo tên vai trò. Nhóm không còn m
 - **Cột:** mã, độc giả, sách, lý do (trả trễ, hư hỏng, làm mất), số tiền, trạng thái, ngày phát sinh, ngày thu, thao tác.
 - **Hành động:** "Thu tiền" (xác nhận kèm số tiền và tên độc giả) cho khoản chưa đóng; "Biên nhận" (PDF) cho khoản đã đóng: `FINE_MANAGE`.
 - **Trạng thái và lỗi:** "Đã thu n đ"; khoản này đã được thu; không tải được biên nhận; "Không có khoản phạt nào".
-- **Figma:** chưa vẽ
+- **Figma:** [Desktop](https://www.figma.com/design/x7s8dfEacEzTZXKkZqi6AI/?node-id=12-2095)
 
 ### SCR-14 Dashboard và báo cáo
 
@@ -272,7 +272,7 @@ Menu hiện theo **mã quyền**, không theo tên vai trò. Nhóm không còn m
 - **Trường:** 6 thẻ số (tổng đầu sách, tổng bản sao, đang mượn, quá hạn, độc giả hoạt động, tiền phạt chưa thu); biểu đồ lượt mượn 12 tháng, tỷ lệ theo thể loại, top 10 sách. Báo cáo: mượn trả theo kỳ, quá hạn hiện tại (không chọn kỳ), tiền phạt theo kỳ.
 - **Hành động:** chọn kỳ, xuất "PDF", "Excel": `REPORT_VIEW`.
 - **Trạng thái và lỗi:** mỗi khối tải và báo lỗi riêng; "Chưa có dữ liệu"; "Vui lòng chọn kỳ báo cáo"; "Kỳ báo cáo tối đa 366 ngày"; "Không xuất được báo cáo".
-- **Figma:** chưa vẽ
+- **Figma:** [Desktop](https://www.figma.com/design/x7s8dfEacEzTZXKkZqi6AI/?node-id=12-2262), [Tab Xuất báo cáo](https://www.figma.com/design/x7s8dfEacEzTZXKkZqi6AI/?node-id=15-2120)
 
 ### SCR-15 Quản lý người dùng
 
@@ -285,7 +285,7 @@ Menu hiện theo **mã quyền**, không theo tên vai trò. Nhóm không còn m
 - **Trường:** tên đăng nhập, email, họ, tên, mật khẩu tạm (tối thiểu 8 ký tự), vai trò (ít nhất một).
 - **Hành động:** "Tạo người dùng", "Sửa", "Đổi vai trò", khóa/mở khóa, "Đặt lại mật khẩu" (gửi email): `USER_MANAGE`.
 - **Trạng thái và lỗi:** tên đăng nhập hoặc email đã tồn tại; công tắc của chính mình bị vô hiệu ("Không thể tự khóa tài khoản của chính mình"); không tự bỏ được vai trò `ADMIN` của mình; không được gán vai trò có quyền mà mình không có (CH-08); không gửi được email; "Không có người dùng phù hợp".
-- **Figma:** chưa vẽ
+- **Figma:** [Desktop](https://www.figma.com/design/x7s8dfEacEzTZXKkZqi6AI/?node-id=12-2453), [Modal tạo người dùng](https://www.figma.com/design/x7s8dfEacEzTZXKkZqi6AI/?node-id=15-2149)
 
 ### SCR-16 Vai trò và ma trận quyền
 
@@ -297,7 +297,7 @@ Menu hiện theo **mã quyền**, không theo tên vai trò. Nhóm không còn m
 - **Trường:** tên vai trò (`^[A-Z][A-Z0-9_]{2,30}$`, không sửa được sau khi tạo), mô tả.
 - **Hành động:** "Thêm vai trò", "Sửa mô tả", "Xóa" (vô hiệu với vai trò hệ thống), tích quyền, "Lưu": `ROLE_MANAGE`.
 - **Trạng thái và lỗi:** tên đã tồn tại; không xóa được vai trò hệ thống; không được bỏ `ROLE_MANAGE` khỏi ADMIN (chặn nút "Lưu" và cảnh báo); "Đã lưu quyền của vai trò"; "Không lưu được phân quyền".
-- **Figma:** chưa vẽ
+- **Figma:** [Desktop](https://www.figma.com/design/x7s8dfEacEzTZXKkZqi6AI/?node-id=12-2660), [Tab Vai trò](https://www.figma.com/design/x7s8dfEacEzTZXKkZqi6AI/?node-id=15-2184), [Modal vai trò](https://www.figma.com/design/x7s8dfEacEzTZXKkZqi6AI/?node-id=15-2256)
 
 ### SCR-17 Quy định mượn
 
@@ -308,7 +308,7 @@ Menu hiện theo **mã quyền**, không theo tên vai trò. Nhóm không còn m
 - **Trường (mặc định):** số ngày mượn (14), số sách tối đa của sinh viên (5) và giảng viên (10), phạt mỗi ngày trễ (5.000 đ), tỷ lệ phạt hư hỏng (0,5), tỷ lệ phạt mất (1), số ngày giữ sách đặt trước (3), số lần gia hạn tối đa (1).
 - **Hành động:** "Lưu quy định": `ROLE_MANAGE`.
 - **Trạng thái và lỗi:** giá trị thiếu hoặc nhỏ hơn mức tối thiểu; "Đã lưu quy định mượn"; "Không tải được quy định mượn"; "Không lưu được quy định mượn".
-- **Figma:** chưa vẽ
+- **Figma:** [Desktop](https://www.figma.com/design/x7s8dfEacEzTZXKkZqi6AI/?node-id=12-3102)
 
 ### SCR-18 Nhật ký hoạt động
 
@@ -320,7 +320,7 @@ Menu hiện theo **mã quyền**, không theo tên vai trò. Nhóm không còn m
 - **Cột:** thời gian, người dùng, hành động, đối tượng, mã đối tượng, chi tiết, địa chỉ IP.
 - **Hành động:** lọc, phân trang: `AUDIT_VIEW`. Không có nút sửa, xóa.
 - **Trạng thái và lỗi:** "Không có bản ghi nhật ký"; "Không tải được nhật ký hoạt động".
-- **Figma:** chưa vẽ
+- **Figma:** [Desktop](https://www.figma.com/design/x7s8dfEacEzTZXKkZqi6AI/?node-id=12-3190)
 
 ## 6. Quyết định
 
