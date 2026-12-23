@@ -19,6 +19,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
@@ -38,10 +39,20 @@ public abstract class RealTokenTest extends IntegrationTest {
     private static final RSAKey KEY = generateKey();
     private static final HttpServer JWKS = startJwksServer();
 
+    protected static final FakeKeycloakAdmin KEYCLOAK = new FakeKeycloakAdmin();
+
     @Autowired protected MockMvc mockMvc;
+
+    @BeforeEach
+    void resetKeycloak() {
+        KEYCLOAK.reset();
+    }
 
     @DynamicPropertySource
     static void oidc(DynamicPropertyRegistry registry) {
+        registry.add("app.keycloak.admin-url", KEYCLOAK::url);
+        registry.add("app.keycloak.client-secret", () -> "test-secret");
+        registry.add("app.keycloak.timeout", () -> "1s");
         registry.add("spring.security.oauth2.resourceserver.jwt.issuer-uri", () -> ISSUER);
         registry.add(
                 "spring.security.oauth2.resourceserver.jwt.jwk-set-uri",

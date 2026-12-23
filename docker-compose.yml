@@ -78,6 +78,8 @@ services:
       DB_PASSWORD: ${LIBRARY_DB_PASSWORD:-library}
       OIDC_ISSUER_URI: http://localhost:8080/realms/library
       OIDC_JWK_SET_URI: http://keycloak:8080/realms/library/protocol/openid-connect/certs
+      KEYCLOAK_ADMIN_URL: http://keycloak:8080
+      KEYCLOAK_BACKEND_CLIENT_SECRET: ${KEYCLOAK_BACKEND_CLIENT_SECRET:-dev-backend-secret}
     ports:
       - "127.0.0.1:8081:8081"
     depends_on:

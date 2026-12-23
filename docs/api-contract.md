@@ -97,10 +97,10 @@ Hợp đồng giữa frontend và backend. Hai bên code theo file này; thiếu
 | `POST /api/users/{id}/reset-password` | `USER_MANAGE` | FR-09 | SCR-15 |
 | `GET /api/audit-logs` | `AUDIT_VIEW` | FR-10 | SCR-18 |
 
-- Vai trò: `{ name, description, system }`; `system` là `true` với `ADMIN`, `LIBRARIAN`, `READER`. Danh sách không phân trang. POST gửi `{ name, description }`; PUT gửi `{ description }`. Xóa vai trò hệ thống: 400 `SYSTEM_ROLE`.
+- Vai trò: `{ name, description, system }`; `system` là `true` với `ADMIN`, `LIBRARIAN`, `READER`. Danh sách không phân trang. POST gửi `{ name, description }`; PUT gửi `{ description }`; cả hai trả về vai trò. Tên khớp `^[A-Z][A-Z0-9_]{2,30}$`; vai trò có tên không khớp (vai trò nội bộ của Keycloak) coi như không tồn tại. Xóa vai trò hệ thống: 400 `SYSTEM_ROLE`.
 - `GET /api/permissions`: mảng `{ code, name, module }`.
 - `GET /api/role-permissions`: mảng `{ roleName, permissionCodes }`, mỗi vai trò một phần tử, kể cả vai trò chưa có quyền.
-- `PUT /api/roles/{name}/permissions`: gửi `{ permissionCodes: [...] }`, thay toàn bộ quyền của **một** vai trò. Bỏ `ROLE_MANAGE` khỏi `ADMIN`: 400 `ADMIN_ROLE_MANAGE_REQUIRED`.
+- `PUT /api/roles/{name}/permissions`: gửi `{ permissionCodes: [...] }`, thay toàn bộ quyền của **một** vai trò. Bỏ `ROLE_MANAGE` khỏi `ADMIN`: 400 `ADMIN_ROLE_MANAGE_REQUIRED`. Trả về `{ roleName, permissionCodes }` sau khi lưu. Mã quyền không có: 400 `VALIDATION_ERROR`, `errors[].code` là `UNKNOWN_PERMISSION`.
 - Người dùng: `{ id, username, email, firstName, lastName, enabled, roles, createdAt }`. Lọc: `q`, `role`, `enabled`.
 - POST người dùng: `{ username, email, firstName, lastName, temporaryPassword, roles }`; `temporaryPassword` từ 8 ký tự, `roles` ít nhất một. PUT: `{ email, firstName, lastName }`; tên đăng nhập không sửa được.
 - `enabled`: gửi `{ enabled }`. Tự khóa mình: 400 `CANNOT_LOCK_SELF`. Khóa thì đồng thời kết thúc các phiên Keycloak của người đó.

@@ -15,6 +15,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
@@ -32,11 +33,38 @@ class ApiPermissionMatrixTest extends RealTokenTest {
     private static final String GUEST = "GUEST";
     private static final List<String> CALLERS = List.of(GUEST, "ADMIN", "LIBRARIAN", "READER");
 
-    /** Kết quả theo thứ tự {@link #CALLERS}; OK là qua được lớp kiểm tra quyền. */
-    private record Api(HttpMethod method, String path, String expected) {}
+    /**
+     * Kết quả theo thứ tự {@link #CALLERS}; OK là qua được lớp kiểm tra quyền. {@code body} phải
+     * đúng dạng, vì Spring kiểm dữ liệu trước khi kiểm quyền.
+     */
+    private record Api(HttpMethod method, String path, String expected, String body) {}
 
     private static final List<Api> API =
-            List.of(new Api(HttpMethod.GET, "/api/me", "401 OK OK OK"));
+            List.of(
+                    api(HttpMethod.GET, "/api/me", "401 OK OK OK"),
+                    api(HttpMethod.GET, "/api/roles", "401 OK 403 403"),
+                    api(
+                            HttpMethod.POST,
+                            "/api/roles",
+                            "401 OK 403 403",
+                            "{\"name\":\"TMP_MATRIX\"}"),
+                    api(HttpMethod.PUT, "/api/roles/{name}", "401 OK 403 403", "{}"),
+                    api(HttpMethod.DELETE, "/api/roles/{name}", "401 OK 403 403"),
+                    api(HttpMethod.GET, "/api/permissions", "401 OK 403 403"),
+                    api(HttpMethod.GET, "/api/role-permissions", "401 OK 403 403"),
+                    api(
+                            HttpMethod.PUT,
+                            "/api/roles/{name}/permissions",
+                            "401 OK 403 403",
+                            "{\"permissionCodes\":[]}"));
+
+    private static Api api(HttpMethod method, String path, String expected) {
+        return api(method, path, expected, null);
+    }
+
+    private static Api api(HttpMethod method, String path, String expected, String body) {
+        return new Api(method, path, expected, body);
+    }
 
     @Autowired
     @Qualifier("requestMappingHandlerMapping")
@@ -53,17 +81,22 @@ class ApiPermissionMatrixTest extends RealTokenTest {
                                                     Arguments.of(
                                                             api.method(),
                                                             api.path(),
+                                                            api.body(),
                                                             caller,
                                                             expected[CALLERS.indexOf(caller)]));
                         });
     }
 
-    @ParameterizedTest(name = "{0} {1} bởi {2}: {3}")
+    @ParameterizedTest(name = "{0} {1} bởi {3}: {4}")
     @MethodSource("calls")
-    void accessMatchesTheMatrix(HttpMethod method, String path, String caller, String expected)
+    void accessMatchesTheMatrix(
+            HttpMethod method, String path, String body, String caller, String expected)
             throws Exception {
         // Biến đường dẫn chỉ cần một giá trị hợp lệ về dạng.
         MockHttpServletRequestBuilder call = request(method, path.replaceAll("\\{[^}]+}", "1"));
+        if (body != null) {
+            call.contentType(MediaType.APPLICATION_JSON).content(body);
+        }
         if (!caller.equals(GUEST)) {
             withToken(call, sign(claims(caller)));
         }
