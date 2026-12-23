@@ -105,6 +105,8 @@ flowchart TD
 |---|---|
 | Client `library-web` | Public, Authorization Code, bắt buộc PKCE S256, tắt Direct Access Grants |
 | Client `library-backend` | Confidential, service account, chỉ có `manage-users`, `view-users`, `manage-realm`, `view-realm`, `view-events` |
+| Scope `kc-admin-api` | Gán cho `library-backend`. Từ Keycloak 26.8, Admin API trả 401 cho token thiếu scope này |
+| Full scope | Tắt ở `library-backend`. Bật ở `library-web` để vai trò tạo thêm (FR-06) có trong token |
 | Access token | 5 phút (NFR-02) |
 | Brute force | Bật, 5 lần sai, khóa tạm tăng dần (NFR-03) |
 | Đăng ký, quên mật khẩu | Bật. Xác minh email: bật (CH-07) |
