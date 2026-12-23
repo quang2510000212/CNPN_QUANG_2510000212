@@ -18,19 +18,19 @@ Kế hoạch đã duyệt: [docs/ke-hoach-giai-doan-1.md](docs/ke-hoach-giai-doa
 
 ## Đang chặn, chờ người dùng
 
-1. **`gh` chưa đăng nhập** (Git thì đã được), nên chưa tạo và merge PR bằng lệnh được.
-2. Bốn điểm suy ra ở mục 11 của `api-contract.md`: người dùng xem, không ý kiến thì giữ.
+1. Bốn điểm suy ra ở mục 11 của `api-contract.md`: người dùng xem, không ý kiến thì giữ.
 
 Zip gốc đã thất lạc. Ngày 2026-12-23 người dùng đồng ý soạn lại từ repo cũ `CNPN_QUANLYTIEMSACH` (chỉ đọc), duyệt `00` đến `05` và CH-01 đến CH-08.
 
 ## Bước tiếp theo
 
-1. `gh` đăng nhập xong: tạo PR vào `develop` khi tài liệu hoàn tất.
-2. Hết Giai đoạn 1 thì dừng, chờ duyệt.
+1. Người dùng duyệt Giai đoạn 1 (tài liệu kỹ thuật và Figma). Góp ý được sửa bằng PR mới.
+2. Duyệt xong mới sang Giai đoạn 2: tạo thử một story đầy đủ trên Jira, người dùng đồng ý mới tạo phần còn lại.
 
 ## Lưu ý
 
 - Email git trên máy đang là `quang.vvt`, không phải địa chỉ email đầy đủ, nên commit có thể không gắn với tài khoản GitHub nào.
 - Maven Central truy cập được (HTTP 200), nhưng chưa build thử backend. Việc đầu tiên của Sprint 1 là build khung Spring Boot bằng JDK 21.
+- `gh` đã đăng nhập tài khoản `quang2510000212`. Tài liệu Giai đoạn 1 vào `develop` qua PR của `CQ2-1`.
 - Docker Desktop đang tắt, cần bật trước Sprint 1.
 - Tài khoản Figma: seat View, gói Starter, tối đa 20 lượt gọi đọc mỗi tháng. Gom việc, hạn chế lượt đọc.

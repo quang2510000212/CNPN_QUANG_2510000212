@@ -20,7 +20,7 @@ Khả năng và ảnh hưởng là đánh giá định tính tại ngày 2026-12
 | R-10 | Tuần 7 quá tải: 9 FR cộng việc bổ sung đặt trước | Cao | Cao | Làm FR-30, FR-31 trước; đề xuất cắt theo thứ tự FR-17, FR-22, FR-39, chỉ cắt khi người dùng duyệt | Giữa tuần 7 chưa xong FR-30, FR-31 | 4 |
 | R-11 | Quy định mượn và hiện trạng là giả định, thư viện chưa xác nhận | Vừa | Vừa | Để tham số cấu hình được (FR-24); hỏi thư viện nếu có đầu mối | Người duyệt hoặc thư viện nêu quy định khác | 3 |
 | R-12 | Figma gói Starter giới hạn 20 lượt đọc mỗi tháng, seat View | Cao | Vừa | Gom lượt đọc, lưu lại thông tin đã đọc; dựa vào tài liệu thiết kế UI | Gần hết hoặc bị từ chối lượt gọi | GĐ 1, 1 đến 4 |
-| R-13 | `gh` chưa đăng nhập, chưa tạo và merge PR bằng lệnh được | Cao | Vừa | Người dùng đăng nhập `gh`, hoặc tạo PR trên web | `gh auth status` báo chưa đăng nhập | GĐ 1, 1 |
+| R-13 | `gh` hết phiên đăng nhập, không tạo và merge PR bằng lệnh được (đã đăng nhập 2026-12-23) | Thấp | Vừa | Người dùng đăng nhập `gh`, hoặc tạo PR trên web | `gh auth status` báo chưa đăng nhập | GĐ 1, 1 |
 | R-14 | Antigravity hết hạn mức | Vừa | Vừa | Giao frontend cho subagent Sonnet | Lượt giao việc bị từ chối | 1 đến 4 |
 | R-15 | Bộ tài liệu gốc thất lạc, mã soạn lại có thể khác bản gốc | Vừa | Vừa | Lấy [00](analysis/00-ma-tran-truy-vet.md) làm nguồn mã duy nhất; chạy script truy vết | Mã trong tài liệu hay bài nộp cũ không khớp | GĐ 1, 1 đến 4 |
 
