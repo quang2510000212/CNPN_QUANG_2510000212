@@ -54,6 +54,9 @@ export function RolesTab({
       if (err?.status !== 403) {
         message.error(err?.message || 'Không xóa được vai trò.');
       }
+      if (err?.status === 404) {
+        void onReload?.();
+      }
     } finally {
       isDeletingRef.current = false;
       setDeletingRoleName(null);

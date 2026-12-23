@@ -24,6 +24,7 @@ export const GUEST_AUTH_STATE = Object.freeze({
   logout: null,
   retryAuth: null,
   reloadAccount: null,
+  refreshPermissions: null,
   retryAfterAuthLoop: null,
 });
 

@@ -1,0 +1,26 @@
+.permission-matrix-container {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  min-width: 0;
+}
+
+.permission-matrix-scroll {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.permission-matrix-table .ant-table-content table {
+  width: 100%;
+  min-width: max-content;
+}
+
+.permission-matrix-col-name {
+  min-width: 200px;
+}
+
+.permission-matrix-col-role {
+  min-width: 140px;
+  white-space: nowrap;
+}

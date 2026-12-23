@@ -28,13 +28,16 @@ function flushPromises() {
 }
 
 function AuthStateProbe() {
-  const { isAuthenticated, isLoadingAccount, account, permissions } = useAuth();
+  const { isAuthenticated, isLoadingAccount, account, permissions, refreshPermissions } = useAuth();
   return (
     <div>
       <span data-testid="auth-status">{isAuthenticated ? 'authenticated' : 'guest'}</span>
       <span data-testid="account-loading">{isLoadingAccount ? 'loading' : 'idle'}</span>
       <span data-testid="account-name">{account?.fullName || 'none'}</span>
       <span data-testid="permissions">{permissions.join(',')}</span>
+      <button type="button" onClick={() => void refreshPermissions?.()}>
+        Làm mới quyền
+      </button>
     </div>
   );
 }
@@ -409,5 +412,112 @@ describe('AuthProvider', () => {
     });
     expect(mockKc.login).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Thử lại' })).toBeInTheDocument();
+  });
+
+  // FR-07: refreshPermissions sau khi lưu phân quyền phải bắt đầu yêu cầu GET /api/me MỚI ngay cả khi có yêu cầu cũ đang chạy, bỏ qua kết quả cũ đến sau và không nháy loading.
+  it('refreshPermissions gửi yêu cầu /api/me mới ngay khi có yêu cầu cũ đang chạy và bỏ qua kết quả cũ đến sau', async () => {
+    const user = userEvent.setup();
+    let nowMs = 300000;
+    vi.spyOn(Date, 'now').mockImplementation(() => nowMs);
+
+    const mockKc = {
+      authenticated: true,
+      token: 'valid-token',
+      init: vi.fn().mockResolvedValue(true),
+      updateToken: vi.fn().mockResolvedValue(false),
+      login: vi.fn(),
+      register: vi.fn(),
+      logout: vi.fn(),
+    };
+    const service = createKeycloakService({
+      createKeycloak: () => mockKc,
+      fetchImpl: vi.fn().mockResolvedValue({ ok: true, status: 200 }),
+    });
+
+    let resolveStaleFetch;
+    let resolveFreshFetch;
+    const stalePromise = new Promise((resolve) => {
+      resolveStaleFetch = resolve;
+    });
+    const freshPromise = new Promise((resolve) => {
+      resolveFreshFetch = resolve;
+    });
+
+    const apiFetch = vi
+      .fn()
+      .mockResolvedValueOnce(
+        createJsonResponse({
+          id: 'u-1',
+          username: 'admin',
+          email: 'admin@example.com',
+          fullName: 'Quản trị',
+          roles: ['ADMIN'],
+          permissions: ['ROLE_MANAGE', 'BOOK_VIEW'],
+          reader: null,
+        }),
+      )
+      .mockReturnValueOnce(stalePromise)
+      .mockReturnValueOnce(freshPromise);
+    globalThis.fetch = apiFetch;
+
+    render(
+      <AuthProvider keycloakService={service}>
+        <AuthStateProbe />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('permissions')).toHaveTextContent('ROLE_MANAGE,BOOK_VIEW');
+    });
+
+    // Bắt đầu một yêu cầu nền cũ (visibilitychange) vẫn đang chạy.
+    nowMs += 35000;
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await waitFor(() => {
+      expect(apiFetch).toHaveBeenCalledTimes(2);
+    });
+
+    // Gọi refreshPermissions ngay khi yêu cầu cũ chưa xong: phải gửi yêu cầu MỚI (lần 3) và không nháy loading.
+    await user.click(screen.getByRole('button', { name: 'Làm mới quyền' }));
+    await waitFor(() => {
+      expect(apiFetch).toHaveBeenCalledTimes(3);
+    });
+    expect(screen.getByTestId('account-loading')).toHaveTextContent('idle');
+
+    // Yêu cầu mới xong trước với quyền mới; sau đó yêu cầu cũ trả về quyền cũ không được ghi đè.
+    await act(async () => {
+      resolveFreshFetch(
+        createJsonResponse({
+          id: 'u-1',
+          username: 'admin',
+          email: 'admin@example.com',
+          fullName: 'Quản trị',
+          roles: ['ADMIN'],
+          permissions: ['ROLE_MANAGE'],
+          reader: null,
+        }),
+      );
+    });
+    await waitFor(() => {
+      expect(screen.getByTestId('permissions')).toHaveTextContent('ROLE_MANAGE');
+    });
+
+    await act(async () => {
+      resolveStaleFetch(
+        createJsonResponse({
+          id: 'u-1',
+          username: 'admin',
+          email: 'admin@example.com',
+          fullName: 'Quản trị',
+          roles: ['ADMIN'],
+          permissions: ['ROLE_MANAGE', 'BOOK_VIEW'],
+          reader: null,
+        }),
+      );
+      await flushPromises();
+    });
+    expect(screen.getByTestId('permissions')).toHaveTextContent('ROLE_MANAGE');
   });
 });

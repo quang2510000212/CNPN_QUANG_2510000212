@@ -1,9 +1,33 @@
+import { useCallback, useState } from 'react';
 import { Tabs, Typography } from 'antd';
+import { useAuth } from '../auth/authContext';
+import { PermissionMatrixTab } from '../components/roles/PermissionMatrixTab';
 import { RolesTab } from '../components/roles/RolesTab';
+import { usePermissionMatrix } from '../hooks/usePermissionMatrix';
 import { useRoles } from '../hooks/useRoles';
 
 export function RolesPermissionsPage() {
+  const [activeTab, setActiveTab] = useState('roles');
+  const { refreshPermissions } = useAuth();
   const { roles, isLoading, error, reload, addRole, editRole, removeRole } = useRoles();
+
+  const matrix = usePermissionMatrix({
+    roles,
+    isRolesLoading: isLoading,
+    rolesError: error,
+    isActive: activeTab === 'matrix',
+    onAfterSave: refreshPermissions,
+  });
+
+  const { clearRoleState } = matrix;
+
+  const handleRemoveRole = useCallback(
+    async (roleName) => {
+      await removeRole(roleName);
+      clearRoleState(roleName);
+    },
+    [removeRole, clearRoleState],
+  );
 
   return (
     <section aria-labelledby="roles-page-title">
@@ -11,7 +35,8 @@ export function RolesPermissionsPage() {
         Vai trò và quyền
       </Typography.Title>
       <Tabs
-        activeKey="roles"
+        activeKey={activeTab}
+        onChange={setActiveTab}
         items={[
           {
             key: 'roles',
@@ -24,7 +49,29 @@ export function RolesPermissionsPage() {
                 onReload={reload}
                 onAddRole={addRole}
                 onEditRole={editRole}
-                onRemoveRole={removeRole}
+                onRemoveRole={handleRemoveRole}
+              />
+            ),
+          },
+          {
+            key: 'matrix',
+            label: 'Ma trận quyền',
+            children: (
+              <PermissionMatrixTab
+                roles={roles}
+                isRolesLoading={isLoading}
+                rolesError={error}
+                onReloadRoles={reload}
+                permissions={matrix.permissions}
+                isMatrixLoading={matrix.isLoading}
+                matrixError={matrix.error}
+                hasLoaded={matrix.hasLoaded}
+                savingRoles={matrix.savingRoles}
+                onReloadMatrix={matrix.reload}
+                getSelectedPermissions={matrix.getSelectedPermissions}
+                isRoleDirty={matrix.isRoleDirty}
+                onTogglePermission={matrix.togglePermission}
+                onSaveRole={matrix.saveRole}
               />
             ),
           },

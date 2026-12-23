@@ -351,4 +351,40 @@ describe('RolesPermissionsPage - Tab Vai trò (FR-06, CQ2-39)', () => {
     expect(fetchMock.mock.calls[0][0]).toBe('/api/roles/A%2FB');
     expect(fetchMock.mock.calls[1][0]).toBe('/api/roles/A%2FB');
   });
+
+  // FR-06: khi xóa vai trò mà server trả 404 (đã bị xóa trước đó), hiện thông báo và tải lại danh sách để đồng bộ.
+  it('tải lại danh sách vai trò khi thao tác xóa nhận mã 404 từ server', async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(createJsonResponse(SAMPLE_ROLES))
+      .mockResolvedValueOnce(
+        createJsonResponse(
+          { status: 404, code: 'NOT_FOUND', message: 'Vai trò không còn tồn tại.' },
+          404,
+        ),
+      )
+      .mockResolvedValueOnce(
+        createJsonResponse(SAMPLE_ROLES.filter((role) => role.name !== 'ARCHIVIST')),
+      );
+    globalThis.fetch = fetchMock;
+
+    renderRolesPage();
+
+    await waitFor(() => {
+      expect(screen.getByText('ARCHIVIST')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Xóa vai trò ARCHIVIST' }));
+    await user.click(await screen.findByRole('button', { name: 'Xóa' }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Vai trò không còn tồn tại.')).toBeInTheDocument();
+    });
+    await waitFor(() => {
+      expect(screen.queryByText('ARCHIVIST')).not.toBeInTheDocument();
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock.mock.calls[2][0]).toBe('/api/roles');
+  });
 });
