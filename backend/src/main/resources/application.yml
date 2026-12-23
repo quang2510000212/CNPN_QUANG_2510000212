@@ -23,6 +23,13 @@ spring:
 app:
   security:
     client-id: library-web
+  # Admin API của Keycloak, dùng service account. Secret không có mặc định trong mã (NFR-06).
+  keycloak:
+    admin-url: ${KEYCLOAK_ADMIN_URL:http://localhost:8080}
+    realm: ${KEYCLOAK_REALM:library}
+    client-id: ${KEYCLOAK_BACKEND_CLIENT_ID:library-backend}
+    client-secret: ${KEYCLOAK_BACKEND_CLIENT_SECRET:}
+    timeout: 5s
 
 springdoc:
   swagger-ui:
