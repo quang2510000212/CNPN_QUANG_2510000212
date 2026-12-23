@@ -60,18 +60,17 @@ class MeService {
                 profile.issue());
     }
 
-    // Token thiếu họ tên thì ghép từ tên và họ, không có nữa thì dùng tên đăng nhập.
+    // Claim "name" của Keycloak ghép tên trước họ sau nên chỉ dùng khi thiếu cả họ lẫn tên.
     private static String fullName(Jwt token, String username) {
-        String name = blankToNull(token.getClaimAsString("name"));
-        if (name != null) {
-            return name;
-        }
-        String joined =
-                Stream.of("given_name", "family_name")
+        String familyFirst =
+                Stream.of("family_name", "given_name")
                         .map(claim -> blankToNull(token.getClaimAsString(claim)))
                         .filter(Objects::nonNull)
                         .collect(Collectors.joining(" "));
-        return joined.isEmpty() ? username : joined;
+        if (!familyFirst.isEmpty()) {
+            return familyFirst;
+        }
+        return Objects.requireNonNullElse(blankToNull(token.getClaimAsString("name")), username);
     }
 
     private static String blankToNull(String value) {
