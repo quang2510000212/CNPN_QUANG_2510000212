@@ -15,9 +15,10 @@ Kế hoạch đã duyệt: [docs/ke-hoach-giai-doan-1.md](docs/ke-hoach-giai-doa
 
 ## Đang chặn, chờ người dùng
 
-1. **Push GitHub bị từ chối (403).** Máy đang đăng nhập bằng tài khoản `quangthangnho`, không có quyền trên repo của `quang2510000212`. Remote vẫn rỗng.
-2. **Chưa có `tai-lieu-giai-doan-1.zip`** trong `V2`. Chặn: nhập tài liệu, câu hỏi mở, tài liệu kỹ thuật, script truy vết, màn hình Figma.
-3. **Chưa cài `gh`**, nên chưa tạo và merge PR bằng lệnh được.
+Kiểm tra lại ngày 2026-12-23.
+
+1. **Chưa có `tai-lieu-giai-doan-1.zip`** trong `V2`; cũng không thấy trong Downloads, Desktop, Documents. Chặn: nhập tài liệu, câu hỏi mở, tài liệu kỹ thuật, script truy vết, màn hình Figma.
+2. **Chưa đăng nhập GitHub.** `gh` đã cài nhưng chưa `gh auth login`; Git cũng không có thông tin đăng nhập dùng được khi chạy không tương tác. Trước đó push bằng tài khoản `quangthangnho` bị 403, nên phải đăng nhập bằng `quang2510000212` rồi chạy `gh auth setup-git`. Remote vẫn rỗng.
 
 ## Bước tiếp theo
 
