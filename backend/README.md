@@ -19,5 +19,9 @@ Chạy ứng dụng cần PostgreSQL 16 có database `library`. Keycloak chỉ c
 | `DB_PASSWORD` | `library` |
 | `OIDC_ISSUER_URI` | `http://localhost:8080/realms/library` |
 | `OIDC_JWK_SET_URI` | `http://localhost:8080/realms/library/protocol/openid-connect/certs` |
+| `KEYCLOAK_ADMIN_URL` | `http://localhost:8080` |
+| `KEYCLOAK_REALM` | `library` |
+| `KEYCLOAK_BACKEND_CLIENT_ID` | `library-backend` |
+| `KEYCLOAK_BACKEND_CLIENT_SECRET` | không có, bắt buộc đặt khi dùng API vai trò |
 
 API công khai khai báo ở `security/PublicEndpoints`. Mọi đường dẫn khác bắt buộc đăng nhập.
