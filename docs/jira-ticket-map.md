@@ -2,7 +2,7 @@
 
 Tra số ticket ở đây, không suy đoán. Nguồn: đọc lại từ Jira `CQ2` ngày 2026-12-23. Trạng thái ticket xem trên Jira, file này không ghi.
 
-Tổng: 196 ticket, gồm 7 Epic, 41 Story, 108 Task, 40 Sub-task.
+Tổng: 197 ticket, gồm 7 Epic, 41 Story, 109 Task, 40 Sub-task.
 
 - Story và Task cùng nằm dưới Epic; Task nối với Story bằng liên kết "relates to".
 - Số trong ngoặc là Sub-task của Task đó, ví dụ (41, 42) là `CQ2-41`, `CQ2-42`.
@@ -87,6 +87,7 @@ Tổng: 196 ticket, gồm 7 Epic, 41 Story, 108 Task, 40 Sub-task.
 | [CQ2-178](https://hutech-team-zrrxvogn.atlassian.net/browse/CQ2-178) | Phát hành v1.0.0, hướng dẫn cài đặt, sử dụng và sao lưu | 4 |
 | [CQ2-179](https://hutech-team-zrrxvogn.atlassian.net/browse/CQ2-179) | Báo cáo đồ án, slide và kịch bản demo | 4 |
 | [CQ2-180](https://hutech-team-zrrxvogn.atlassian.net/browse/CQ2-180) | Giai đoạn 2: bản đồ ticket Jira và quy trình đóng góp | - |
+| [CQ2-197](https://hutech-team-zrrxvogn.atlassian.net/browse/CQ2-197) | Tách file quy tắc làm việc khỏi repo code | - |
 
 ## 4. Tổng theo sprint
 

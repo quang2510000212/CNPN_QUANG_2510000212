@@ -1,6 +1,6 @@
 # Quy trình đóng góp
 
-Luật đầy đủ ở [CLAUDE.md](CLAUDE.md) và [rule.md](rule.md). File này là bản làm theo từng bước.
+Áp dụng cho mọi thay đổi vào repo này.
 
 ## Trước khi bắt đầu (DoR)
 
@@ -43,5 +43,6 @@ Lệnh frontend chốt khi dựng khung ở Sprint 1 (`CQ2-174`).
 
 - Push thẳng hoặc force-push `main`, `develop`.
 - Merge `develop` vào `main` khi người dùng chưa đồng ý.
+- Commit file quy tắc làm việc với AI (`CLAUDE.md`, `rule.md`, `memory.md`, `AGENTS.md`, `.claude/`). Các file này chỉ nằm trên máy.
 - Commit secret. Chỉ commit `.env.example`.
 - Thêm GitHub Actions hay CI/CD khác.
