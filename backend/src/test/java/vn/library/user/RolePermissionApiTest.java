@@ -45,7 +45,7 @@ class RolePermissionApiTest extends RoleApiTestSupport {
                 .andExpect(jsonPath("$[3].permissionCodes", hasSize(0)));
     }
 
-    // FR-07: đổi quyền có hiệu lực ở lần gọi kế tiếp với cùng token.
+    // TC-07-03: đổi quyền có hiệu lực ở lần gọi kế tiếp với cùng token.
     @Test
     void savedPermissionsApplyToTheNextCallWithTheSameToken() throws Exception {
         existingRole("TMP_A");
@@ -62,7 +62,7 @@ class RolePermissionApiTest extends RoleApiTestSupport {
         listRoles(member).andExpect(status().isForbidden());
     }
 
-    // FR-07, FR-10: nhật ký ghi quyền thêm, bớt; lưu không đổi gì thì không ghi.
+    // TC-07-06, FR-10: nhật ký ghi quyền thêm, bớt; lưu không đổi gì thì không ghi.
     @Test
     void auditRecordsAddedAndRemovedPermissions() throws Exception {
         existingRole("TMP_A", "BOOK_VIEW", "LOAN_CREATE");
@@ -82,7 +82,7 @@ class RolePermissionApiTest extends RoleApiTestSupport {
                                                 "detail", "Thêm: LOAN_RETURN; Bớt: BOOK_VIEW"));
     }
 
-    // FR-07: mất ROLE_MANAGE ở ADMIN thì không còn ai sửa lại được ma trận.
+    // TC-07-04: mất ROLE_MANAGE ở ADMIN thì không còn ai sửa lại được ma trận.
     @Test
     void adminKeepsRoleManage() throws Exception {
         savePermissions(admin, "ADMIN", "BOOK_VIEW")
@@ -92,7 +92,7 @@ class RolePermissionApiTest extends RoleApiTestSupport {
         assertThat(permissionsInDatabase("ADMIN")).hasSize(15);
     }
 
-    // FR-07: mã quyền lạ bị từ chối, không lưu phần còn lại.
+    // TC-07-05: mã quyền lạ bị từ chối, không lưu phần còn lại.
     @Test
     void unknownPermissionCodeIsRejected() throws Exception {
         existingRole("TMP_A", "BOOK_VIEW");

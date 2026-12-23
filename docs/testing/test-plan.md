@@ -1,6 +1,6 @@
 # Kế hoạch kiểm thử
 
-Kiểm gì, bằng gì, khi nào đạt. Yêu cầu ở [FSD](../analysis/02-fsd.md), mã ở [00](../analysis/00-ma-tran-truy-vet.md), lịch ở [kế hoạch sprint](../analysis/05-ke-hoach-sprint.md), cách viết test ở [chuẩn code, mục 6](../coding-standards.md). Tài liệu này là kế hoạch, chưa ghi nhận lần chạy test nào.
+Kiểm gì, bằng gì, khi nào đạt. Yêu cầu ở [FSD](../analysis/02-fsd.md), mã ở [00](../analysis/00-ma-tran-truy-vet.md), lịch ở [kế hoạch sprint](../analysis/05-ke-hoach-sprint.md), cách viết test ở [chuẩn code, mục 6](../coding-standards.md). Kết quả chạy ghi ở [test case](test-cases.md).
 
 ## 1. Phạm vi
 
@@ -24,7 +24,7 @@ Không dùng CI/CD: chạy toàn bộ test liên quan trên máy trước khi t�
 
 ## 3. Mã test case
 
-`TC-<số FR>-<thứ tự>`, ví dụ `TC-29-01` là test case đầu tiên của FR-29. Chuỗi truy vết: BR ← FR → UC → SCR → TC (TC gắn theo FR). Test case chi tiết viết từng sprint ở `testing/test-cases.md` (chưa có).
+`TC-<số FR>-<thứ tự>`, ví dụ `TC-29-01` là test case đầu tiên của FR-29. Chuỗi truy vết: BR ← FR → UC → SCR → TC (TC gắn theo FR). Test case chi tiết viết từng sprint ở [`test-cases.md`](test-cases.md).
 
 ## 4. Trọng tâm rủi ro cao
 
