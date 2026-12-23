@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Button, Drawer, Grid, Layout, Menu, Typography } from 'antd';
+import { Alert, Button, Drawer, Grid, Layout, Menu, Typography } from 'antd';
 import {
   AppstoreOutlined,
   BarChartOutlined,
@@ -76,7 +76,20 @@ export function AppLayout({ children }) {
   const location = useLocation();
   const navigate = useNavigate();
   const screens = Grid.useBreakpoint();
-  const { isAuthenticated, user, permissions, login, register, logout } = useAuth();
+  const {
+    isAuthenticated,
+    isAuthUnavailable,
+    authError,
+    authLoopError,
+    user,
+    permissions,
+    login,
+    register,
+    logout,
+    retryAuth,
+    retryAfterAuthLoop,
+  } = useAuth();
+  const displayName = user?.fullName || user?.username;
 
   const hasBreakpointInfo = Object.keys(screens).length > 0;
   const isDesktop = hasBreakpointInfo ? Boolean(screens.lg) : true;
@@ -181,8 +194,8 @@ export function AppLayout({ children }) {
                     aria-label="Thông báo"
                     onClick={() => navigate('/tai-khoan')}
                   />
-                  {isDesktop && user?.fullName ? (
-                    <Typography.Text>{user.fullName}</Typography.Text>
+                  {isDesktop && displayName ? (
+                    <Typography.Text>{displayName}</Typography.Text>
                   ) : null}
                   <Button onClick={logout || undefined} disabled={!logout}>
                     Đăng xuất
@@ -200,6 +213,41 @@ export function AppLayout({ children }) {
               )}
             </div>
           </Header>
+
+          {isAuthUnavailable ? (
+            <Alert
+              type="warning"
+              showIcon
+              banner
+              message={
+                authError ||
+                'Không thể kết nối đến máy chủ xác thực. Bạn vẫn có thể sử dụng các chức năng công khai.'
+              }
+              action={
+                retryAuth ? (
+                  <Button size="small" onClick={retryAuth}>
+                    Thử lại
+                  </Button>
+                ) : null
+              }
+            />
+          ) : null}
+
+          {authLoopError ? (
+            <Alert
+              type="error"
+              showIcon
+              banner
+              message={authLoopError}
+              action={
+                retryAfterAuthLoop ? (
+                  <Button size="small" onClick={retryAfterAuthLoop}>
+                    Thử lại
+                  </Button>
+                ) : null
+              }
+            />
+          ) : null}
 
           <Content id="main-content" tabIndex={-1} className="app-content">
             <div className="app-content-inner">{children}</div>
