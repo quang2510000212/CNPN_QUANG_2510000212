@@ -10,6 +10,7 @@ export const MENU_ITEMS = [
     path: '/',
     iconKey: 'home',
     visibility: MENU_VISIBILITY.PUBLIC,
+    isImplemented: true,
   },
   {
     key: 'catalog',
@@ -17,6 +18,7 @@ export const MENU_ITEMS = [
     path: '/tra-cuu',
     iconKey: 'search',
     visibility: MENU_VISIBILITY.PUBLIC,
+    isImplemented: true,
   },
   {
     key: 'account',
@@ -24,6 +26,7 @@ export const MENU_ITEMS = [
     path: '/tai-khoan',
     iconKey: 'user',
     visibility: MENU_VISIBILITY.AUTHENTICATED,
+    isImplemented: true,
   },
   {
     key: 'my-books',
@@ -31,6 +34,7 @@ export const MENU_ITEMS = [
     path: '/sach-cua-toi',
     iconKey: 'read',
     permission: 'LOAN_VIEW_OWN',
+    isImplemented: false,
   },
   {
     key: 'books',
@@ -38,6 +42,7 @@ export const MENU_ITEMS = [
     path: '/quan-ly/sach',
     iconKey: 'book',
     permission: 'BOOK_VIEW',
+    isImplemented: false,
   },
   {
     key: 'categories',
@@ -45,6 +50,7 @@ export const MENU_ITEMS = [
     path: '/quan-ly/danh-muc',
     iconKey: 'catalog',
     permission: 'BOOK_MANAGE',
+    isImplemented: false,
   },
   {
     key: 'readers',
@@ -52,6 +58,7 @@ export const MENU_ITEMS = [
     path: '/quan-ly/doc-gia',
     iconKey: 'team',
     permission: 'READER_VIEW',
+    isImplemented: false,
   },
   {
     key: 'circulation',
@@ -63,24 +70,28 @@ export const MENU_ITEMS = [
         label: 'Lập phiếu mượn',
         path: '/muon-tra/muon',
         permission: 'LOAN_CREATE',
+        isImplemented: false,
       },
       {
         key: 'loan-return',
         label: 'Trả sách',
         path: '/muon-tra/tra',
         permission: 'LOAN_RETURN',
+        isImplemented: false,
       },
       {
         key: 'loans-reservations',
         label: 'Phiếu mượn và đặt trước',
         path: '/muon-tra/phieu',
         permission: 'LOAN_CREATE',
+        isImplemented: false,
       },
       {
         key: 'fines',
         label: 'Thu tiền phạt',
         path: '/muon-tra/phat',
         permission: 'FINE_MANAGE',
+        isImplemented: false,
       },
     ],
   },
@@ -90,6 +101,7 @@ export const MENU_ITEMS = [
     path: '/bao-cao',
     iconKey: 'report',
     permission: 'REPORT_VIEW',
+    isImplemented: false,
   },
   {
     key: 'admin',
@@ -101,30 +113,37 @@ export const MENU_ITEMS = [
         label: 'Người dùng',
         path: '/quan-tri/nguoi-dung',
         permission: 'USER_MANAGE',
+        isImplemented: false,
       },
       {
         key: 'roles',
         label: 'Vai trò và quyền',
         path: '/quan-tri/vai-tro',
         permission: 'ROLE_MANAGE',
+        isImplemented: false,
       },
       {
         key: 'loan-rules',
         label: 'Quy định mượn',
         path: '/quan-tri/quy-dinh-muon',
         permission: 'ROLE_MANAGE',
+        isImplemented: false,
       },
       {
         key: 'audit-logs',
         label: 'Nhật ký',
         path: '/quan-tri/nhat-ky',
         permission: 'AUDIT_VIEW',
+        isImplemented: false,
       },
     ],
   },
 ];
 
-function isLeafItemVisible(item, isAuthenticated, permissionSet) {
+function isLeafItemVisible(item, isAuthenticated, permissionSet, includeUnimplemented) {
+  if (!includeUnimplemented && !item.isImplemented) {
+    return false;
+  }
   if (item.visibility === MENU_VISIBILITY.PUBLIC) {
     return true;
   }
@@ -140,19 +159,26 @@ function isLeafItemVisible(item, isAuthenticated, permissionSet) {
   return false;
 }
 
-export function filterMenuItems(items, { isAuthenticated = false, permissions = [] } = {}) {
+export function filterMenuItems(
+  items,
+  { isAuthenticated = false, permissions = [], includeUnimplemented = false } = {},
+) {
   const permissionSet = new Set(permissions);
 
   return items.reduce((visibleItems, item) => {
     if (Array.isArray(item.children)) {
-      const visibleChildren = filterMenuItems(item.children, { isAuthenticated, permissions });
+      const visibleChildren = filterMenuItems(item.children, {
+        isAuthenticated,
+        permissions,
+        includeUnimplemented,
+      });
       if (visibleChildren.length > 0) {
         visibleItems.push({ ...item, children: visibleChildren });
       }
       return visibleItems;
     }
 
-    if (isLeafItemVisible(item, isAuthenticated, permissionSet)) {
+    if (isLeafItemVisible(item, isAuthenticated, permissionSet, includeUnimplemented)) {
       visibleItems.push(item);
     }
     return visibleItems;

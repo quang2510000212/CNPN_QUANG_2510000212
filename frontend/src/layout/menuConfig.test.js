@@ -11,29 +11,39 @@ function countLeafItems(items) {
 }
 
 describe('menuConfig và filterMenuItems', () => {
-  // FR-05, 04-thiet-ke-ui mục 3 & 5: cấu hình menu phải khai báo đủ 16 mục điều hướng theo đặc tả.
+  // FR-05, 04-thiet-ke-ui mục 3 & 5: cấu hình menu phải giữ đủ 16 mục điều hướng theo đặc tả ở một nơi duy nhất.
   it('khai báo đủ 16 mục menu lá theo đặc tả màn hình', () => {
     expect(countLeafItems(MENU_ITEMS)).toBe(16);
   });
 
-  // FR-05: khách chưa đăng nhập chỉ thấy Trang chủ và Tra cứu sách, không lộ mục cần quyền.
-  it('chỉ hiện Trang chủ và Tra cứu sách cho khách chưa đăng nhập', () => {
-    const visibleItems = filterMenuItems(MENU_ITEMS, {
+  // FR-05: ở Sprint 1 chỉ hiện các màn hình đã triển khai (Trang chủ, Tra cứu sách, Tài khoản và thông báo); chưa hiện Vai trò và quyền.
+  it('mặc định chỉ hiển thị các mục đã triển khai cho khách và người đã đăng nhập', () => {
+    const guestItems = filterMenuItems(MENU_ITEMS, {
       isAuthenticated: false,
       permissions: ['BOOK_VIEW', 'ROLE_MANAGE'],
     });
-
-    expect(visibleItems.map((item) => ({ label: item.label, path: item.path }))).toEqual([
+    expect(guestItems.map((item) => ({ label: item.label, path: item.path }))).toEqual([
       { label: 'Trang chủ', path: '/' },
       { label: 'Tra cứu sách', path: '/tra-cuu' },
     ]);
+
+    const adminItems = filterMenuItems(MENU_ITEMS, {
+      isAuthenticated: true,
+      permissions: ['BOOK_VIEW', 'LOAN_CREATE', 'ROLE_MANAGE', 'USER_MANAGE'],
+    });
+    expect(adminItems.map((item) => ({ label: item.label, path: item.path }))).toEqual([
+      { label: 'Trang chủ', path: '/' },
+      { label: 'Tra cứu sách', path: '/tra-cuu' },
+      { label: 'Tài khoản và thông báo', path: '/tai-khoan' },
+    ]);
   });
 
-  // FR-05: người đã đăng nhập chỉ thấy mục công khai, mục đăng nhập và đúng các mục có mã quyền.
+  // FR-05: lọc đúng mục và mục con theo mã quyền (không phụ thuộc tên vai trò) khi các mục đã sẵn sàng.
   it('lọc đúng các mục và mục con theo tập quyền của người dùng', () => {
     const visibleItems = filterMenuItems(MENU_ITEMS, {
       isAuthenticated: true,
       permissions: ['BOOK_VIEW', 'LOAN_CREATE', 'FINE_MANAGE'],
+      includeUnimplemented: true,
     });
 
     expect(visibleItems.map((item) => item.key)).toEqual([
@@ -57,6 +67,7 @@ describe('menuConfig và filterMenuItems', () => {
     const visibleItems = filterMenuItems(MENU_ITEMS, {
       isAuthenticated: true,
       permissions: ['LOAN_VIEW_OWN'],
+      includeUnimplemented: true,
     });
 
     const topLevelKeys = visibleItems.map((item) => item.key);

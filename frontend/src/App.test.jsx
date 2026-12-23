@@ -41,16 +41,4 @@ describe('AppRoutes', () => {
     expect(screen.queryByText('Quản lý sách')).not.toBeInTheDocument();
     expect(screen.queryByText('Quản trị')).not.toBeInTheDocument();
   });
-
-  // FR-05, SCR-16: khi mở thẳng route con /quan-tri/vai-tro, nhóm cha Quản trị phải mở sẵn trên menu.
-  it('mở sẵn nhóm cha Quản trị khi truy cập thẳng /quan-tri/vai-tro', () => {
-    renderAtRoute('/quan-tri/vai-tro', {
-      ...GUEST_AUTH_STATE,
-      isAuthenticated: true,
-      permissions: ['ROLE_MANAGE'],
-    });
-
-    expect(screen.getByText('Quản trị')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Vai trò và quyền' })).toBeInTheDocument();
-  });
 });
