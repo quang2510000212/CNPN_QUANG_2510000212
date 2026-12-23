@@ -1,6 +1,7 @@
 {
   "realm": "library",
-  "displayName": "Thư viện trường",
+  "displayName": "Hệ thống Quản lý Thư viện",
+  "loginTheme": "library",
   "enabled": true,
   "sslRequired": "external",
   "registrationAllowed": true,

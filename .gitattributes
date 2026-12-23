@@ -1,3 +1,4 @@
 # Script chạy trong container Linux phải dùng LF, kể cả khi checkout trên Windows.
 *.sh text eol=lf
 mvnw text eol=lf
+*.woff2 binary
