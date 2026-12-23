@@ -1,0 +1,29 @@
+server:
+  port: ${SERVER_PORT:8081}
+
+spring:
+  application:
+    name: library-backend
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/library}
+    username: ${DB_USERNAME:library}
+    # Giá trị mặc định chỉ để phát triển trên máy; môi trường khác đặt DB_PASSWORD (NFR-06).
+    password: ${DB_PASSWORD:library}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${OIDC_ISSUER_URI:http://localhost:8080/realms/library}
+          jwk-set-uri: ${OIDC_JWK_SET_URI:http://localhost:8080/realms/library/protocol/openid-connect/certs}
+
+app:
+  security:
+    client-id: library-web
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
