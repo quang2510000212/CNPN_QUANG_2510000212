@@ -23,6 +23,8 @@ import java.util.concurrent.TimeUnit;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -47,7 +49,7 @@ class MeProfileTest extends RealTokenTest {
         when(clock.instant()).thenReturn(Instant.parse("2026-12-22T23:30:00Z"));
     }
 
-    // TC-03-01: độc giả mới được cấp thẻ sinh viên hạn 1 năm, chỉ một lần.
+    // TC-03-02: độc giả mới được cấp đúng một thẻ sinh viên hạn 1 năm.
     @Test
     void firstLoginOfReaderCreatesOneStudentCard() throws Exception {
         String token = sign(reader(email));
@@ -92,6 +94,27 @@ class MeProfileTest extends RealTokenTest {
 
         me(sign(claims.claim("realm_access", null)))
                 .andExpect(jsonPath("$.reader.email").value(email));
+    }
+
+    // TC-03-01, FR-03: khách không xem được tài khoản; mỗi vai trò nhận đúng tập quyền của mình.
+    @Test
+    void guestCannotReadTheAccount() throws Exception {
+        mockMvc.perform(get("/api/me")).andExpect(status().isUnauthorized());
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "ADMIN, AUDIT_VIEW BOOK_IMPORT BOOK_MANAGE BOOK_VIEW FINE_MANAGE LOAN_CREATE"
+                + " LOAN_RENEW_OWN LOAN_RETURN LOAN_VIEW_OWN READER_MANAGE READER_VIEW"
+                + " REPORT_VIEW RESERVATION_OWN ROLE_MANAGE USER_MANAGE",
+        "LIBRARIAN, BOOK_IMPORT BOOK_MANAGE BOOK_VIEW FINE_MANAGE LOAN_CREATE LOAN_RETURN"
+                + " READER_MANAGE READER_VIEW REPORT_VIEW",
+        "READER, LOAN_RENEW_OWN LOAN_VIEW_OWN RESERVATION_OWN"
+    })
+    void eachRoleGetsExactlyItsPermissions(String role, String expected) throws Exception {
+        me(sign(account(email, role)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.permissions").value(contains(expected.split(" "))));
     }
 
     // FR-05: giao diện ẩn hiện menu theo mã quyền, nên phải đúng ma trận, sắp xếp, không trùng.
