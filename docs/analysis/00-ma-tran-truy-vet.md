@@ -1,6 +1,6 @@
 # 00. Danh mục mã và ma trận truy vết
 
-> **Trạng thái: BẢN NHÁP, chờ duyệt.** Soạn lại ngày 2026-12-23 vì bộ tài liệu gốc đã thất lạc. Mã và câu chữ có thể khác bản gốc.
+> **Trạng thái: đã duyệt ngày 2026-12-23.** Soạn lại ngày 2026-12-23 vì bộ tài liệu gốc đã thất lạc. Mã và câu chữ có thể khác bản gốc.
 >
 > FR lấy từ SRS của hệ thống cũ. UC-01 đến UC-28 giữ thứ tự cũ. BR, UC-29, UC-30 và SCR là phần viết mới.
 
@@ -135,11 +135,13 @@ UC-28 và UC-30 chạy tự động; cột SCR là màn hình nơi người dùn
 
 Chuông thông báo, trang 403 và 404 là thành phần dùng chung, không có mã màn hình riêng.
 
-## 5. Câu hỏi mở
+## 5. Câu hỏi và quyết định
 
 | Mã | Câu hỏi | Hệ thống cũ | Đề xuất | Ảnh hưởng | Trạng thái |
 |---|---|---|---|---|---|
-| CH-01 | Export phiếu mượn dùng quyền nào? | Cần `REPORT_VIEW`, nhưng màn hình chứa nút lại cần `LOAN_CREATE` | Dùng `LOAN_CREATE`: xem được danh sách thì xuất được danh sách | FR-39, SCR-12 | Mở |
-| CH-02 | Thẻ bị khóa, hết hạn hoặc còn nợ phạt có được đặt trước không? | Không chặn | Chặn, vì sách sẽ bị giữ cho người không mượn được | FR-30, SCR-04 | Mở |
-| CH-03 | Thẻ bị khóa, hết hạn hoặc còn nợ phạt có được gia hạn không? | Không chặn | Chặn, thống nhất với điều kiện mượn mới | FR-33, SCR-06 | Mở |
-| CH-04 | Sách chưa có giá mà bị hỏng hoặc mất thì phạt thế nào? | Giá bằng 0 nên không tạo khoản phạt, không cảnh báo | Bắt buộc nhập giá lớn hơn 0 khi thêm, sửa, import sách | FR-12, FR-18, FR-29, SCR-07 | Mở |
+| CH-01 | Export phiếu mượn dùng quyền nào? | Cần `REPORT_VIEW`, nhưng màn hình chứa nút lại cần `LOAN_CREATE` | Dùng `LOAN_CREATE`: xem được danh sách thì xuất được danh sách | FR-39, SCR-12 | Đã chốt theo đề xuất, 2026-12-23 |
+| CH-02 | Thẻ bị khóa, hết hạn hoặc còn nợ phạt có được đặt trước không? | Không chặn | Chặn, vì sách sẽ bị giữ cho người không mượn được | FR-30, SCR-04 | Đã chốt theo đề xuất, 2026-12-23 |
+| CH-03 | Thẻ bị khóa, hết hạn hoặc còn nợ phạt có được gia hạn không? | Không chặn | Chặn, thống nhất với điều kiện mượn mới | FR-33, SCR-06 | Đã chốt theo đề xuất, 2026-12-23 |
+| CH-04 | Sách chưa có giá mà bị hỏng hoặc mất thì phạt thế nào? | Giá bằng 0 nên không tạo khoản phạt, không cảnh báo | Bắt buộc nhập giá lớn hơn 0 khi thêm, sửa, import sách | FR-12, FR-18, FR-29, SCR-07 | Đã chốt theo đề xuất, 2026-12-23 |
+| CH-05 | Đang giữ sách quá hạn có được mượn thêm, đặt trước không? | Vẫn được, vì chưa trả nên chưa có khoản phạt | Chặn | FR-25, FR-26, FR-30, SCR-04, SCR-10 | Mở |
+| CH-06 | Độc giả có cần quyền `BOOK_VIEW` không? | Có, nên thấy menu "Quản lý sách" dù chỉ xem được | Bỏ khỏi `READER`; tra cứu sách vẫn công khai | SCR-07, dữ liệu khởi tạo quyền | Mở |
