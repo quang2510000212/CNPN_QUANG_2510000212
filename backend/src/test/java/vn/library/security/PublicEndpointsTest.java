@@ -35,6 +35,7 @@ class PublicEndpointsTest extends IntegrationTest {
         mockMvc.perform(get(path)).andExpect(status().isNotFound());
     }
 
+    // TC-04-04: đường dẫn không khai báo là công khai, kể cả không tồn tại, đều đòi đăng nhập.
     // NFR-04, FR-14, FR-18, FR-19: không để API quản lý sách lọt vào danh sách công khai.
     @ParameterizedTest
     @ValueSource(
@@ -43,7 +44,8 @@ class PublicEndpointsTest extends IntegrationTest {
                 "/api/books/import-template",
                 "/api/books/1/copies",
                 "/api/me",
-                "/actuator/env"
+                "/actuator/env",
+                "/api/khong-co-duong-dan-nay"
             })
     void everythingElseRequiresLogin(String path) throws Exception {
         mockMvc.perform(get(path)).andExpect(status().isUnauthorized());

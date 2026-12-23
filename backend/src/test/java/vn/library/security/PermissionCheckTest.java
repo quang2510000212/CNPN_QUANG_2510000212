@@ -31,7 +31,7 @@ class PermissionCheckTest extends RealTokenTest {
         call(sign(claims("READER"))).andExpect(status().isForbidden());
     }
 
-    // FR-04, TC-04-05: nhiều vai trò thì hợp quyền, vai trò lạ không làm mất quyền.
+    // FR-04, TC-04-03: nhiều vai trò thì hợp quyền, vai trò lạ không làm mất quyền.
     @Test
     void severalRolesCombineTheirPermissions() throws Exception {
         call(sign(claims("READER", "offline_access", "LIBRARIAN"))).andExpect(status().isOk());
@@ -44,7 +44,7 @@ class PermissionCheckTest extends RealTokenTest {
         call(sign(claims().claim("realm_access", "LIBRARIAN"))).andExpect(status().isForbidden());
     }
 
-    // FR-07, TC-04-03 và TC-04-04: cấp rồi thu quyền có hiệu lực ngay với cùng một token.
+    // FR-07: cấp rồi thu quyền có hiệu lực ngay với cùng một token.
     @Test
     void matrixChangeAppliesToTheSameTokenOnTheNextCall() throws Exception {
         String token = sign(claims(CUSTOM_ROLE));

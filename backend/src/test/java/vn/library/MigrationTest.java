@@ -26,7 +26,8 @@ class MigrationTest extends IntegrationTest {
         assertThat(codes).containsExactlyInAnyOrder(ALL_PERMISSIONS.split(" "));
     }
 
-    // FR-04, FR-07 (FSD mục 3): thừa hoặc thiếu một quyền mặc định là cấp sai quyền cho cả vai trò.
+    // TC-04-05, FR-04, FR-07 (FSD mục 3): thừa hoặc thiếu một quyền mặc định là cấp sai quyền cho
+    // cả vai trò.
     @ParameterizedTest
     @CsvSource({
         "ADMIN, AUDIT_VIEW BOOK_IMPORT BOOK_MANAGE BOOK_VIEW FINE_MANAGE LOAN_CREATE"
