@@ -28,10 +28,8 @@
 | Phần | Lệnh |
 |---|---|
 | Backend | `mvn -B verify` trong `backend/`, `JAVA_HOME` trỏ tới JDK 21, Docker đang chạy |
-| Frontend | lint, test, build trong `frontend/` |
+| Frontend | `npm run lint`, `npm run format:check`, `npm test`, `npm run build` trong `frontend/` |
 | Tài liệu | `python scripts/kiem-tra-truy-vet.py` |
-
-Lệnh frontend chốt khi dựng khung ở Sprint 1 (`CQ2-174`).
 
 ## Xong nghĩa là (DoD)
 

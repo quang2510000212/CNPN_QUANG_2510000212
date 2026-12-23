@@ -1,0 +1,186 @@
+{
+  "realm": "library",
+  "displayName": "Thư viện trường",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": true,
+  "resetPasswordAllowed": true,
+  "verifyEmail": true,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "editUsernameAllowed": false,
+  "rememberMe": false,
+  "passwordPolicy": "length(8) and notUsername",
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "vi"
+  ],
+  "defaultLocale": "vi",
+  "accessTokenLifespan": 300,
+  "bruteForceProtected": true,
+  "permanentLockout": false,
+  "failureFactor": 5,
+  "waitIncrementSeconds": 60,
+  "maxFailureWaitSeconds": 900,
+  "maxDeltaTimeSeconds": 43200,
+  "eventsEnabled": true,
+  "eventsExpiration": 2592000,
+  "enabledEventTypes": [
+    "LOGIN",
+    "LOGIN_ERROR"
+  ],
+  "smtpServer": {
+    "host": "mailpit",
+    "port": "1025",
+    "from": "thuvien@example.com",
+    "fromDisplayName": "Thư viện trường"
+  },
+  "roles": {
+    "realm": [
+      {
+        "name": "ADMIN",
+        "description": "Quản trị hệ thống"
+      },
+      {
+        "name": "LIBRARIAN",
+        "description": "Thủ thư"
+      },
+      {
+        "name": "READER",
+        "description": "Độc giả"
+      }
+    ]
+  },
+  "defaultRoles": [
+    "READER"
+  ],
+  "clients": [
+    {
+      "clientId": "library-web",
+      "name": "Giao diện web thư viện",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "rootUrl": "http://localhost:5173",
+      "baseUrl": "/",
+      "redirectUris": [
+        "http://localhost:5173/*"
+      ],
+      "webOrigins": [
+        "http://localhost:5173"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:5173/*"
+      },
+      "fullScopeAllowed": true
+    },
+    {
+      "clientId": "library-backend",
+      "name": "Backend gọi Admin API",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "${KEYCLOAK_BACKEND_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": false,
+      "defaultClientScopes": [
+        "basic",
+        "roles",
+        "kc-admin-api"
+      ],
+      "optionalClientScopes": []
+    }
+  ],
+  "users": [
+    {
+      "username": "admin01",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "admin01@example.com",
+      "firstName": "Chi",
+      "lastName": "Lê",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_ADMIN_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "ADMIN"
+      ]
+    },
+    {
+      "username": "thuthu01",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "thuthu01@example.com",
+      "firstName": "Bình",
+      "lastName": "Trần",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_LIBRARIAN_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "LIBRARIAN"
+      ]
+    },
+    {
+      "username": "docgia01",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "docgia01@example.com",
+      "firstName": "An",
+      "lastName": "Nguyễn",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_READER_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "READER"
+      ]
+    },
+    {
+      "username": "service-account-library-backend",
+      "enabled": true,
+      "serviceAccountClientId": "library-backend",
+      "clientRoles": {
+        "realm-management": [
+          "manage-users",
+          "view-users",
+          "manage-realm",
+          "view-realm",
+          "view-events"
+        ]
+      }
+    }
+  ],
+  "clientScopeMappings": {
+    "realm-management": [
+      {
+        "client": "library-backend",
+        "roles": [
+          "manage-users",
+          "view-users",
+          "manage-realm",
+          "view-realm",
+          "view-events"
+        ]
+      }
+    ]
+  }
+}

@@ -201,6 +201,19 @@ class MeProfileTest extends RealTokenTest {
                 .andExpect(jsonPath("$.reader").value((Object) null));
     }
 
+    // FR-03: người tự đăng ký nhập họ tên quá dài vẫn phải vào được ứng dụng.
+    @Test
+    void overlongNameIsCutInTheCard() throws Exception {
+        me(sign(
+                        reader(email)
+                                .claim("family_name", "B".repeat(200))
+                                .claim("given_name", "A".repeat(200))))
+                .andExpect(status().isOk())
+                .andExpect(
+                        jsonPath("$.reader.fullName")
+                                .value("B".repeat(200) + " " + "A".repeat(54)));
+    }
+
     // CH-07: CSDL không được giữ hai hồ sơ chỉ khác hoa thường của email.
     @Test
     void databaseRejectsEmailDifferingOnlyInCase() {
@@ -290,7 +303,9 @@ class MeProfileTest extends RealTokenTest {
     private static JWTClaimsSet.Builder account(String email, String role) {
         return claims(role)
                 .claim("preferred_username", "docgia01")
-                .claim("name", "Nguyễn An")
+                .claim("name", "An Nguyễn")
+                .claim("given_name", "An")
+                .claim("family_name", "Nguyễn")
                 .claim("email", email)
                 .claim("email_verified", true);
     }

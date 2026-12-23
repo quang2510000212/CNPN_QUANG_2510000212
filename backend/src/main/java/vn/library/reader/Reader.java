@@ -15,6 +15,7 @@ import java.util.UUID;
 public class Reader {
 
     private static final int CARD_VALID_YEARS = 1;
+    private static final int FULL_NAME_MAX_LENGTH = 255;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -53,7 +54,8 @@ public class Reader {
         Reader reader = new Reader();
         reader.keycloakUserId = keycloakUserId;
         reader.cardNumber = "DG%06d".formatted(cardSequence);
-        reader.fullName = fullName;
+        // Keycloak cho họ và tên mỗi phần 255 ký tự, ghép lại có thể dài hơn cột.
+        reader.fullName = fullName.substring(0, Math.min(fullName.length(), FULL_NAME_MAX_LENGTH));
         reader.email = email;
         reader.type = ReaderType.STUDENT;
         reader.cardExpiryDate = today.plusYears(CARD_VALID_YEARS);
