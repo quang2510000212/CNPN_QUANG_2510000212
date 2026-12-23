@@ -202,4 +202,4 @@ So với SRS cũ, bỏ các yêu cầu về GitHub Actions và quy trình Jira c
 
 ## 8. Câu hỏi mở
 
-Không còn câu nào mở. CH-01 đến CH-06 đã chốt, xem mục 5 của [00](00-ma-tran-truy-vet.md).
+CH-01 đến CH-06 đã chốt. CH-07 (email trùng hồ sơ có sẵn) và CH-08 (chống leo thang quyền) **chờ duyệt**, chưa đưa vào FR. Xem mục 5 của [00](00-ma-tran-truy-vet.md).
