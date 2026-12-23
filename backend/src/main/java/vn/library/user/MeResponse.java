@@ -1,6 +1,7 @@
 package vn.library.user;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import java.util.List;
 import vn.library.reader.ReaderIssue;
 import vn.library.reader.ReaderResponse;
 
@@ -10,5 +11,7 @@ record MeResponse(
         String username,
         String email,
         String fullName,
+        List<String> roles,
+        List<String> permissions,
         ReaderResponse reader,
         @JsonInclude(JsonInclude.Include.NON_NULL) ReaderIssue readerIssue) {}

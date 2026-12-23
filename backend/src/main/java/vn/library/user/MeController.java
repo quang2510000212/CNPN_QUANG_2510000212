@@ -1,7 +1,6 @@
 package vn.library.user;
 
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -16,7 +15,7 @@ class MeController {
 
     /** Quyền: đăng nhập. */
     @GetMapping("/api/me")
-    MeResponse me(@AuthenticationPrincipal Jwt token) {
-        return meService.describe(token);
+    MeResponse me(JwtAuthenticationToken authentication) {
+        return meService.describe(authentication.getToken(), authentication.getAuthorities());
     }
 }

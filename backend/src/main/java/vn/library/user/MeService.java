@@ -1,10 +1,12 @@
 package vn.library.user;
 
+import java.util.Collection;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import vn.library.reader.AccountIdentity;
@@ -24,7 +26,11 @@ class MeService {
         this.readerProfiles = readerProfiles;
     }
 
-    MeResponse describe(Jwt token) {
+    // Vai trò Keycloak tự thêm, không phải vai trò của ứng dụng.
+    private static final Set<String> KEYCLOAK_ROLES =
+            Set.of("default-roles-library", "offline_access", "uma_authorization");
+
+    MeResponse describe(Jwt token, Collection<? extends GrantedAuthority> permissions) {
         Set<String> roles = RealmRoles.of(token);
         String username =
                 Objects.requireNonNullElse(
@@ -40,7 +46,18 @@ class MeService {
                                 fullName,
                                 roles.contains(READER_ROLE)));
         return new MeResponse(
-                token.getSubject(), username, email, fullName, profile.reader(), profile.issue());
+                token.getSubject(),
+                username,
+                email,
+                fullName,
+                roles.stream().filter(role -> !KEYCLOAK_ROLES.contains(role)).sorted().toList(),
+                permissions.stream()
+                        .map(GrantedAuthority::getAuthority)
+                        .distinct()
+                        .sorted()
+                        .toList(),
+                profile.reader(),
+                profile.issue());
     }
 
     // Token thiếu họ tên thì ghép từ tên và họ, không có nữa thì dùng tên đăng nhập.

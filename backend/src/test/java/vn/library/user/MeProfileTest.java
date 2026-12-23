@@ -1,6 +1,7 @@
 package vn.library.user;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -91,6 +92,36 @@ class MeProfileTest extends RealTokenTest {
 
         me(sign(claims.claim("realm_access", null)))
                 .andExpect(jsonPath("$.reader.email").value(email));
+    }
+
+    // FR-05: giao diện ẩn hiện menu theo mã quyền, nên phải đúng ma trận, sắp xếp, không trùng.
+    // FR-06: vai trò Keycloak tự thêm không phải vai trò của thư viện.
+    @Test
+    void reportsApplicationRolesAndTheUnionOfPermissions() throws Exception {
+        me(sign(
+                        claims(
+                                "READER",
+                                "offline_access",
+                                "uma_authorization",
+                                "default-roles-library",
+                                "LIBRARIAN")))
+                .andExpect(jsonPath("$.roles").value(contains("LIBRARIAN", "READER")))
+                .andExpect(
+                        jsonPath("$.permissions")
+                                .value(
+                                        contains(
+                                                "BOOK_IMPORT",
+                                                "BOOK_MANAGE",
+                                                "BOOK_VIEW",
+                                                "FINE_MANAGE",
+                                                "LOAN_CREATE",
+                                                "LOAN_RENEW_OWN",
+                                                "LOAN_RETURN",
+                                                "LOAN_VIEW_OWN",
+                                                "READER_MANAGE",
+                                                "READER_VIEW",
+                                                "REPORT_VIEW",
+                                                "RESERVATION_OWN")));
     }
 
     // TC-03-03: thủ thư lập thẻ trước, người dùng đã xác minh email thì nhận đúng thẻ đó.
