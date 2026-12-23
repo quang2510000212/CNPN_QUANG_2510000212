@@ -87,7 +87,7 @@ Sơ đồ vẽ actor chính. Quyền thực tế do ma trận vai trò và quy�
 
 1. Khách chọn Đăng ký và nhập thông tin trên trang Keycloak.
 2. Keycloak kiểm tra và tạo tài khoản với vai trò `READER`.
-3. Khách đăng nhập (UC-01).
+3. Khách xác minh email qua liên kết được gửi tới, rồi đăng nhập (UC-01).
 
 **Luồng thay thế và ngoại lệ**
 
@@ -107,13 +107,14 @@ Sơ đồ vẽ actor chính. Quyền thực tế do ma trận vai trò và quy�
 **Luồng chính**
 
 1. Ứng dụng yêu cầu thông tin người dùng, vai trò và danh sách quyền.
-2. Nếu người có vai trò `READER` chưa có hồ sơ, hệ thống tạo hồ sơ độc giả (mã thẻ `DG` + 6 số, loại sinh viên, hạn 1 năm).
+2. Nếu người có vai trò `READER` chưa có hồ sơ, hệ thống tạo hồ sơ độc giả (mã thẻ `DG` + 6 số, loại sinh viên, hạn 1 năm). Nếu thủ thư đã lập hồ sơ cùng email thì gắn tài khoản vào hồ sơ đó (CH-07).
 3. Giao diện ẩn menu, nút và chặn trang không đủ quyền.
 4. Người dùng xem thông tin tài khoản.
 
 **Luồng thay thế và ngoại lệ**
 
 - Truy cập trang không đủ quyền hoặc API trả 403: hiển thị trang 403.
+- Email đã thuộc hồ sơ của tài khoản khác: không tạo hồ sơ, báo liên hệ thủ thư.
 
 **Hậu điều kiện:** Giao diện phản ánh đúng quyền hiện tại.
 
@@ -205,7 +206,8 @@ Sơ đồ vẽ actor chính. Quyền thực tế do ma trận vai trò và quy�
 **Luồng thay thế và ngoại lệ**
 
 - Tên đăng nhập hoặc email đã tồn tại: 409.
-- Admin tự khóa chính mình: 400.
+- Admin tự khóa chính mình hoặc tự thu hồi vai trò `ADMIN` của mình: 400.
+- Người không có `ROLE_MANAGE` gán hoặc thu hồi vai trò có quyền mà mình không có: 403 (CH-08).
 - Mật khẩu tạm quá ngắn: 400. Không tìm thấy người dùng: 404.
 
 **Hậu điều kiện:** Tài khoản và vai trò trên Keycloak được cập nhật.

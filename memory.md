@@ -19,10 +19,9 @@ Kế hoạch đã duyệt: [docs/ke-hoach-giai-doan-1.md](docs/ke-hoach-giai-doa
 ## Đang chặn, chờ người dùng
 
 1. **`gh` chưa đăng nhập** (Git thì đã được), nên chưa tạo và merge PR bằng lệnh được.
-2. **CH-07, CH-08** chờ duyệt (`00` mục 5). Hợp đồng API đã viết theo đề xuất và ghi rõ "chờ duyệt". Duyệt xong: đưa vào FR-02, FR-03, FR-08, FR-09 của FSD, bỏ nhãn chờ duyệt, cập nhật nhật ký thay đổi.
-3. Bốn điểm suy ra ở mục 11 của `api-contract.md`: người dùng xem, không ý kiến thì giữ.
+2. Bốn điểm suy ra ở mục 11 của `api-contract.md`: người dùng xem, không ý kiến thì giữ.
 
-Zip gốc đã thất lạc. Ngày 2026-12-23 người dùng đồng ý soạn lại từ repo cũ `CNPN_QUANLYTIEMSACH` (chỉ đọc), duyệt `00` đến `05` và CH-01 đến CH-06.
+Zip gốc đã thất lạc. Ngày 2026-12-23 người dùng đồng ý soạn lại từ repo cũ `CNPN_QUANLYTIEMSACH` (chỉ đọc), duyệt `00` đến `05` và CH-01 đến CH-08.
 
 ## Bước tiếp theo
 

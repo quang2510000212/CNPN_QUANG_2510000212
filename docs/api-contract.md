@@ -70,7 +70,7 @@ Hợp đồng giữa frontend và backend. Hai bên code theo file này; thiếu
 ```
 
 - `reader` là `null` khi không có hồ sơ độc giả.
-- Hồ sơ trùng email (CH-07, **chờ duyệt**): hồ sơ có cùng email mà chưa gắn tài khoản thì gắn vào tài khoản này, chỉ khi email đã xác minh. Email đã gắn tài khoản khác: `reader` là `null` và `readerIssue` là `EMAIL_IN_USE`; giao diện báo liên hệ thủ thư. Bình thường không có `readerIssue`.
+- Hồ sơ trùng email (CH-07): hồ sơ có cùng email mà chưa gắn tài khoản thì gắn vào tài khoản này, chỉ khi email đã xác minh. Email đã gắn tài khoản khác: `reader` là `null` và `readerIssue` là `EMAIL_IN_USE`; giao diện báo liên hệ thủ thư. Bình thường không có `readerIssue`.
 - `PUT /api/me/profile`: gửi `{ fullName, phone }`, trả `reader`. Không có hồ sơ: 404. Trường khác gửi lên thì bỏ qua.
 - `recommendations`: tham số `limit` (mặc định 8, tối đa 20). Trả mảng thẻ sách (mục 4). Không có hồ sơ độc giả thì trả sách được mượn nhiều.
 - Thông báo: `{ id, type, title, content, createdAt, read }`, mới nhất trước. `unread-count` trả `{ "count": 3 }`.
@@ -103,7 +103,7 @@ Hợp đồng giữa frontend và backend. Hai bên code theo file này; thiếu
 - POST người dùng: `{ username, email, firstName, lastName, temporaryPassword, roles }`; `temporaryPassword` từ 8 ký tự, `roles` ít nhất một. PUT: `{ email, firstName, lastName }`; tên đăng nhập không sửa được.
 - `enabled`: gửi `{ enabled }`. Tự khóa mình: 400 `CANNOT_LOCK_SELF`. Khóa thì đồng thời kết thúc các phiên Keycloak của người đó.
 - `roles`: gửi `{ roles: [...] }`, thay toàn bộ, ít nhất một.
-- Chống leo thang quyền (CH-08, **chờ duyệt**): người không có `ROLE_MANAGE` chỉ được gán hoặc thu hồi vai trò mà mọi quyền của nó họ đều có; ngược lại 403. Không ai tự thu hồi vai trò `ADMIN` của mình: 400 `CANNOT_REMOVE_OWN_ADMIN`. Áp dụng cả khi tạo người dùng.
+- Chống leo thang quyền (CH-08): người không có `ROLE_MANAGE` chỉ được gán hoặc thu hồi vai trò mà mọi quyền của nó họ đều có; ngược lại 403. Không ai tự thu hồi vai trò `ADMIN` của mình: 400 `CANNOT_REMOVE_OWN_ADMIN`. Áp dụng cả khi tạo người dùng.
 - `reset-password`: Keycloak gửi email, trả 204.
 - Nhật ký: `{ id, occurredAt, username, action, entityType, entityId, detail, ipAddress }`, mới nhất trước. Lọc: `username`, `action`, `from`, `to` (ngày, tính cả hai đầu).
 

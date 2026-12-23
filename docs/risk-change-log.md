@@ -13,7 +13,7 @@ Khả năng và ảnh hưởng là đánh giá định tính tại ngày 2026-12
 | R-03 | Docker Desktop đang tắt | Cao | Vừa | Bật trước khi làm; kiểm tra trước test tích hợp | Compose, Testcontainers không kết nối được | 1 đến 4 |
 | R-04 | Địa chỉ issuer Keycloak khác nhau giữa trình duyệt và container | Cao | Cao | Cố định một issuer công khai, cấu hình riêng địa chỉ nội bộ lấy khóa; thử đăng nhập qua Compose ngay đầu sprint | Đăng nhập được nhưng API trả 401 | 1 |
 | R-05 | Vai trò mặc định trong Keycloak là composite, lọc người dùng theo vai trò (FR-08) có thể sót người tự đăng ký | Vừa | Vừa | Test với tài khoản tự đăng ký; gán trực tiếp `READER` hoặc lọc theo vai trò hiệu lực | Người tự đăng ký vắng trong kết quả lọc `READER` | 2 |
-| R-06 | Admin tự mất vai trò `ADMIN` | Thấp | Cao | Khôi phục qua Keycloak console, ghi vào hướng dẫn; đề xuất chặn tự thu hồi (CH-08, chờ duyệt) | Admin nhận 403 ở SCR-15, SCR-16 | 2 |
+| R-06 | Admin tự mất vai trò `ADMIN` | Thấp | Cao | Khôi phục qua Keycloak console, ghi vào hướng dẫn; API chặn tự thu hồi (CH-08) | Admin nhận 403 ở SCR-15, SCR-16 | 2 |
 | R-07 | Sai múi giờ khi tính ngày trễ, dẫn đến sai phạt | Vừa | Cao | `Clock` tiêm được, Asia/Ho_Chi_Minh; test ranh giới ngày | Số ngày trễ lệch 1, nhất là lúc 00:00 đến 07:00 | 3, 4 |
 | R-08 | Hai yêu cầu đồng thời (tạo hồ sơ, mượn một bản sao, thu phạt) | Vừa | Cao | Giao dịch, khóa và ràng buộc ở CSDL; test đồng thời | Bản ghi trùng, một bản sao có hai lượt mượn mở | 1, 3, 4 |
 | R-09 | Sprint 2 nhiều FR nhất (13) | Cao | Vừa | Chốt hợp đồng API sớm, FE và BE làm song song | Hết tuần 3 chưa merge được phần sách | 2 |
@@ -43,5 +43,5 @@ Khả năng và ảnh hưởng là đánh giá định tính tại ngày 2026-12
 | 2026-12-23 | CH-05: đang giữ sách quá hạn thì không được mượn thêm, đặt trước | Hệ thống cũ vẫn cho vì chưa trả nên chưa có khoản phạt | FR-25, FR-26, FR-30, SCR-04, SCR-10 | Người dùng |
 | 2026-12-23 | CH-06: bỏ quyền `BOOK_VIEW` khỏi `READER` | Tra cứu sách là công khai; tránh hiện menu quản lý sách | SCR-07, dữ liệu khởi tạo quyền | Người dùng |
 | 2026-12-23 | Bỏ yêu cầu GitHub Actions và quy trình Jira cũ khỏi NFR | Dự án không dùng CI/CD | NFR | Người dùng |
-| 2026-12-23 | CH-07: gắn tài khoản mới vào hồ sơ độc giả có sẵn khi trùng email đã xác minh | Email độc giả là duy nhất nên không tạo được hồ sơ thứ hai | FR-02, FR-03, FR-21, SCR-05 | Chờ duyệt |
-| 2026-12-23 | CH-08: chống tự nâng quyền khi gán vai trò; không tự bỏ vai trò `ADMIN` | Người chỉ có `USER_MANAGE` có thể tự gán `ADMIN` cho mình | FR-08, FR-09, SCR-15 | Chờ duyệt |
+| 2026-12-23 | CH-07: gắn tài khoản mới vào hồ sơ độc giả có sẵn khi trùng email đã xác minh | Email độc giả là duy nhất nên không tạo được hồ sơ thứ hai | FR-02, FR-03, FR-21, SCR-05 | Người dùng |
+| 2026-12-23 | CH-08: chống tự nâng quyền khi gán vai trò; không tự bỏ vai trò `ADMIN` | Người chỉ có `USER_MANAGE` có thể tự gán `ADMIN` cho mình | FR-08, FR-09, SCR-15 | Người dùng |

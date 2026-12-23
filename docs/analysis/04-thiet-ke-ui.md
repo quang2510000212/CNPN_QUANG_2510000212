@@ -106,7 +106,7 @@ Menu hiện theo **mã quyền**, không theo tên vai trò. Nhóm không còn m
 - **Bố cục:** thẻ form giữa trang, tên hệ thống ở trên; theme Keycloak dùng màu và chữ theo mục 2.
 - **Trường:** đăng nhập (tên đăng nhập hoặc email, mật khẩu); đăng ký (tên đăng nhập, họ, tên, email, mật khẩu, nhập lại); quên mật khẩu (tên đăng nhập hoặc email). Không có cột, bộ lọc.
 - **Hành động:** "Đăng nhập", "Đăng ký", "Quên mật khẩu?", "Gửi email", "Đăng xuất" (ở header); không cần mã quyền.
-- **Trạng thái và lỗi:** sai tài khoản hoặc mật khẩu; tài khoản bị khóa; email đã được dùng; mật khẩu nhập lại không khớp; đã gửi email đặt lại mật khẩu. Không kết nối được Keycloak thì header hiện cảnh báo.
+- **Trạng thái và lỗi:** sai tài khoản hoặc mật khẩu; tài khoản bị khóa; email đã được dùng; mật khẩu nhập lại không khớp; đã gửi email đặt lại mật khẩu; cần xác minh email trước khi vào hệ thống. Không kết nối được Keycloak thì header hiện cảnh báo.
 - **Figma:** chưa vẽ
 
 ### SCR-02 Trang chủ
@@ -153,7 +153,7 @@ Menu hiện theo **mã quyền**, không theo tên vai trò. Nhóm không còn m
 - **Bố cục:** hai tab "Hồ sơ" và "Thông báo".
 - **Trường:** tab Hồ sơ: mã thẻ, loại độc giả, hạn thẻ, trạng thái thẻ, email, vai trò (chỉ đọc); họ tên, số điện thoại (sửa được). Tab Thông báo: biểu tượng loại, tiêu đề, nội dung, thời gian, đã đọc hay chưa; phân trang. Loại: sắp đến hạn, quá hạn, sách đặt trước đã sẵn sàng, hệ thống.
 - **Hành động:** "Lưu hồ sơ", đánh dấu đã đọc, "Đánh dấu tất cả đã đọc": chỉ cần đăng nhập.
-- **Trạng thái và lỗi:** "Vui lòng nhập họ tên"; "Số điện thoại không hợp lệ"; "Đã cập nhật hồ sơ"; cảnh báo khi chưa có số điện thoại; "Tài khoản của bạn không có hồ sơ độc giả" (ẩn form thẻ); "Chưa có thông báo".
+- **Trạng thái và lỗi:** "Vui lòng nhập họ tên"; "Số điện thoại không hợp lệ"; "Đã cập nhật hồ sơ"; cảnh báo khi chưa có số điện thoại; "Tài khoản của bạn không có hồ sơ độc giả" (ẩn form thẻ); "Email này đã gắn với hồ sơ khác, vui lòng liên hệ thủ thư" (CH-07); "Chưa có thông báo".
 - **Figma:** chưa vẽ
 
 ### SCR-06 Sách của tôi: đang mượn, lịch sử, đặt trước, phạt
@@ -284,7 +284,7 @@ Menu hiện theo **mã quyền**, không theo tên vai trò. Nhóm không còn m
 - **Cột:** tên đăng nhập, họ tên, email, vai trò, hoạt động (công tắc), ngày tạo, thao tác.
 - **Trường:** tên đăng nhập, email, họ, tên, mật khẩu tạm (tối thiểu 8 ký tự), vai trò (ít nhất một).
 - **Hành động:** "Tạo người dùng", "Sửa", "Đổi vai trò", khóa/mở khóa, "Đặt lại mật khẩu" (gửi email): `USER_MANAGE`.
-- **Trạng thái và lỗi:** tên đăng nhập hoặc email đã tồn tại; công tắc của chính mình bị vô hiệu ("Không thể tự khóa tài khoản của chính mình"); không gửi được email; "Không có người dùng phù hợp".
+- **Trạng thái và lỗi:** tên đăng nhập hoặc email đã tồn tại; công tắc của chính mình bị vô hiệu ("Không thể tự khóa tài khoản của chính mình"); không tự bỏ được vai trò `ADMIN` của mình; không được gán vai trò có quyền mà mình không có (CH-08); không gửi được email; "Không có người dùng phù hợp".
 - **Figma:** chưa vẽ
 
 ### SCR-16 Vai trò và ma trận quyền

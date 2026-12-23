@@ -79,9 +79,9 @@ Mô tả hệ thống phải làm gì, đủ chi tiết để code và viết te
 
 **FR-01 Đăng nhập, đăng xuất.** Dùng Keycloak, OIDC Authorization Code + PKCE (S256). Giao diện tự làm mới token. Đăng xuất kết thúc cả phiên Keycloak.
 
-**FR-02 Đăng ký, quên mật khẩu.** Công khai, dùng trang của Keycloak. Tài khoản mới có vai trò `READER`. Đặt lại mật khẩu qua email.
+**FR-02 Đăng ký, quên mật khẩu.** Công khai, dùng trang của Keycloak. Tài khoản mới có vai trò `READER`. Đặt lại mật khẩu qua email. Phải xác minh email trước khi vào hệ thống (CH-07).
 
-**FR-03 Thông tin và quyền của tôi.** Quyền: đăng nhập. Trả thông tin người dùng, vai trò, danh sách mã quyền, mã độc giả. Người có vai trò `READER` chưa có hồ sơ thì hệ thống tạo hồ sơ: mã thẻ `DG` + 6 số, loại `STUDENT`, hạn thẻ 1 năm. Hai yêu cầu đồng thời chỉ tạo một hồ sơ.
+**FR-03 Thông tin và quyền của tôi.** Quyền: đăng nhập. Trả thông tin người dùng, vai trò, danh sách mã quyền, mã độc giả. Người có vai trò `READER` chưa có hồ sơ thì hệ thống tạo hồ sơ: mã thẻ `DG` + 6 số, loại `STUDENT`, hạn thẻ 1 năm. Hai yêu cầu đồng thời chỉ tạo một hồ sơ. Nếu đã có hồ sơ cùng email chưa gắn tài khoản và email đã xác minh thì gắn tài khoản vào hồ sơ đó, không tạo mới. Email đã thuộc hồ sơ của tài khoản khác thì không tạo, báo liên hệ thủ thư (CH-07).
 
 **FR-04 Kiểm tra quyền ở API.** Mọi API nghiệp vụ kiểm tra chữ ký, hạn và nơi cấp token, rồi kiểm tra mã quyền. Trả 401 hoặc 403 dạng JSON. Đây là lớp bảo vệ chính; giao diện chỉ hỗ trợ.
 
@@ -91,9 +91,9 @@ Mô tả hệ thống phải làm gì, đủ chi tiết để code và viết te
 
 **FR-07 Ma trận vai trò × quyền.** Quyền: `ROLE_MANAGE`. Hàng là quyền nhóm theo module, cột là vai trò. Thay đổi có hiệu lực ở lần gọi API kế tiếp, không cần đăng nhập lại. Không bỏ được `ROLE_MANAGE` khỏi `ADMIN` (400). Mã quyền không tồn tại trả 400. Mỗi lần đổi ghi nhật ký.
 
-**FR-08 Quản lý người dùng.** Quyền: `USER_MANAGE`. Tìm theo từ khóa, vai trò, trạng thái. Tạo với mật khẩu tạm, người dùng phải đổi ở lần đăng nhập đầu. Trùng tên đăng nhập hoặc email trả 409.
+**FR-08 Quản lý người dùng.** Quyền: `USER_MANAGE`. Tìm theo từ khóa, vai trò, trạng thái. Tạo với mật khẩu tạm, người dùng phải đổi ở lần đăng nhập đầu. Trùng tên đăng nhập hoặc email trả 409. Vai trò chọn khi tạo theo giới hạn gán vai trò của FR-09.
 
-**FR-09 Khóa, gán vai trò, đặt lại mật khẩu.** Quyền: `USER_MANAGE`. Không tự khóa chính mình (400). Gán, thu hồi vai trò có hiệu lực khi token được làm mới (tối đa 5 phút).
+**FR-09 Khóa, gán vai trò, đặt lại mật khẩu.** Quyền: `USER_MANAGE`. Không tự khóa chính mình (400). Gán, thu hồi vai trò có hiệu lực khi token được làm mới (tối đa 5 phút). Người không có `ROLE_MANAGE` chỉ gán, thu hồi được vai trò mà mọi quyền của nó mình đều có, ngược lại 403. Không ai tự thu hồi vai trò `ADMIN` của mình (400) (CH-08).
 
 **FR-10 Nhật ký hoạt động.** Quyền xem: `AUDIT_VIEW`. Ghi người làm, hành động, đối tượng, địa chỉ IP, thời điểm. Hành động: `LOGIN`, `LOGIN_ERROR`, `CREATE`, `UPDATE`, `DELETE`, `BORROW`, `RETURN`, `RENEW`, `RESERVE`, `CANCEL`, `PAY_FINE`, `PERMISSION_CHANGE`, `IMPORT`, `RESET_PASSWORD`. Lọc theo người dùng, hành động, khoảng thời gian. Không sửa, xóa được nhật ký qua ứng dụng.
 
@@ -202,4 +202,4 @@ So với SRS cũ, bỏ các yêu cầu về GitHub Actions và quy trình Jira c
 
 ## 8. Câu hỏi mở
 
-CH-01 đến CH-06 đã chốt. CH-07 (email trùng hồ sơ có sẵn) và CH-08 (chống leo thang quyền) **chờ duyệt**, chưa đưa vào FR. Xem mục 5 của [00](00-ma-tran-truy-vet.md).
+Không còn câu nào mở. CH-01 đến CH-08 đã chốt, xem mục 5 của [00](00-ma-tran-truy-vet.md).

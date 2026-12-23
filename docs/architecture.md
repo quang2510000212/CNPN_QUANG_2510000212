@@ -107,7 +107,7 @@ flowchart TD
 | Client `library-backend` | Confidential, service account, chỉ có `manage-users`, `view-users`, `manage-realm`, `view-realm`, `view-events` |
 | Access token | 5 phút (NFR-02) |
 | Brute force | Bật, 5 lần sai, khóa tạm tăng dần (NFR-03) |
-| Đăng ký, quên mật khẩu | Bật. Xác minh email: bật (đề xuất CH-07) |
+| Đăng ký, quên mật khẩu | Bật. Xác minh email: bật (CH-07) |
 | Vai trò mặc định | `READER`, thêm vào `default-roles-library` |
 | Sự kiện | Lưu `LOGIN`, `LOGIN_ERROR` để đưa vào nhật ký |
 
