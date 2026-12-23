@@ -109,7 +109,7 @@ flowchart TD
 | Full scope | Tắt ở `library-backend`. Bật ở `library-web` để vai trò tạo thêm (FR-06) có trong token |
 | Access token | 5 phút (NFR-02) |
 | Brute force | Bật, 5 lần sai, khóa tạm tăng dần (NFR-03) |
-| Đăng ký, quên mật khẩu | Bật. Xác minh email: bật (CH-07) |
+| Đăng ký, quên mật khẩu | Bật. Xác minh email: bật (CH-07). Khi bật xác minh, Keycloak 26.8 không hỏi mật khẩu ở form đăng ký mà cho đặt mật khẩu sau khi mở link trong email |
 | Vai trò mặc định | `READER`, thêm vào `default-roles-library` |
 | Sự kiện | Lưu `LOGIN`, `LOGIN_ERROR` để đưa vào nhật ký |
 
