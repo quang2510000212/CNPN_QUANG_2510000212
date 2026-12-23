@@ -141,8 +141,8 @@ Menu hiện theo **mã quyền**, không theo tên vai trò. Nhóm không còn m
 - **Hành động:**
   - "Quay lại": công khai.
   - "Đặt trước": cần `RESERVATION_OWN`, chỉ hiện khi không còn bản sẵn sàng. Đặt xong đổi thành "Đã đặt trước".
-  - Theo CH-02: thẻ bị khóa, hết hạn hoặc còn phạt chưa đóng thì nút bị vô hiệu, lý do ghi ngay dưới nút.
-- **Trạng thái và lỗi:** lý do vô hiệu: "Thẻ của bạn đã bị khóa", "Thẻ của bạn đã hết hạn", "Bạn còn khoản phạt chưa đóng". Lỗi khác: đã đặt trước sách này; đang mượn sách này; "Không đặt trước được sách". Id sai: 404. Lỗi sách tương tự thì ẩn khối đó.
+  - Theo CH-02, CH-05: thẻ bị khóa, hết hạn, còn phạt chưa đóng hoặc đang giữ sách quá hạn thì nút bị vô hiệu, lý do ghi ngay dưới nút.
+- **Trạng thái và lỗi:** lý do vô hiệu: "Thẻ của bạn đã bị khóa", "Thẻ của bạn đã hết hạn", "Bạn còn khoản phạt chưa đóng", "Bạn đang giữ sách quá hạn". Lỗi khác: đã đặt trước sách này; đang mượn sách này; "Không đặt trước được sách". Id sai: 404. Lỗi sách tương tự thì ẩn khối đó.
 - **Figma:** chưa vẽ
 
 ### SCR-05 Tài khoản và thông báo
@@ -224,7 +224,7 @@ Menu hiện theo **mã quyền**, không theo tên vai trò. Nhóm không còn m
 - **Trường:** mã thẻ; thông tin độc giả (họ tên, mã thẻ, loại, hạn thẻ, đang mượn/tối đa, khoản phạt chưa đóng, điều kiện mượn); mã vạch bản sao.
 - **Cột:** STT, mã vạch, thao tác. Kết quả: tên sách, mã bản sao, hạn trả.
 - **Hành động:** "Kiểm tra", quét thêm, "Xóa" dòng, "Lập phiếu", "Làm lại", "Phiếu mới": `LOAN_CREATE`. Tab đi theo thứ tự mã thẻ, mã vạch, "Lập phiếu". Sau "Kiểm tra" đạt, focus chuyển sang ô mã vạch; "Phiếu mới" đưa focus về ô mã thẻ.
-- **Trạng thái và lỗi:** không tìm thấy thẻ; lý do không đủ điều kiện (thẻ khóa, hết hạn, đạt số sách tối đa, còn phạt); mã đã có trong danh sách; vượt số cuốn còn được mượn; bản sao không sẵn sàng hoặc đang giữ cho người khác; "Không lập được phiếu mượn".
+- **Trạng thái và lỗi:** không tìm thấy thẻ; lý do không đủ điều kiện (thẻ khóa, hết hạn, đạt số sách tối đa, còn phạt, đang giữ sách quá hạn); mã đã có trong danh sách; vượt số cuốn còn được mượn; bản sao không sẵn sàng hoặc đang giữ cho người khác; "Không lập được phiếu mượn".
 - **Figma:** chưa vẽ
 
 ### SCR-11 Trả sách
@@ -322,10 +322,10 @@ Menu hiện theo **mã quyền**, không theo tên vai trò. Nhóm không còn m
 - **Trạng thái và lỗi:** "Không có bản ghi nhật ký"; "Không tải được nhật ký hoạt động".
 - **Figma:** chưa vẽ
 
-## 6. Quyết định và điểm mở
+## 6. Quyết định
 
 - Bộ lọc độc giả ở SCR-12, SCR-13 là ô từ khóa (tên, mã thẻ, email) do chính API phiếu mượn, khoản phạt xử lý. Không cần thêm `READER_VIEW`.
-- API trả sẵn "được phép hay không" và lý do cho nút Đặt trước, Gia hạn (CH-02, CH-03). Giao diện không tự tính lại.
+- API trả sẵn "được phép hay không" và lý do cho nút Đặt trước, Gia hạn (CH-02, CH-03, CH-05). Giao diện không tự tính lại.
 - Bộ lọc hành động ở SCR-18 dùng đủ danh sách trong FR-10.
-- **CH-06 (mở):** độc giả mặc định có `BOOK_VIEW` nên thấy menu "Quản lý sách". Xem [00](00-ma-tran-truy-vet.md), mục 5.
+- Độc giả mặc định không có `BOOK_VIEW` nên không thấy menu "Quản lý sách" (CH-06).
 - Route và token màu, chữ là đề xuất, chốt khi duyệt Figma.

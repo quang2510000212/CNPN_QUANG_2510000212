@@ -143,5 +143,5 @@ Chuông thông báo, trang 403 và 404 là thành phần dùng chung, không có
 | CH-02 | Thẻ bị khóa, hết hạn hoặc còn nợ phạt có được đặt trước không? | Không chặn | Chặn, vì sách sẽ bị giữ cho người không mượn được | FR-30, SCR-04 | Đã chốt theo đề xuất, 2026-12-23 |
 | CH-03 | Thẻ bị khóa, hết hạn hoặc còn nợ phạt có được gia hạn không? | Không chặn | Chặn, thống nhất với điều kiện mượn mới | FR-33, SCR-06 | Đã chốt theo đề xuất, 2026-12-23 |
 | CH-04 | Sách chưa có giá mà bị hỏng hoặc mất thì phạt thế nào? | Giá bằng 0 nên không tạo khoản phạt, không cảnh báo | Bắt buộc nhập giá lớn hơn 0 khi thêm, sửa, import sách | FR-12, FR-18, FR-29, SCR-07 | Đã chốt theo đề xuất, 2026-12-23 |
-| CH-05 | Đang giữ sách quá hạn có được mượn thêm, đặt trước không? | Vẫn được, vì chưa trả nên chưa có khoản phạt | Chặn | FR-25, FR-26, FR-30, SCR-04, SCR-10 | Mở |
-| CH-06 | Độc giả có cần quyền `BOOK_VIEW` không? | Có, nên thấy menu "Quản lý sách" dù chỉ xem được | Bỏ khỏi `READER`; tra cứu sách vẫn công khai | SCR-07, dữ liệu khởi tạo quyền | Mở |
+| CH-05 | Đang giữ sách quá hạn có được mượn thêm, đặt trước không? | Vẫn được, vì chưa trả nên chưa có khoản phạt | Chặn | FR-25, FR-26, FR-30, SCR-04, SCR-10 | Đã chốt theo đề xuất, 2026-12-23 |
+| CH-06 | Độc giả có cần quyền `BOOK_VIEW` không? | Có, nên thấy menu "Quản lý sách" dù chỉ xem được | Bỏ khỏi `READER`; tra cứu sách vẫn công khai | SCR-07, dữ liệu khởi tạo quyền | Đã chốt theo đề xuất, 2026-12-23 |

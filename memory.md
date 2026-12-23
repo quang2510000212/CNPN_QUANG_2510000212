@@ -9,7 +9,7 @@ Kế hoạch đã duyệt: [docs/ke-hoach-giai-doan-1.md](docs/ke-hoach-giai-doa
 ## Đã làm
 
 - Đã khởi tạo và push `main`, `develop`, nhánh tài liệu lên GitHub. Từ đây không push thẳng `main`, `develop` nữa. Repo này dùng tài khoản `quang2510000212` qua `credential.https://github.com.username` trong git config local.
-- `docs/analysis/00` đến `05` đã viết và đối chiếu chéo mã. `01` đến `05` chưa được người dùng duyệt; sơ đồ mermaid trong `03` chưa render thử.
+- `docs/analysis/00` đến `05` đã viết và đối chiếu chéo mã. Đã được duyệt; sơ đồ mermaid trong `03` chưa render thử.
 - `scripts/kiem-tra-truy-vet.py`: kiểm tra đủ mã, đủ liên kết, link nội bộ.
 - Jira ghi được: đã tạo `CQ2-1`.
 - `CLAUDE.md`, `rule.md`, `AGENTS.md`, `docs/coding-standards.md`, skill `clean-code`.
@@ -17,14 +17,13 @@ Kế hoạch đã duyệt: [docs/ke-hoach-giai-doan-1.md](docs/ke-hoach-giai-doa
 
 ## Đang chặn, chờ người dùng
 
-1. **CH-05, CH-06** (mục 5 của `docs/analysis/00-ma-tran-truy-vet.md`): chốt trước khi viết hợp đồng API và ma trận quyền.
-2. **`gh` chưa đăng nhập** (Git thì đã được), nên chưa tạo và merge PR bằng lệnh được.
+1. **`gh` chưa đăng nhập** (Git thì đã được), nên chưa tạo và merge PR bằng lệnh được.
 
-Zip gốc đã thất lạc. Ngày 2026-12-23 người dùng đồng ý soạn lại từ repo cũ `CNPN_QUANLYTIEMSACH` (chỉ đọc), duyệt danh sách mã và CH-01 đến CH-04.
+Zip gốc đã thất lạc. Ngày 2026-12-23 người dùng đồng ý soạn lại từ repo cũ `CNPN_QUANLYTIEMSACH` (chỉ đọc), duyệt `00` đến `05` và CH-01 đến CH-06.
 
 ## Bước tiếp theo
 
-1. Ghi quyết định CH-05, CH-06 vào `00`, `02`, `03`, `04`; viết 6 tài liệu kỹ thuật (bước 3b của kế hoạch): kiến trúc, ERD, hợp đồng API, ma trận quyền, kế hoạch kiểm thử, rủi ro. Sau đó vẽ Figma.
+1. Viết 6 tài liệu kỹ thuật (bước 3b của kế hoạch): kiến trúc, ERD, hợp đồng API, ma trận quyền, kế hoạch kiểm thử, rủi ro. Sau đó vẽ Figma.
 2. `gh` đăng nhập xong: tạo PR vào `develop` khi tài liệu hoàn tất.
 3. Hết Giai đoạn 1 thì dừng, chờ duyệt.
 

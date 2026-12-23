@@ -111,8 +111,8 @@ Giá trị mặc định kế thừa từ hệ thống cũ, **cần xác nhận 
 
 Quy tắc đã chốt:
 
-- Không được mượn khi thẻ bị khóa, hết hạn, còn khoản phạt chưa đóng hoặc vượt số sách tối đa.
-- Không được đặt trước khi thẻ bị khóa, hết hạn hoặc còn khoản phạt chưa đóng. Đạt số sách tối đa vẫn được đặt trước.
+- Không được mượn khi thẻ bị khóa, hết hạn, còn khoản phạt chưa đóng, đang giữ sách quá hạn hoặc vượt số sách tối đa.
+- Không được đặt trước khi thẻ bị khóa, hết hạn, còn khoản phạt chưa đóng hoặc đang giữ sách quá hạn. Đạt số sách tối đa vẫn được đặt trước.
 - Không được gia hạn khi thẻ bị khóa, hết hạn, còn khoản phạt chưa đóng, sách quá hạn, hết số lần hoặc có người đặt trước.
 - Trả trễ kèm hỏng hoặc mất thì tạo cả hai khoản phạt.
 - Giá sách bắt buộc lớn hơn 0.

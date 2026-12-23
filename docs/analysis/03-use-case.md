@@ -465,7 +465,7 @@ Sơ đồ vẽ actor chính. Quyền thực tế do ma trận vai trò và quy�
 **Luồng thay thế và ngoại lệ**
 
 - Mã thẻ không tồn tại: 404.
-- Thẻ bị khóa, hết hạn, còn phạt chưa đóng, hoặc đã đạt số sách tối đa: 400 kèm mọi lý do.
+- Thẻ bị khóa, hết hạn, còn phạt chưa đóng, đang giữ sách quá hạn, hoặc đã đạt số sách tối đa: 400 kèm mọi lý do.
 - Mượn thêm làm vượt mức tối đa: 400.
 - Mã vạch không tồn tại, trùng trong phiếu, hoặc bản sao không cho mượn được: 400, không lập phiếu.
 - Danh sách mã vạch rỗng: 400.
@@ -505,19 +505,19 @@ Sơ đồ vẽ actor chính. Quyền thực tế do ma trận vai trò và quy�
 - **FR:** FR-30
 - **SCR:** SCR-04, SCR-06
 - **Quyền:** `RESERVATION_OWN`
-- **Tiền điều kiện:** Đã đăng nhập; có hồ sơ độc giả; thẻ không bị khóa, còn hạn, không còn phạt chưa đóng.
+- **Tiền điều kiện:** Đã đăng nhập; có hồ sơ độc giả; thẻ không bị khóa, còn hạn, không còn phạt chưa đóng; không đang giữ sách quá hạn.
 
 **Luồng chính**
 
 1. Độc giả mở trang sách không còn bản sẵn sàng và chọn Đặt trước.
-2. Hệ thống kiểm tra thẻ, khoản phạt, sách chưa được người này đặt hoặc đang mượn.
+2. Hệ thống kiểm tra thẻ, khoản phạt, sách quá hạn, và sách này chưa được người này đặt hoặc đang mượn.
 3. Hệ thống tạo đặt trước trạng thái đang chờ, xếp cuối hàng đợi, ghi nhật ký.
 4. Độc giả theo dõi đặt trước ở màn hình Sách của tôi.
 5. Khi đến lượt, độc giả nhận thông báo và đến mượn trong `holdDays` ngày (UC-19).
 
 **Luồng thay thế và ngoại lệ**
 
-- Thẻ bị khóa, hết hạn hoặc còn phạt chưa đóng: 400 kèm lý do.
+- Thẻ bị khóa, hết hạn, còn phạt chưa đóng hoặc đang giữ sách quá hạn: 400 kèm lý do.
 - Đạt số sách tối đa: vẫn được đặt.
 - Còn bản sẵn sàng, đã đặt hoặc đang mượn sách này: 400.
 - Hủy: độc giả chọn Hủy trên đặt trước đang chờ hoặc đang giữ; bản sao đang giữ được chuyển cho người kế tiếp hoặc trả về sẵn sàng.

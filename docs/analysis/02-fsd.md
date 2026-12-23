@@ -27,7 +27,7 @@ Mô tả hệ thống phải làm gì, đủ chi tiết để code và viết te
 
 | Mã quyền | Cho phép | ADMIN | LIBRARIAN | READER |
 |---|---|:-:|:-:|:-:|
-| `BOOK_VIEW` | Xem màn hình quản lý sách, danh sách bản sao | ✓ | ✓ | ✓ |
+| `BOOK_VIEW` | Xem màn hình quản lý sách, danh sách bản sao | ✓ | ✓ | |
 | `BOOK_MANAGE` | Thêm, sửa, xóa sách, bản sao, danh mục | ✓ | ✓ | |
 | `BOOK_IMPORT` | Import, export sách | ✓ | ✓ | |
 | `READER_VIEW` | Xem, export độc giả | ✓ | ✓ | |
@@ -43,7 +43,7 @@ Mô tả hệ thống phải làm gì, đủ chi tiết để code và viết te
 | `ROLE_MANAGE` | Quản lý vai trò, ma trận quyền, quy định mượn | ✓ | | |
 | `AUDIT_VIEW` | Xem nhật ký | ✓ | | |
 
-Đây là dữ liệu khởi tạo; Admin đổi được ở SCR-16.
+Đây là dữ liệu khởi tạo; Admin đổi được ở SCR-16. `READER` không có `BOOK_VIEW` vì tra cứu sách là công khai (CH-06).
 
 ## 4. Trạng thái
 
@@ -57,6 +57,8 @@ Mô tả hệ thống phải làm gì, đủ chi tiết để code và viết te
 ## 5. Quy tắc dùng chung
 
 **Thẻ hợp lệ** (dùng cho FR-25, FR-26, FR-30, FR-33): thẻ không bị khóa, chưa hết hạn, và độc giả không còn khoản phạt `UNPAID`. Quy tắc này viết một chỗ trong code và dùng lại (CH-02, CH-03).
+
+**Đang giữ sách quá hạn** (dùng cho FR-25, FR-26, FR-30): có ít nhất một lượt mượn chưa trả đã qua hạn trả. Người này không được mượn thêm hay đặt trước cho đến khi trả sách (CH-05).
 
 **Quy định mượn mặc định**
 
@@ -129,7 +131,7 @@ Mô tả hệ thống phải làm gì, đủ chi tiết để code và viết te
 
 **FR-24 Quy định mượn.** Xem: đăng nhập. Sửa: `ROLE_MANAGE`. Giá trị theo mục 5. Thay đổi chỉ áp dụng cho thao tác sau đó, không tính lại hạn trả và khoản phạt đã tạo.
 
-**FR-25 Kiểm tra điều kiện mượn.** Quyền: `LOAN_CREATE`. Nhập mã thẻ, trả thông tin độc giả, đủ điều kiện hay không, và **tất cả** lý do: thẻ bị khóa, thẻ hết hạn, còn phạt chưa đóng, đã đạt số sách tối đa.
+**FR-25 Kiểm tra điều kiện mượn.** Quyền: `LOAN_CREATE`. Nhập mã thẻ, trả thông tin độc giả, đủ điều kiện hay không, và **tất cả** lý do: thẻ bị khóa, thẻ hết hạn, còn phạt chưa đóng, đang giữ sách quá hạn, đã đạt số sách tối đa.
 
 **FR-26 Lập phiếu mượn.** Quyền: `LOAN_CREATE`.
 - Kiểm tra lại FR-25 ở server. Số đang mượn cộng số mượn mới không vượt mức tối đa.
@@ -148,7 +150,7 @@ Mô tả hệ thống phải làm gì, đủ chi tiết để code và viết te
 - Trả nhiều cuốn trong một lần; một cuốn lỗi thì hủy cả lần trả. Sách đã trả thì báo lỗi, không tính phạt lần hai.
 
 **FR-30 Đặt trước.** Quyền: `RESERVATION_OWN`.
-- Thẻ phải hợp lệ (mục 5, CH-02). Đạt số sách tối đa vẫn được đặt, vì số lượng được kiểm tra khi mượn.
+- Thẻ phải hợp lệ (mục 5, CH-02) và không đang giữ sách quá hạn (CH-05). Đạt số sách tối đa vẫn được đặt, vì số lượng được kiểm tra khi mượn.
 - Chỉ đặt khi không còn bản `AVAILABLE`. Không đặt sách mình đang mượn hoặc đang đặt.
 - Xem vị trí trong hàng đợi. Hủy được khi `WAITING` hoặc `READY`; hủy `READY` thì sách chuyển cho người kế tiếp.
 
@@ -200,9 +202,4 @@ So với SRS cũ, bỏ các yêu cầu về GitHub Actions và quy trình Jira c
 
 ## 8. Câu hỏi mở
 
-| Mã | Câu hỏi | Đang viết theo | Đề xuất |
-|---|---|---|---|
-| CH-05 | Độc giả đang giữ sách quá hạn (chưa trả nên chưa có khoản phạt) có được mượn thêm, đặt trước không? | Hệ thống cũ: vẫn được | Chặn, vì hiện tại có thể giữ sách quá hạn vô thời hạn mà vẫn mượn tiếp |
-| CH-06 | Độc giả có cần quyền `BOOK_VIEW` không? | Hệ thống cũ: có, nên độc giả thấy menu "Quản lý sách" | Bỏ khỏi `READER`; tra cứu và xem chi tiết sách là công khai nên độc giả không mất chức năng nào |
-
-Bốn câu CH-01 đến CH-04 đã chốt, xem mục 5 của [00](00-ma-tran-truy-vet.md).
+Không còn câu nào mở. CH-01 đến CH-06 đã chốt, xem mục 5 của [00](00-ma-tran-truy-vet.md).
