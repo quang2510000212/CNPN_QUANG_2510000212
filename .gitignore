@@ -1,0 +1,22 @@
+# Backend
+target/
+
+# Frontend
+node_modules/
+dist/
+coverage/
+
+# Secret
+.env
+.env.*
+!.env.example
+
+# Công cụ
+.idea/
+.vscode/
+.claude/settings.local.json
+__pycache__/
+*.log
+
+# Tài liệu gốc nhận dạng nén
+*.zip
