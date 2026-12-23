@@ -25,6 +25,7 @@ public final class FakeKeycloakAdmin {
     private volatile String validToken;
     private volatile String brokenMethod;
     private volatile long delayMillis;
+    private volatile boolean tokenMissing;
 
     FakeKeycloakAdmin() {
         try {
@@ -46,6 +47,7 @@ public final class FakeKeycloakAdmin {
         roles.clear();
         brokenMethod = null;
         delayMillis = 0;
+        tokenMissing = false;
         for (String name :
                 new String[] {
                     "ADMIN", "LIBRARIAN", "READER", "offline_access", "default-roles-library"
@@ -78,6 +80,12 @@ public final class FakeKeycloakAdmin {
         delayMillis = millis;
     }
 
+    /** API lấy token trả 404, như khi cấu hình sai realm. */
+    public void removeTokenEndpoint() {
+        validToken = null;
+        tokenMissing = true;
+    }
+
     public void revokeTokens() {
         validToken = null;
     }
@@ -88,6 +96,10 @@ public final class FakeKeycloakAdmin {
             String path = exchange.getRequestURI().getPath();
             String method = exchange.getRequestMethod();
             if (path.equals("/realms/library/protocol/openid-connect/token")) {
+                if (tokenMissing) {
+                    reply(exchange, 404, null);
+                    return;
+                }
                 validToken = "token-" + tokensIssued.incrementAndGet();
                 reply(exchange, 200, Map.of("access_token", validToken, "expires_in", 300));
                 return;

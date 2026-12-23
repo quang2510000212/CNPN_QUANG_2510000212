@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.concurrent.CompletableFuture;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -172,6 +173,39 @@ class RoleApiTest extends RoleApiTestSupport {
         KEYCLOAK.revokeTokens();
 
         listRoles(admin).andExpect(status().isOk());
+    }
+
+    // Sai realm hoặc địa chỉ Keycloak là lỗi hệ thống, không phải "không tìm thấy vai trò".
+    @Test
+    void missingTokenEndpointIsUnavailableNotRoleNotFound() throws Exception {
+        KEYCLOAK.removeTokenEndpoint();
+
+        expectUnavailable(listRoles(admin));
+        expectUnavailable(savePermissions(admin, "READER"));
+    }
+
+    // Sửa và xóa cùng lúc: ai đến sau thấy vai trò đã mất, không được thành 500.
+    @Test
+    void updateWaitsForConcurrentDelete() throws Exception {
+        existingRole("TMP_A");
+        KEYCLOAK.delay(300);
+
+        CompletableFuture<Integer> deleted = CompletableFuture.supplyAsync(() -> statusOf(true));
+        CompletableFuture<Integer> updated = CompletableFuture.supplyAsync(() -> statusOf(false));
+
+        assertThat(deleted.get()).isEqualTo(204);
+        assertThat(updated.get()).isIn(200, 404);
+    }
+
+    private int statusOf(boolean delete) {
+        try {
+            return (delete ? deleteRole(admin, "TMP_A") : updateRole(admin, "TMP_A", "moi"))
+                    .andReturn()
+                    .getResponse()
+                    .getStatus();
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private static void expectUnavailable(ResultActions result) throws Exception {

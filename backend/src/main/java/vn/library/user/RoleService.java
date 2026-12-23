@@ -65,6 +65,7 @@ class RoleService {
 
     @Transactional
     public RoleResponse updateRole(String name, UpdateRoleRequest request) {
+        rolePermissions.lockRole(name);
         ApplicationRoles.require(keycloak, name);
         KeycloakRole role = new KeycloakRole(name, request.description());
         auditLog.record(AuditAction.UPDATE, ENTITY, name, request.description());

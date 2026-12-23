@@ -128,12 +128,16 @@ class KeycloakRoleClient {
         } catch (HttpClientErrorException.NotFound | HttpClientErrorException.Conflict e) {
             throw e;
         } catch (RestClientException e) {
-            log.error("Gọi Keycloak Admin API thất bại", e);
-            throw new BusinessException(
-                    HttpStatus.BAD_GATEWAY,
-                    ErrorResponses.keycloakUnavailable().code(),
-                    ErrorResponses.keycloakUnavailable().message());
+            throw unavailable(e);
         }
+    }
+
+    private static BusinessException unavailable(RestClientException cause) {
+        log.error("Gọi Keycloak Admin API thất bại", cause);
+        return new BusinessException(
+                HttpStatus.BAD_GATEWAY,
+                ErrorResponses.keycloakUnavailable().code(),
+                ErrorResponses.keycloakUnavailable().message());
     }
 
     private synchronized String accessToken() {
@@ -143,15 +147,21 @@ class KeycloakRoleClient {
             form.add("grant_type", "client_credentials");
             form.add("client_id", properties.clientId());
             form.add("client_secret", properties.clientSecret());
-            TokenResponse response =
-                    http.post()
-                            .uri(
-                                    "/realms/{realm}/protocol/openid-connect/token",
-                                    properties.realm())
-                            .contentType(MediaType.APPLICATION_FORM_URLENCODED)
-                            .body(form)
-                            .retrieve()
-                            .body(TokenResponse.class);
+            TokenResponse response;
+            try {
+                response =
+                        http.post()
+                                .uri(
+                                        "/realms/{realm}/protocol/openid-connect/token",
+                                        properties.realm())
+                                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                                .body(form)
+                                .retrieve()
+                                .body(TokenResponse.class);
+            } catch (RestClientException e) {
+                // 404 ở đây là sai realm hoặc địa chỉ, không phải thiếu vai trò.
+                throw unavailable(e);
+            }
             token =
                     new AccessToken(
                             response.accessToken(),
