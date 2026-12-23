@@ -9,6 +9,25 @@
 | Cơ sở dữ liệu | PostgreSQL 16, Flyway |
 | Đăng nhập | Keycloak 26 (OIDC Authorization Code + PKCE) |
 
-Trạng thái: Giai đoạn 1, tài liệu và thiết kế. Chưa có mã nguồn chạy được.
+Trạng thái: Giai đoạn 3, Sprint 1 (đăng nhập, phân quyền, vai trò).
+
+## Chạy cả hệ thống
+
+Cần Docker. Ở thư mục gốc:
+
+```bash
+docker compose up -d --build
+```
+
+| Dịch vụ | Địa chỉ |
+|---|---|
+| Giao diện | http://localhost:5173 |
+| API, Swagger | http://localhost:8081/swagger-ui.html |
+| Keycloak | http://localhost:8080 |
+| Hộp thư thử (email xác minh, đặt lại mật khẩu) | http://localhost:8025 |
+
+- Tài khoản demo và mọi giá trị cấu hình: `.env.example`. Muốn đổi thì chép thành `.env` trước lần chạy đầu.
+- Mật khẩu database và realm Keycloak chỉ được tạo ở lần chạy đầu. Đổi sau đó thì phải chạy `docker compose down -v` (xóa hết dữ liệu) rồi chạy lại.
+- Chạy riêng từng phần khi phát triển: `backend/README.md`, `frontend/README.md`.
 
 Jira: [CQ2](https://hutech-team-zrrxvogn.atlassian.net/jira/software/projects/CQ2/summary)
