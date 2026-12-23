@@ -1,0 +1,47 @@
+# Quy trình đóng góp
+
+Luật đầy đủ ở [CLAUDE.md](CLAUDE.md) và [rule.md](rule.md). File này là bản làm theo từng bước.
+
+## Trước khi bắt đầu (DoR)
+
+- Ticket có trong [bản đồ ticket](docs/jira-ticket-map.md), đủ tiêu chí chấp nhận và link tài liệu; ticket FE có link Figma.
+- Sprint chứa ticket đã được start. Sprint chưa start thì không làm.
+- Hợp đồng API liên quan đã chốt.
+
+## Các bước
+
+1. Chuyển ticket sang In Progress.
+2. Tạo nhánh từ `develop` mới nhất: `feature/<MÃ-JIRA>-mo-ta-ngan`.
+
+   ```bash
+   git fetch origin
+   git switch --no-track -c feature/<MÃ-JIRA>-mo-ta-ngan origin/develop
+   ```
+
+3. Viết code theo [chuẩn viết code](docs/coding-standards.md). Chỉ sửa phần thuộc ticket.
+4. Commit bắt đầu bằng mã Jira: `<MÃ-JIRA> Thêm API tra cứu sách`.
+5. Chạy kiểm tra trên máy (bảng dưới). Lỗi thì không tạo PR.
+6. Push nhánh, tạo PR vào `develop`, tiêu đề bắt đầu bằng mã Jira, điền đủ mẫu mô tả.
+7. Review xong thì merge bằng merge commit.
+8. Chuyển ticket sang Done. Không chuyển trước khi merge.
+
+| Phần | Lệnh |
+|---|---|
+| Backend | `mvn -B verify` trong `backend/`, `JAVA_HOME` trỏ tới JDK 21, Docker đang chạy |
+| Frontend | lint, test, build trong `frontend/` |
+| Tài liệu | `python scripts/kiem-tra-truy-vet.py` |
+
+Lệnh frontend chốt khi dựng khung ở Sprint 1 (`CQ2-174`).
+
+## Xong nghĩa là (DoD)
+
+- Đạt mọi tiêu chí chấp nhận của ticket.
+- Build, lint, test đã chạy thật và đạt.
+- PR ghi kết quả thật và phần chưa kiểm chứng; đã review, đã merge.
+
+## Không làm
+
+- Push thẳng hoặc force-push `main`, `develop`.
+- Merge `develop` vào `main` khi người dùng chưa đồng ý.
+- Commit secret. Chỉ commit `.env.example`.
+- Thêm GitHub Actions hay CI/CD khác.
