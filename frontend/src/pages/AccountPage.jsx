@@ -9,6 +9,9 @@ import {
   getRoleLabel,
 } from '../utils/accountFormatters';
 
+const DESCRIPTIONS_COLUMN = { xs: 1, sm: 2, md: 2, lg: 2, xl: 2, xxl: 2 };
+const NOWRAP_STYLE = { whiteSpace: 'nowrap' };
+
 function ProfileTabContent({ account }) {
   const roles = Array.isArray(account.roles) ? account.roles : [];
   const reader = account.reader || null;
@@ -47,7 +50,7 @@ function ProfileTabContent({ account }) {
         {
           key: 'cardNumber',
           label: 'Mã thẻ',
-          children: reader.cardNumber,
+          children: <span style={NOWRAP_STYLE}>{reader.cardNumber}</span>,
         },
         {
           key: 'type',
@@ -64,7 +67,7 @@ function ProfileTabContent({ account }) {
           label: 'Hạn thẻ',
           children: (
             <Space size="small" wrap>
-              <span>{formatDateVn(reader.cardExpiryDate)}</span>
+              <span style={NOWRAP_STYLE}>{formatDateVn(reader.cardExpiryDate)}</span>
               {reader.status === 'LOCKED' && cardStatus.isExpired ? (
                 <Tag color="warning">Hết hạn</Tag>
               ) : null}
@@ -83,7 +86,7 @@ function ProfileTabContent({ account }) {
     <Space direction="vertical" size="large" style={{ width: '100%' }}>
       <Descriptions
         bordered
-        column={{ xs: 1, sm: 2 }}
+        column={DESCRIPTIONS_COLUMN}
         title="Thông tin tài khoản"
         items={accountItems}
       />
@@ -91,7 +94,7 @@ function ProfileTabContent({ account }) {
       {reader ? (
         <Descriptions
           bordered
-          column={{ xs: 1, sm: 2 }}
+          column={DESCRIPTIONS_COLUMN}
           title="Hồ sơ độc giả"
           items={readerItems}
         />

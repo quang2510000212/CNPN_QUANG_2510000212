@@ -88,12 +88,20 @@ describe('AccountPage và định dạng hồ sơ (FR-03)', () => {
     expect(screen.queryByText('Nguyễn An (Tài khoản)')).not.toBeInTheDocument();
     expect(screen.getByText('docgia01@example.com')).toBeInTheDocument();
     expect(screen.getByText('Độc giả')).toBeInTheDocument();
-    expect(screen.getByText('DG000012')).toBeInTheDocument();
+    expect(screen.getByText('DG000012')).toHaveStyle({ whiteSpace: 'nowrap' });
     expect(screen.getByText('Sinh viên')).toBeInTheDocument();
     expect(screen.getByText('Số điện thoại')).toBeInTheDocument();
     expect(screen.getByText('Chưa cập nhật')).toBeInTheDocument();
-    expect(screen.getByText(formatDateVn(todayIso))).toBeInTheDocument();
+    expect(screen.getByText(formatDateVn(todayIso))).toHaveStyle({ whiteSpace: 'nowrap' });
     expect(screen.getByText('Đang hoạt động')).toBeInTheDocument();
+
+    // FR-03, CQ2-30: cả hai bảng Descriptions chỉ có tối đa 2 cột ở màn hình rộng, không rơi về mặc định 3 cột của antd.
+    const rows = document.querySelectorAll('.ant-descriptions-row');
+    expect(rows.length).toBeGreaterThan(0);
+    rows.forEach((row) => {
+      const contentCells = row.querySelectorAll('td.ant-descriptions-item-content');
+      expect(contentCells.length).toBeLessThanOrEqual(2);
+    });
   });
 
   // FR-03: nhãn loại LECTURER là Giảng viên, trạng thái thẻ LOCKED là Đã khóa, vai trò hệ thống dùng nhãn tiếng Việt và vai trò khác hiện nguyên tên.
