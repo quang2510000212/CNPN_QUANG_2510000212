@@ -16,8 +16,8 @@ describe('menuConfig và filterMenuItems', () => {
     expect(countLeafItems(MENU_ITEMS)).toBe(16);
   });
 
-  // FR-05: ở Sprint 1 chỉ hiện các màn hình đã triển khai (Trang chủ, Tra cứu sách, Tài khoản và thông báo); chưa hiện Vai trò và quyền.
-  it('mặc định chỉ hiển thị các mục đã triển khai cho khách và người đã đăng nhập', () => {
+  // FR-05, FR-06: mặc định chỉ hiển thị các màn hình đã triển khai (Trang chủ, Tra cứu sách, Tài khoản và thông báo, và Vai trò và quyền khi có ROLE_MANAGE).
+  it('mặc định chỉ hiển thị các mục đã triển khai theo quyền của khách, người dùng thường và người có ROLE_MANAGE', () => {
     const guestItems = filterMenuItems(MENU_ITEMS, {
       isAuthenticated: false,
       permissions: ['BOOK_VIEW', 'ROLE_MANAGE'],
@@ -27,14 +27,24 @@ describe('menuConfig và filterMenuItems', () => {
       { label: 'Tra cứu sách', path: '/tra-cuu' },
     ]);
 
-    const adminItems = filterMenuItems(MENU_ITEMS, {
+    const readerItems = filterMenuItems(MENU_ITEMS, {
       isAuthenticated: true,
-      permissions: ['BOOK_VIEW', 'LOAN_CREATE', 'ROLE_MANAGE', 'USER_MANAGE'],
+      permissions: ['BOOK_VIEW', 'LOAN_CREATE'],
     });
-    expect(adminItems.map((item) => ({ label: item.label, path: item.path }))).toEqual([
+    expect(readerItems.map((item) => ({ label: item.label, path: item.path }))).toEqual([
       { label: 'Trang chủ', path: '/' },
       { label: 'Tra cứu sách', path: '/tra-cuu' },
       { label: 'Tài khoản và thông báo', path: '/tai-khoan' },
+    ]);
+
+    const adminItems = filterMenuItems(MENU_ITEMS, {
+      isAuthenticated: true,
+      permissions: ['BOOK_VIEW', 'ROLE_MANAGE', 'USER_MANAGE'],
+    });
+    expect(adminItems.map((item) => item.key)).toEqual(['home', 'catalog', 'account', 'admin']);
+    const adminGroup = adminItems.find((item) => item.key === 'admin');
+    expect(adminGroup.children.map((child) => ({ label: child.label, path: child.path }))).toEqual([
+      { label: 'Vai trò và quyền', path: '/quan-tri/vai-tro' },
     ]);
   });
 

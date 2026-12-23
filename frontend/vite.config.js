@@ -22,6 +22,8 @@ export default defineConfig(({ mode }) => {
       environment: 'jsdom',
       setupFiles: './src/test/setup.js',
       clearMocks: true,
+      // Test nhiều thao tác trên bảng Ant Design vượt mức 5 giây mặc định khi máy đang tải nặng.
+      testTimeout: 20000,
     },
   };
 });

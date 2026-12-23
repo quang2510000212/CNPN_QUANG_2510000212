@@ -28,6 +28,7 @@ function LiveAuthProvider({ keycloakService = defaultKeycloakService, children }
   const isAuthenticatedRef = useRef(false);
   const authLoopErrorRef = useRef(null);
   const accountRequestRef = useRef(null);
+  const accountRequestSeqRef = useRef(0);
   const lastAccountAttemptAtRef = useRef(0);
   const bootstrapRunIdRef = useRef(0);
 
@@ -43,10 +44,12 @@ function LiveAuthProvider({ keycloakService = defaultKeycloakService, children }
     authLoopErrorRef.current = state.authLoopError;
   }, [state.isAuthenticated, state.authLoopError]);
 
-  const loadAccount = useCallback(async ({ background = false } = {}) => {
-    if (accountRequestRef.current) {
+  const loadAccount = useCallback(async ({ background = false, forceFresh = false } = {}) => {
+    if (!forceFresh && accountRequestRef.current) {
       return accountRequestRef.current;
     }
+
+    const requestSeq = ++accountRequestSeqRef.current;
 
     if (!background && isMountedRef.current) {
       setState((prev) => ({
@@ -61,7 +64,7 @@ function LiveAuthProvider({ keycloakService = defaultKeycloakService, children }
     const requestPromise = (async () => {
       try {
         const data = await fetchCurrentAccount();
-        if (isMountedRef.current) {
+        if (isMountedRef.current && accountRequestSeqRef.current === requestSeq) {
           setState((prev) => ({
             ...prev,
             account: data,
@@ -72,7 +75,7 @@ function LiveAuthProvider({ keycloakService = defaultKeycloakService, children }
         }
         return data;
       } catch (error) {
-        if (isMountedRef.current) {
+        if (isMountedRef.current && accountRequestSeqRef.current === requestSeq) {
           setState((prev) => {
             if (background && prev.account !== null) {
               return prev;
@@ -86,7 +89,9 @@ function LiveAuthProvider({ keycloakService = defaultKeycloakService, children }
         }
         return null;
       } finally {
-        accountRequestRef.current = null;
+        if (accountRequestRef.current === requestPromise) {
+          accountRequestRef.current = null;
+        }
       }
     })();
 
@@ -206,6 +211,10 @@ function LiveAuthProvider({ keycloakService = defaultKeycloakService, children }
     return loadAccount({ background: false });
   }, [loadAccount]);
 
+  const refreshPermissions = useCallback(() => {
+    return loadAccount({ background: true, forceFresh: true });
+  }, [loadAccount]);
+
   const retryAfterAuthLoop = useCallback(() => {
     keycloakService.clearAuthLoopGuard();
     setState((prev) => ({
@@ -261,6 +270,7 @@ function LiveAuthProvider({ keycloakService = defaultKeycloakService, children }
       logout: canUseAuthActions && state.isAuthenticated ? logout : null,
       retryAuth,
       reloadAccount,
+      refreshPermissions,
       retryAfterAuthLoop,
     };
   }, [
@@ -271,6 +281,7 @@ function LiveAuthProvider({ keycloakService = defaultKeycloakService, children }
     logout,
     retryAuth,
     reloadAccount,
+    refreshPermissions,
     retryAfterAuthLoop,
   ]);
 

@@ -2,6 +2,10 @@
   min-height: 100vh;
 }
 
+.app-layout > .ant-layout {
+  min-width: 0;
+}
+
 .app-sider-brand {
   height: var(--layout-header-height);
   padding: 0 var(--space-md);
@@ -55,6 +59,7 @@
   padding: var(--layout-content-padding-desktop);
   background-color: var(--color-background);
   min-height: calc(100vh - var(--layout-header-height));
+  min-width: 0;
 }
 
 .app-content-inner {
@@ -62,6 +67,7 @@
   padding: var(--space-lg);
   border-radius: var(--radius-surface);
   min-height: 100%;
+  min-width: 0;
 }
 
 .app-nav-menu.ant-menu-inline:not(.ant-menu-inline-collapsed) .ant-menu-item,
