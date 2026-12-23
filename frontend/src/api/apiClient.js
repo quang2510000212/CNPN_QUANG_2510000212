@@ -256,7 +256,10 @@ export function createApiClient({
       let refreshedToken = null;
       try {
         refreshedToken = refreshAccessToken ? await refreshAccessToken(accessToken) : null;
-      } catch {
+      } catch (error) {
+        if (error instanceof ApiError) {
+          throw error;
+        }
         onUnauthorized?.();
         throw firstError;
       }
