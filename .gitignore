@@ -14,9 +14,16 @@ coverage/
 # Công cụ
 .idea/
 .vscode/
-.claude/settings.local.json
 __pycache__/
 *.log
+
+# Quy tắc làm việc với AI, chỉ để trên máy
+CLAUDE.md
+AGENTS.md
+rule.md
+memory.md
+.claude/
+docs/handoff/
 
 # Tài liệu gốc nhận dạng nén
 *.zip
