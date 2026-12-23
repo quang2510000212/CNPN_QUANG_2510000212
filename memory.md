@@ -8,7 +8,7 @@ Kế hoạch đã duyệt: [docs/ke-hoach-giai-doan-1.md](docs/ke-hoach-giai-doa
 
 ## Đã làm
 
-- Repo local có `main`, `develop` và nhánh tài liệu.
+- Đã khởi tạo và push `main`, `develop`, nhánh tài liệu lên GitHub. Từ đây không push thẳng `main`, `develop` nữa. Repo này dùng tài khoản `quang2510000212` qua `credential.https://github.com.username` trong git config local.
 - Jira ghi được: đã tạo `CQ2-1`.
 - `CLAUDE.md`, `rule.md`, `AGENTS.md`, `docs/coding-standards.md`, skill `clean-code`.
 - Figma: ghi được dù seat là View (đã tạo rồi xóa một frame tạm, file vẫn trống). Chưa vẽ màn hình nào.
@@ -17,13 +17,13 @@ Kế hoạch đã duyệt: [docs/ke-hoach-giai-doan-1.md](docs/ke-hoach-giai-doa
 
 Kiểm tra lại ngày 2026-12-23.
 
-1. **Chưa có `tai-lieu-giai-doan-1.zip`** trong `V2`; cũng không thấy trong Downloads, Desktop, Documents. Chặn: nhập tài liệu, câu hỏi mở, tài liệu kỹ thuật, script truy vết, màn hình Figma.
-2. **Chưa đăng nhập GitHub.** `gh` đã cài nhưng chưa `gh auth login`; Git cũng không có thông tin đăng nhập dùng được khi chạy không tương tác. Trước đó push bằng tài khoản `quangthangnho` bị 403, nên phải đăng nhập bằng `quang2510000212` rồi chạy `gh auth setup-git`. Remote vẫn rỗng.
+1. **Không có `tai-lieu-giai-doan-1.zip`.** Đã tìm theo tên trong `C:\Users\QUANG`, ổ D và nhật ký phiên cũ, người dùng cũng không tìm thấy. Chờ người dùng chọn: tìm lại ở cuộc chat đã tạo ra nó, hoặc cho soạn lại từ đầu. Chặn mọi bước từ bước 2 của kế hoạch.
+2. **`gh` chưa đăng nhập** (Git thì đã được), nên chưa tạo và merge PR bằng lệnh được.
 
 ## Bước tiếp theo
 
-1. Push `main` và `develop` (một lần khởi tạo, đã được duyệt), rồi push nhánh tài liệu.
-2. Có zip: làm tiếp từ bước 2 của kế hoạch.
+1. Có tài liệu hoặc được duyệt soạn lại: làm tiếp từ bước 2 của kế hoạch.
+2. `gh` đăng nhập xong: tạo PR vào `develop` khi tài liệu hoàn tất.
 3. Hết Giai đoạn 1 thì dừng, chờ duyệt.
 
 ## Lưu ý
