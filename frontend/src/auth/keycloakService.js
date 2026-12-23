@@ -1,4 +1,5 @@
 import Keycloak from 'keycloak-js';
+import { ApiError, NETWORK_ERROR_MESSAGE } from '../api/apiClient';
 
 export const DEFAULT_KEYCLOAK_URL = 'http://localhost:8080';
 export const DEFAULT_KEYCLOAK_REALM = 'library';
@@ -61,6 +62,11 @@ function runWithTimeout(promise, timeoutMs, timeoutMessage) {
   return Promise.race([promise, timeoutPromise]).finally(() => {
     clearTimeout(timeoutId);
   });
+}
+
+// Keycloak trả 400 khi refresh token hết hạn hoặc phiên đã đóng. Lỗi mạng, 5xx thì phiên vẫn còn.
+function isSessionEnded(instance, error) {
+  return error?.response?.status === 400 || !instance.authenticated;
 }
 
 function getSafeStorage(getStorage) {
@@ -144,6 +150,15 @@ export function createKeycloakService({
     });
   }
 
+  /** Chỉ rời trang khi phiên thật sự hết; mất kết nối tạm thời thì để trang tự hiện "Thử lại". */
+  function handleRefreshFailure(instance, error) {
+    if (!isSessionEnded(instance, error)) {
+      return new ApiError({ status: 0, code: 'NETWORK_ERROR', message: NETWORK_ERROR_MESSAGE });
+    }
+    void redirectToLoginOnce().catch(() => {});
+    return error;
+  }
+
   function init() {
     if (initPromise) {
       return initPromise;
@@ -218,8 +233,7 @@ export function createKeycloakService({
             token: currentInstance.token || null,
           };
         } catch (error) {
-          void redirectToLoginOnce().catch(() => {});
-          throw error;
+          throw handleRefreshFailure(currentInstance, error);
         }
       })().finally(() => {
         pendingNormalRefresh = null;
@@ -255,8 +269,7 @@ export function createKeycloakService({
         await currentInstance.updateToken(-1);
         return currentInstance.token || null;
       } catch (error) {
-        void redirectToLoginOnce().catch(() => {});
-        throw error;
+        throw error instanceof ApiError ? error : handleRefreshFailure(currentInstance, error);
       }
     })().finally(() => {
       pendingForcedRefresh = null;

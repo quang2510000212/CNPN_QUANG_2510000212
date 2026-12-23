@@ -198,7 +198,9 @@ describe('keycloakService', () => {
 
     const p1 = service.getAccessToken();
     const p2 = service.getAccessToken();
-    refreshDeferred.reject(new Error('Refresh failed'));
+    refreshDeferred.reject(
+      Object.assign(new Error('Refresh failed'), { response: { status: 400 } }),
+    );
 
     await expect(p1).rejects.toThrow('Refresh failed');
     await expect(p2).rejects.toThrow('Refresh failed');
@@ -330,6 +332,40 @@ describe('keycloakService', () => {
       redirectUri: 'http://localhost:5173/tai-khoan',
     });
   });
+
+  // FR-01: mất mạng hoặc Keycloak lỗi tạm thời thì phiên vẫn còn, không được đưa người dùng khỏi trang đang nhập dữ liệu.
+  it.each([
+    ['trước khi gọi API', new TypeError('Failed to fetch'), 200],
+    [
+      'sau khi API trả 401',
+      Object.assign(new Error('Bad gateway'), { response: { status: 502 } }),
+      401,
+    ],
+  ])(
+    'không chuyển sang đăng nhập khi làm mới lỗi tạm thời %s',
+    async (_case, failure, apiStatus) => {
+      const mockKc = createMockKeycloak({ authenticated: true });
+      mockKc.updateToken = vi.fn((minValidity) =>
+        apiStatus === 401 && minValidity !== -1 ? Promise.resolve(false) : Promise.reject(failure),
+      );
+      const service = createKeycloakService({
+        createKeycloak: () => mockKc,
+        fetchImpl: vi.fn().mockResolvedValue({ ok: true, status: 200 }),
+      });
+      await service.init();
+      const client = createApiClient({
+        getAccessToken: () => service.getAccessToken(),
+        refreshAccessToken: (failedToken) => service.forceRefreshAccessToken(failedToken),
+        onUnauthorized: () => service.handleUnauthorized(),
+        fetchImpl: vi
+          .fn()
+          .mockResolvedValue({ ok: false, status: apiStatus, text: async () => '{}' }),
+      });
+
+      await expect(client.get('/me')).rejects.toMatchObject({ code: 'NETWORK_ERROR' });
+      expect(mockKc.login).not.toHaveBeenCalled();
+    },
+  );
 
   // FR-01: khi người dùng bấm Back từ trang đăng nhập (bfcache), bấm lại nút Đăng nhập vẫn phải hoạt động, không bị cờ chặn.
   it('luôn cho phép gọi login thủ công kể cả sau khi đã từng chuyển sang trang đăng nhập', async () => {
