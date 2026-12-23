@@ -50,6 +50,7 @@ services:
       DEMO_READER_PASSWORD: ${DEMO_READER_PASSWORD:-Docgia@123}
     volumes:
       - ./infra/keycloak/library-realm.json:/opt/keycloak/data/import/library-realm.json:ro
+      - ./infra/keycloak/themes/library:/opt/keycloak/themes/library:ro
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:
