@@ -157,4 +157,136 @@ describe('apiClient', () => {
     const [, init] = fetchImpl.mock.calls[0];
     expect(init.headers.has('Authorization')).toBe(false);
   });
+
+  // FR-04: khi API trả 401 với người đã đăng nhập, buộc làm mới token và gọi lại đúng một lần.
+  it('buộc làm mới token và gọi lại đúng một lần khi gặp 401', async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(
+        createMockResponse({
+          status: 401,
+          body: JSON.stringify({ status: 401, code: 'UNAUTHENTICATED', message: 'Hết hạn' }),
+        }),
+      )
+      .mockResolvedValueOnce(
+        createMockResponse({
+          status: 200,
+          body: JSON.stringify({ username: 'docgia01' }),
+        }),
+      );
+    const refreshAccessToken = vi.fn().mockResolvedValue('refreshed-token');
+    const onUnauthorized = vi.fn();
+    const onAuthorizedResponse = vi.fn();
+
+    const client = createApiClient({
+      getAccessToken: () => 'expired-token',
+      refreshAccessToken,
+      onUnauthorized,
+      onAuthorizedResponse,
+      fetchImpl,
+    });
+
+    const data = await client.get('/me');
+
+    expect(data).toEqual({ username: 'docgia01' });
+    expect(refreshAccessToken).toHaveBeenCalledTimes(1);
+    expect(refreshAccessToken).toHaveBeenCalledWith('expired-token');
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(fetchImpl.mock.calls[1][1].headers.get('Authorization')).toBe('Bearer refreshed-token');
+    expect(onUnauthorized).not.toHaveBeenCalled();
+    expect(onAuthorizedResponse).toHaveBeenCalledTimes(1);
+  });
+
+  // FR-04: sau khi buộc làm mới và gọi lại một lần mà vẫn 401 thì không lặp tiếp, báo onUnauthorized để chuyển đăng nhập.
+  it('gọi onUnauthorized và không lặp thêm nếu lần gọi lại sau 401 vẫn trả 401', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(
+      createMockResponse({
+        status: 401,
+        body: JSON.stringify({ status: 401, code: 'UNAUTHENTICATED', message: 'Sai issuer' }),
+      }),
+    );
+    const refreshAccessToken = vi.fn().mockResolvedValue('refreshed-token');
+    const onUnauthorized = vi.fn();
+
+    const client = createApiClient({
+      getAccessToken: () => 'old-token',
+      refreshAccessToken,
+      onUnauthorized,
+      fetchImpl,
+    });
+
+    await expect(client.get('/me')).rejects.toMatchObject({ status: 401, code: 'UNAUTHENTICATED' });
+    expect(refreshAccessToken).toHaveBeenCalledTimes(1);
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(onUnauthorized).toHaveBeenCalledTimes(1);
+  });
+
+  // FR-04: khách (không có token) gọi API nhận 401 không được gọi làm mới hay chuyển sang đăng nhập.
+  it('không làm mới token và không chuyển đăng nhập khi khách nhận 401', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(
+      createMockResponse({
+        status: 401,
+        body: JSON.stringify({ status: 401, code: 'UNAUTHENTICATED', message: 'Chưa đăng nhập' }),
+      }),
+    );
+    const refreshAccessToken = vi.fn();
+    const onUnauthorized = vi.fn();
+
+    const client = createApiClient({
+      getAccessToken: () => null,
+      refreshAccessToken,
+      onUnauthorized,
+      fetchImpl,
+    });
+
+    await expect(client.get('/books')).rejects.toMatchObject({ status: 401 });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(refreshAccessToken).not.toHaveBeenCalled();
+    expect(onUnauthorized).not.toHaveBeenCalled();
+  });
+
+  // FR-04: thao tác ghi (POST/PUT/DELETE) nhận 403 phải gọi hook thông báo lỗi 403 với message tiếng Việt từ server.
+  it('gọi onForbiddenMutation với message server cho POST, PUT, DELETE trả 403', async () => {
+    const forbiddenResponse = createMockResponse({
+      status: 403,
+      body: JSON.stringify({
+        status: 403,
+        code: 'FORBIDDEN',
+        message: 'Bạn không có quyền quản lý vai trò.',
+        errors: [],
+      }),
+    });
+    const fetchImpl = vi.fn().mockResolvedValue(forbiddenResponse);
+    const onForbiddenMutation = vi.fn();
+    const client = createApiClient({ fetchImpl, onForbiddenMutation });
+
+    await expect(client.post('/roles', { name: 'STAFF' })).rejects.toMatchObject({ status: 403 });
+    await expect(client.put('/roles/STAFF', { description: 'Mô tả' })).rejects.toMatchObject({
+      status: 403,
+    });
+    await expect(client.del('/roles/STAFF')).rejects.toMatchObject({ status: 403 });
+
+    expect(onForbiddenMutation).toHaveBeenCalledTimes(3);
+    expect(onForbiddenMutation).toHaveBeenCalledWith(
+      expect.objectContaining({
+        status: 403,
+        message: 'Bạn không có quyền quản lý vai trò.',
+      }),
+    );
+  });
+
+  // FR-04: yêu cầu GET trả 403 không gọi hook thông báo thao tác để trang tự hiển thị màn hình 403.
+  it('không gọi onForbiddenMutation khi GET trả 403', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(
+      createMockResponse({
+        status: 403,
+        body: JSON.stringify({ status: 403, code: 'FORBIDDEN', message: 'Thiếu quyền xem' }),
+      }),
+    );
+    const onForbiddenMutation = vi.fn();
+    const client = createApiClient({ fetchImpl, onForbiddenMutation });
+
+    await expect(client.get('/users')).rejects.toMatchObject({ status: 403 });
+    expect(onForbiddenMutation).not.toHaveBeenCalled();
+  });
 });

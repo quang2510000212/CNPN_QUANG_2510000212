@@ -64,6 +64,29 @@
   min-height: 100%;
 }
 
+.app-nav-menu.ant-menu-inline:not(.ant-menu-inline-collapsed) .ant-menu-item,
+.app-nav-menu.ant-menu-inline:not(.ant-menu-inline-collapsed) .ant-menu-submenu-title {
+  height: auto;
+  min-height: 40px;
+  line-height: 1.4;
+  padding-block: var(--space-xs);
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.app-nav-menu.ant-menu-inline:not(.ant-menu-inline-collapsed)
+  .ant-menu-item
+  > .ant-menu-title-content,
+.app-nav-menu.ant-menu-inline:not(.ant-menu-inline-collapsed)
+  .ant-menu-submenu-title
+  > .ant-menu-title-content {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.4;
+}
+
 @media (max-width: 991px) {
   .app-layout .app-header {
     padding: 0 var(--space-sm);
@@ -90,6 +113,6 @@
   .app-nav-menu.ant-menu .ant-menu-submenu-title {
     min-height: var(--layout-touch-target-mobile);
     height: auto;
-    line-height: var(--layout-touch-target-mobile);
+    line-height: 1.4;
   }
 }
