@@ -38,7 +38,9 @@ Hợp đồng giữa frontend và backend. Hai bên code theo file này; thiếu
 | 401 | `UNAUTHENTICATED` | Thiếu token, token sai hoặc hết hạn |
 | 403 | `FORBIDDEN` | Thiếu quyền |
 | 404 | `NOT_FOUND` | Không có, hoặc không thuộc về người gọi |
+| 405 | `METHOD_NOT_ALLOWED` | Đường dẫn có nhưng không nhận phương thức này |
 | 409 | `CONFLICT` hoặc mã nghiệp vụ | Trùng dữ liệu, đang được sử dụng, đã xử lý rồi |
+| 500 | `INTERNAL_ERROR` | Lỗi không lường trước, không lộ chi tiết |
 | 502 | `KEYCLOAK_UNAVAILABLE` | Keycloak không phản hồi; không có gì thay đổi |
 
 **File tải về** (export, báo cáo, biên nhận): trả nhị phân kèm `Content-Disposition`. Export theo bộ lọc nhận đúng tham số lọc của danh sách tương ứng, bỏ qua phân trang.
