@@ -6,6 +6,8 @@ export const INVALID_RESPONSE_MESSAGE = 'Phản hồi từ máy chủ không h�
 export const SERVICE_UNAVAILABLE_MESSAGE =
   'Hệ thống tạm thời không phản hồi. Vui lòng thử lại sau.';
 
+const MUTATION_METHODS = new Set(['POST', 'PUT', 'DELETE', 'PATCH']);
+
 export class ApiError extends Error {
   constructor({ status, code, message, errors = [] }) {
     super(message);
@@ -16,16 +18,57 @@ export class ApiError extends Error {
   }
 }
 
-let defaultAccessTokenProvider = null;
+let defaultAuthHandlers = {
+  getAccessToken: null,
+  refreshAccessToken: null,
+  onUnauthorized: null,
+  onAuthorizedResponse: null,
+};
+
+let defaultForbiddenMutationHandler = null;
 
 export function setAccessTokenProvider(provider) {
-  defaultAccessTokenProvider = provider;
+  defaultAuthHandlers = {
+    ...defaultAuthHandlers,
+    getAccessToken: provider,
+  };
+}
+
+export function configureApiAuth({
+  getAccessToken = null,
+  refreshAccessToken = null,
+  onUnauthorized = null,
+  onAuthorizedResponse = null,
+} = {}) {
+  defaultAuthHandlers = {
+    getAccessToken,
+    refreshAccessToken,
+    onUnauthorized,
+    onAuthorizedResponse,
+  };
+}
+
+export function resetApiAuth() {
+  defaultAuthHandlers = {
+    getAccessToken: null,
+    refreshAccessToken: null,
+    onUnauthorized: null,
+    onAuthorizedResponse: null,
+  };
+}
+
+export function setForbiddenMutationHandler(handler) {
+  defaultForbiddenMutationHandler = handler;
 }
 
 function buildUrl(baseUrl, path) {
   const normalizedBase = baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl;
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
   return `${normalizedBase}${normalizedPath}`;
+}
+
+function isMutationMethod(method) {
+  return MUTATION_METHODS.has(String(method || 'GET').toUpperCase());
 }
 
 function getDefaultHttpErrorMessage(status) {
@@ -76,18 +119,20 @@ function toNetworkError(error) {
 
 export function createApiClient({
   baseUrl = API_BASE_URL,
-  getAccessToken = () => defaultAccessTokenProvider?.(),
+  getAccessToken = () => defaultAuthHandlers.getAccessToken?.(),
+  refreshAccessToken = (failedToken) => defaultAuthHandlers.refreshAccessToken?.(failedToken),
+  onUnauthorized = () => defaultAuthHandlers.onUnauthorized?.(),
+  onAuthorizedResponse = () => defaultAuthHandlers.onAuthorizedResponse?.(),
+  onForbiddenMutation = (apiError) => defaultForbiddenMutationHandler?.(apiError),
   fetchImpl = (...args) => globalThis.fetch(...args),
 } = {}) {
-  async function request(path, options = {}) {
-    const { method = 'GET', body, headers: customHeaders, signal } = options;
+  async function executeRequest(path, { method, body, customHeaders, signal, accessToken }) {
     const headers = new Headers(customHeaders);
 
     if (!headers.has('Accept')) {
       headers.set('Accept', 'application/json');
     }
 
-    const accessToken = getAccessToken ? await getAccessToken() : null;
     if (accessToken) {
       headers.set('Authorization', `Bearer ${accessToken}`);
     }
@@ -117,7 +162,7 @@ export function createApiClient({
     }
 
     if (response.status === 204) {
-      return undefined;
+      return { ok: true, data: undefined };
     }
 
     let responseText;
@@ -130,35 +175,123 @@ export function createApiClient({
 
     if (!response.ok) {
       if (isJson && data && typeof data === 'object') {
-        throw new ApiError({
-          status: typeof data.status === 'number' ? data.status : response.status,
-          code: data.code || 'UNKNOWN_ERROR',
-          message: data.message || getDefaultHttpErrorMessage(response.status),
-          errors: Array.isArray(data.errors) ? data.errors : [],
-        });
+        return {
+          ok: false,
+          error: new ApiError({
+            status: typeof data.status === 'number' ? data.status : response.status,
+            code: data.code || 'UNKNOWN_ERROR',
+            message: data.message || getDefaultHttpErrorMessage(response.status),
+            errors: Array.isArray(data.errors) ? data.errors : [],
+          }),
+        };
       }
-      throw new ApiError({
-        status: response.status,
-        code: 'INVALID_RESPONSE',
-        message: getNonJsonErrorMessage(response.status),
-        errors: [],
-      });
+      return {
+        ok: false,
+        error: new ApiError({
+          status: response.status,
+          code: 'INVALID_RESPONSE',
+          message: getNonJsonErrorMessage(response.status),
+          errors: [],
+        }),
+      };
     }
 
     if (!responseText) {
-      return undefined;
+      return { ok: true, data: undefined };
     }
 
     if (!isJson) {
-      throw new ApiError({
-        status: response.status,
-        code: 'INVALID_RESPONSE',
-        message: INVALID_RESPONSE_MESSAGE,
-        errors: [],
-      });
+      return {
+        ok: false,
+        error: new ApiError({
+          status: response.status,
+          code: 'INVALID_RESPONSE',
+          message: INVALID_RESPONSE_MESSAGE,
+          errors: [],
+        }),
+      };
     }
 
-    return data;
+    return { ok: true, data };
+  }
+
+  async function request(path, options = {}) {
+    const { method = 'GET', body, headers: customHeaders, signal } = options;
+
+    let accessToken = null;
+    if (getAccessToken) {
+      try {
+        accessToken = await getAccessToken();
+      } catch (error) {
+        if (error instanceof ApiError) {
+          throw error;
+        }
+        throw new ApiError({
+          status: 401,
+          code: 'UNAUTHENTICATED',
+          message: getDefaultHttpErrorMessage(401),
+          errors: [],
+        });
+      }
+    }
+
+    const firstAttempt = await executeRequest(path, {
+      method,
+      body,
+      customHeaders,
+      signal,
+      accessToken,
+    });
+
+    if (firstAttempt.ok) {
+      if (accessToken) {
+        onAuthorizedResponse?.();
+      }
+      return firstAttempt.data;
+    }
+
+    const firstError = firstAttempt.error;
+
+    if (firstError.status === 401 && accessToken) {
+      let refreshedToken = null;
+      try {
+        refreshedToken = refreshAccessToken ? await refreshAccessToken(accessToken) : null;
+      } catch {
+        onUnauthorized?.();
+        throw firstError;
+      }
+
+      if (!refreshedToken) {
+        onUnauthorized?.();
+        throw firstError;
+      }
+
+      const retryAttempt = await executeRequest(path, {
+        method,
+        body,
+        customHeaders,
+        signal,
+        accessToken: refreshedToken,
+      });
+
+      if (retryAttempt.ok) {
+        onAuthorizedResponse?.();
+        return retryAttempt.data;
+      }
+
+      if (retryAttempt.error.status === 401) {
+        onUnauthorized?.();
+      } else if (retryAttempt.error.status === 403 && isMutationMethod(method)) {
+        onForbiddenMutation?.(retryAttempt.error);
+      }
+      throw retryAttempt.error;
+    }
+
+    if (firstError.status === 403 && isMutationMethod(method)) {
+      onForbiddenMutation?.(firstError);
+    }
+
+    throw firstError;
   }
 
   return {
