@@ -8,6 +8,11 @@ public final class ErrorResponses {
 
     private ErrorResponses() {}
 
+    public static ErrorResponse keycloakUnavailable() {
+        return ErrorResponse.of(
+                502, "KEYCLOAK_UNAVAILABLE", "Keycloak không phản hồi, vui lòng thử lại sau");
+    }
+
     public static ErrorResponse forStatus(HttpStatusCode status) {
         int value = status.value();
         return switch (value) {
