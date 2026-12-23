@@ -9,8 +9,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Lỗi xảy ra ngoài controller (trong filter, ví dụ không tải được khóa của Keycloak) không tới được
- * {@link GlobalExceptionHandler}; giữ cho chúng cùng một dạng JSON.
+ * Lỗi xảy ra ngoài controller (trong filter, ví dụ CSDL lỗi khi đọc quyền) không tới được {@link
+ * GlobalExceptionHandler}; giữ cho chúng cùng một dạng JSON.
  */
 @RestController
 class FallbackErrorController implements ErrorController {
