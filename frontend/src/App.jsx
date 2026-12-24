@@ -14,6 +14,7 @@ import { CatalogPage } from './pages/CatalogPage';
 import { FinesPage } from './pages/FinesPage';
 import { ForbiddenPage } from './pages/ForbiddenPage';
 import { HomePage } from './pages/HomePage';
+import { LoanRulesPage } from './pages/LoanRulesPage';
 import { LoansPage } from './pages/LoansPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { ReadersPage } from './pages/ReadersPage';
@@ -89,6 +90,14 @@ export function AppRoutes() {
           element={
             <ProtectedRoute permission="ROLE_MANAGE">
               <RolesPermissionsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/quan-tri/quy-dinh-muon"
+          element={
+            <ProtectedRoute permission="ROLE_MANAGE">
+              <LoanRulesPage />
             </ProtectedRoute>
           }
         />

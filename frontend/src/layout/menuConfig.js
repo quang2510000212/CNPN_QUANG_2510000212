@@ -127,7 +127,7 @@ export const MENU_ITEMS = [
         label: 'Quy định mượn',
         path: '/quan-tri/quy-dinh-muon',
         permission: 'ROLE_MANAGE',
-        isImplemented: false,
+        isImplemented: true,
       },
       {
         key: 'audit-logs',

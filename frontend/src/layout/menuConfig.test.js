@@ -62,6 +62,7 @@ describe('menuConfig và filterMenuItems', () => {
     expect(adminGroup.children.map((child) => ({ label: child.label, path: child.path }))).toEqual([
       { label: 'Người dùng', path: '/quan-tri/nguoi-dung' },
       { label: 'Vai trò và quyền', path: '/quan-tri/vai-tro' },
+      { label: 'Quy định mượn', path: '/quan-tri/quy-dinh-muon' },
     ]);
   });
 
@@ -160,7 +161,10 @@ describe('menuConfig và filterMenuItems', () => {
       permissions: ['ROLE_MANAGE'],
     });
     const roleOnlyGroup = withoutUserManage.find((item) => item.key === 'admin');
-    expect(roleOnlyGroup.children.map((child) => child.path)).toEqual(['/quan-tri/vai-tro']);
+    expect(roleOnlyGroup.children.map((child) => child.path)).toEqual([
+      '/quan-tri/vai-tro',
+      '/quan-tri/quy-dinh-muon',
+    ]);
   });
 
   // FR-05, FR-10, TC-10-01: mục Nhật ký trong nhóm Quản trị chỉ hiện cho người có quyền AUDIT_VIEW.
@@ -216,5 +220,30 @@ describe('menuConfig và filterMenuItems', () => {
       permissions: ['FINE_MANAGE'],
     });
     expect(guestWithFineManage.find((item) => item.key === 'circulation')).toBeUndefined();
+  });
+
+  // FR-05, FR-24, SCR-17: mục Quy định mượn trong nhóm Quản trị chỉ hiện cho người đã đăng nhập có quyền ROLE_MANAGE.
+  it('hiển thị mục Quy định mượn theo quyền ROLE_MANAGE ở cấu hình mặc định (FR-24)', () => {
+    const withRoleManage = filterMenuItems(MENU_ITEMS, {
+      isAuthenticated: true,
+      permissions: ['ROLE_MANAGE'],
+    });
+    const adminGroup = withRoleManage.find((item) => item.key === 'admin');
+    expect(adminGroup.children.map((child) => child.path)).toContain('/quan-tri/quy-dinh-muon');
+
+    const withoutRoleManage = filterMenuItems(MENU_ITEMS, {
+      isAuthenticated: true,
+      permissions: ['USER_MANAGE'],
+    });
+    const userOnlyGroup = withoutRoleManage.find((item) => item.key === 'admin');
+    expect(userOnlyGroup.children.map((child) => child.path)).not.toContain(
+      '/quan-tri/quy-dinh-muon',
+    );
+
+    const guestWithRoleManage = filterMenuItems(MENU_ITEMS, {
+      isAuthenticated: false,
+      permissions: ['ROLE_MANAGE'],
+    });
+    expect(guestWithRoleManage.find((item) => item.key === 'admin')).toBeUndefined();
   });
 });
