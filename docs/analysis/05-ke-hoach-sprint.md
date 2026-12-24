@@ -22,7 +22,7 @@ Mã FR, UC, SCR lấy từ [00-ma-tran-truy-vet.md](00-ma-tran-truy-vet.md); gia
 - Sprint chứa ticket đã được start.
 
 **Xong (DoD):**
-- Build, lint, test chạy thật trên máy và đạt. Từ khi `CQ2-198` xong, pipeline GitHub Actions của PR cũng phải đạt.
+- Build, lint, test chạy thật trên máy và đạt. Pipeline GitHub Actions của PR cũng phải đạt.
 - Đã review; PR vào `develop` đã merge bằng merge commit; mô tả PR ghi kết quả kiểm tra và phần chưa kiểm chứng.
 - Ticket chỉ chuyển Done sau khi merge.
 - Lỗi tìm thấy khi review hoặc kiểm thử có ticket Bug, kể cả lỗi sửa ngay trong sprint.
@@ -188,8 +188,8 @@ Báo cáo gồm 5 chương, dài 35-45 trang (thông báo nộp bài cho phép 3
 **Quy tắc của môn học:**
 
 - Một sinh viên thực hiện toàn bộ, nên phải tự giải thích được mọi phần khi vấn đáp.
-- Ít nhất 4 PR có rà soát chéo và link tới một lần chạy pipeline. Vì chỉ có một người, cần giảng viên xác nhận ai được rà soát. Không ghi tự review là rà soát chéo.
+- Ít nhất 4 PR có rà soát chéo và link tới một lần chạy pipeline. Vì chỉ có một người nên dùng AI rà soát, nhận xét đăng công khai trên PR. Báo cáo và khai báo AI ghi rõ người rà soát là AI; giảng viên chưa xác nhận cách này.
 - Nhật ký AI ghi khi làm, gồm: ngày, thành viên, công cụ và phiên bản, lời giao việc, sản phẩm, cách thẩm định, chỗ AI làm sai.
 - Dữ liệu thử là dữ liệu giả lập.
 
-**Chưa chốt:** cách rà soát chéo khi làm một mình, ngày báo cáo. Ngoài `CQ2-198`, các việc trên chưa có ticket.
+**Chưa chốt:** giảng viên có chấp nhận AI rà soát thay thành viên khác không; ngày báo cáo. Ngoài `CQ2-198`, các việc trên chưa có ticket.

@@ -22,7 +22,7 @@
 4. Commit bắt đầu bằng mã Jira: `<MÃ-JIRA> Thêm API tra cứu sách`.
 5. Chạy kiểm tra trên máy (bảng dưới). Lỗi thì không tạo PR.
 6. Push nhánh, tạo PR vào `develop`, tiêu đề bắt đầu bằng mã Jira, điền đủ mẫu mô tả.
-7. Review xong thì merge bằng merge commit. Môn học cần ít nhất 4 PR có rà soát chéo; cách làm khi chỉ có một người đang chờ giảng viên xác nhận.
+7. Đợi pipeline đạt. PR có code hoặc cấu hình chạy được AI rà soát; nhận xét đăng trên PR, ghi rõ là của AI. Người làm đọc, sửa hoặc trả lời từng nhận xét, rồi merge bằng merge commit.
 8. Chuyển ticket sang Done. Không chuyển trước khi merge.
 
 | Phần | Lệnh |
@@ -30,6 +30,8 @@
 | Backend | `mvn -B verify` trong `backend/`, `JAVA_HOME` trỏ tới JDK 21, Docker đang chạy |
 | Frontend | `npm run lint`, `npm run format:check`, `npm test`, `npm run build` trong `frontend/` |
 | Tài liệu | `python scripts/kiem-tra-truy-vet.py` |
+
+GitHub Actions chạy lại các lệnh trên và build image Docker cho mỗi PR ([ci.yml](.github/workflows/ci.yml)).
 
 ## Xong nghĩa là (DoD)
 
@@ -43,4 +45,4 @@
 - Merge `develop` vào `main` khi người dùng chưa đồng ý.
 - Commit file quy tắc làm việc với AI (`CLAUDE.md`, `rule.md`, `memory.md`, `AGENTS.md`, `.claude/`). Các file này chỉ nằm trên máy.
 - Commit secret. Chỉ commit `.env.example`.
-- Merge khi pipeline của PR báo lỗi (áp dụng từ khi có pipeline, `CQ2-198`).
+- Merge khi pipeline của PR báo lỗi.

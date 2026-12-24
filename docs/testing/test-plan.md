@@ -20,7 +20,7 @@ Kiểm gì, bằng gì, khi nào đạt. Yêu cầu ở [FSD](../analysis/02-fsd
 | Hiệu năng | Script đo | NFR-07: 30 lần gọi, 10.000 đầu sách |
 | Kiểm tra tay | Danh sách kiểm | Trang Keycloak, giao diện, email, file PDF và Excel |
 
-Chạy toàn bộ test liên quan trên máy trước khi tạo PR. Pipeline GitHub Actions (`CQ2-198`, chưa có) chạy lại kiểm thử đơn vị, kiểm thử API và test frontend cho mỗi PR.
+Chạy toàn bộ test liên quan trên máy trước khi tạo PR. Pipeline GitHub Actions chạy lại kiểm thử đơn vị, kiểm thử API và test frontend cho mỗi PR.
 
 ## 3. Mã test case
 
