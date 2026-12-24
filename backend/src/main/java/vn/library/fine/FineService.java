@@ -11,7 +11,7 @@ import vn.library.audit.AuditLogService;
 import vn.library.common.BusinessException;
 import vn.library.common.PageResponse;
 
-/** Khoản phạt (FR-34, FR-35). */
+/** Khoản phạt (FR-34 đến FR-36). */
 @Service
 class FineService {
 
@@ -57,6 +57,22 @@ class FineService {
     @Transactional(readOnly = true)
     public PageResponse<FineResponse> search(FineFilter filter, Pageable page) {
         return fines.search(filter, page);
+    }
+
+    /** Biên nhận chỉ có cho khoản đã thu (FR-36). */
+    @Transactional(readOnly = true)
+    public byte[] receipt(long id) {
+        FineResponse fine =
+                fines.findByIds(List.of(id)).stream()
+                        .findFirst()
+                        .orElseThrow(FineService::notFound);
+        if (fine.status() != FineStatus.PAID) {
+            throw new BusinessException(
+                    HttpStatus.BAD_REQUEST,
+                    "FINE_NOT_PAID",
+                    "Khoản phạt chưa thu nên chưa có biên nhận");
+        }
+        return FineReceipt.write(fine);
     }
 
     private static BusinessException notFound() {
