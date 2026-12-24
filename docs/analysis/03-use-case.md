@@ -207,7 +207,7 @@ Sơ đồ vẽ actor chính. Quyền thực tế do ma trận vai trò và quy�
 
 - Tên đăng nhập hoặc email đã tồn tại: 409.
 - Admin tự khóa chính mình hoặc tự thu hồi vai trò `ADMIN` của mình: 400.
-- Người không có `ROLE_MANAGE` gán hoặc thu hồi vai trò có quyền mà mình không có: 403 (CH-08).
+- Người không có `ROLE_MANAGE` gán hoặc thu hồi vai trò có quyền mà mình không có, hoặc sửa, khóa, đặt lại mật khẩu của người có quyền mà mình không có: 403 (CH-08).
 - Mật khẩu tạm quá ngắn: 400. Không tìm thấy người dùng: 404.
 
 **Hậu điều kiện:** Tài khoản và vai trò trên Keycloak được cập nhật.

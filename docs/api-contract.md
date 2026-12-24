@@ -106,7 +106,8 @@ Hợp đồng giữa frontend và backend. Hai bên code theo file này; thiếu
 - `enabled`: gửi `{ enabled }`. Tự khóa mình: 400 `CANNOT_LOCK_SELF`. Khóa thì đồng thời kết thúc các phiên Keycloak của người đó.
 - `roles`: gửi `{ roles: [...] }`, thay toàn bộ, ít nhất một.
 - Chống leo thang quyền (CH-08): người không có `ROLE_MANAGE` chỉ được gán hoặc thu hồi vai trò mà mọi quyền của nó họ đều có; ngược lại 403. Không ai tự thu hồi vai trò `ADMIN` của mình: 400 `CANNOT_REMOVE_OWN_ADMIN`. Áp dụng cả khi tạo người dùng.
-- `reset-password`: Keycloak gửi email, trả 204.
+- Mở rộng CH-08: người không có `ROLE_MANAGE` không được sửa thông tin, khóa, mở khóa hay đặt lại mật khẩu của người có vai trò chứa quyền mà mình không có: 403. Tự sửa thông tin của mình thì được.
+- `reset-password`: Keycloak gửi email, trả 204. Tài khoản đang bị khóa: 400 `USER_DISABLED`. Chưa có email: 400 `USER_EMAIL_MISSING`.
 - Nhật ký: `{ id, occurredAt, username, action, entityType, entityId, detail, ipAddress }`, mới nhất trước. Lọc: `username`, `action`, `from`, `to` (ngày, tính cả hai đầu).
 
 ## 4. Danh mục và sách
