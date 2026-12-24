@@ -20,7 +20,7 @@
 
 - V2 là thư mục source, code lại từ đầu, không chép code cũ.
 - Được push trực tiếp **một lần** để khởi tạo `main` và `develop`. Sau đó mọi thay đổi đi qua PR vào `develop`.
-- **Không dùng CI/CD trên GitHub**, không tạo workflow Actions. Build và test chạy trên máy trước khi tạo PR; ghi kết quả thật vào mô tả PR.
+- (Đã thay ngày 2026-12-24 bằng CI/CD theo yêu cầu CMP101, xem `risk-change-log.md`) **Không dùng CI/CD trên GitHub**, không tạo workflow Actions. Build và test chạy trên máy trước khi tạo PR; ghi kết quả thật vào mô tả PR.
 - **PR vào `develop` tự merge**: phiên chính review, tạo PR rồi merge ngay (merge commit), không chờ bạn duyệt. Build hoặc test lỗi thì không merge. Merge xong mới chuyển ticket sang Done.
 - PR `develop` → `main` lúc phát hành: hỏi bạn một lần trước khi merge.
 - **Antigravity làm FE từ Sprint 1**, bạn giao tay trong Antigravity IDE; subagent Sonnet làm BE. Chi tiết ở mục "Phối hợp với Antigravity".

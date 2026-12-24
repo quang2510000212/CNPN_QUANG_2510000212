@@ -22,9 +22,11 @@ Mã FR, UC, SCR lấy từ [00-ma-tran-truy-vet.md](00-ma-tran-truy-vet.md); gia
 - Sprint chứa ticket đã được start.
 
 **Xong (DoD):**
-- Build, lint, test chạy thật trên máy và đạt. Không dùng CI/CD.
+- Build, lint, test chạy thật trên máy và đạt. Từ khi `CQ2-198` xong, pipeline GitHub Actions của PR cũng phải đạt.
 - Đã review; PR vào `develop` đã merge bằng merge commit; mô tả PR ghi kết quả kiểm tra và phần chưa kiểm chứng.
 - Ticket chỉ chuyển Done sau khi merge.
+- Lỗi tìm thấy khi review hoặc kiểm thử có ticket Bug, kể cả lỗi sửa ngay trong sprint.
+- Phần báo cáo đến hạn của sprint đã viết (mục 7).
 
 **Mỗi sprint:** đầu sprint chốt mục tiêu; cuối sprint demo, kiểm thử hồi quy, rút kinh nghiệm, báo cáo việc còn dở, rồi hỏi người dùng trước khi đóng sprint và start sprint mới.
 
@@ -158,3 +160,36 @@ FR-04 và FR-05 áp dụng cho mọi màn hình.
 **Rủi ro:** tuần 7 quá tải (9 FR cộng việc bổ sung); test job hẹn giờ; lỗi phát hiện ở tuần 8 không kịp sửa.
 
 **Demo:** đặt trước và nhận sách, nhắc hạn, dashboard, xuất báo cáo, toàn bộ luồng chính theo ba vai trò.
+
+## 7. Phần nộp theo yêu cầu CMP101
+
+Nguồn: "Yêu cầu thực hiện đồ án môn học CMP101" (ngày 23/12/2026) và thông báo nộp bài của giảng viên. Mục 1.1, 2.1... trong bảng là mục của báo cáo.
+
+Báo cáo gồm 5 chương, dài 35-45 trang (thông báo nộp bài cho phép 30-50), có bản Word và PDF. Viết dần theo sprint, không dồn vào tuần 8.
+
+| Thời điểm | Phần báo cáo | Việc khác |
+|---|---|---|
+| Trước Sprint 2 | Bảng phân công; mục 1.3 (so sánh thác nước với Scrum, vai trò, mục tiêu sprint) | CI/CD (`CQ2-198`); quy tắc rà soát chéo; nhật ký sử dụng AI |
+| Sprint 2 | Mục 1.1 (hiện trạng, mẫu biểu, mã QĐ và CT), 1.2; Chương 2 (DFD từng yêu cầu bắt buộc, DFD mức 0 và 1, use case, 2 biểu đồ hoạt động, tuần tự, lớp, bảng truy vết có cột DFD); Chương 3 (C4 mức container, 3 kịch bản chất lượng gắn NFR, phương án đã loại, từ điển dữ liệu, thành phần và biến cố từng màn hình, đặc tả xử lý 7 mục) | Ghi lỗi thật thành ticket Bug |
+| Sprint 3 | Mục 4.1, 4.2 (bảng dữ liệu thử 5-10 dòng, test case, ít nhất 3 lỗi trong đó 1 lỗi đã đóng) | Test khóa hành vi và thử đột biến (mục 4.3.4) |
+| Sprint 4 | Mục 4.3 (thẻ phiên bản, `CHANGELOG.md`, thành phần cấu hình, bảo trì, phân tích tác động); Chương 5; tài liệu tham khảo; phụ lục (từ điển dữ liệu, bộ test case, hướng dẫn sử dụng) | Các mục nộp dưới đây; tập vấn đáp |
+
+**Danh sách nộp, hạn trước ngày báo cáo 1 ngày:**
+
+- [ ] Báo cáo Word và PDF; bản khai báo sử dụng AI.
+- [ ] Slide PowerPoint hoặc PDF.
+- [ ] Video demo đủ các chức năng chính.
+- [ ] Video cài đặt môi trường, cấu hình database và chạy hệ thống.
+- [ ] Link GitHub; bản phát hành có thẻ phiên bản.
+- [ ] Sơ đồ UML xuất PDF; Figma xuất PDF và link Figma.
+- [ ] Mã nguồn, script SQL, tài khoản thử của từng vai trò.
+- [ ] Cài lại được trên máy khác theo `README.md`; mọi link mở được khi không đăng nhập tài khoản của nhóm.
+
+**Quy tắc của môn học:**
+
+- Mỗi thành viên có phần việc mang tên mình trong mã nguồn và báo cáo, và tự giải thích được phần đó khi vấn đáp.
+- Ít nhất 4 PR được thành viên khác rà soát thật trên GitHub và có link tới một lần chạy pipeline.
+- Nhật ký AI ghi khi làm, gồm: ngày, thành viên, công cụ và phiên bản, lời giao việc, sản phẩm, cách thẩm định, chỗ AI làm sai.
+- Dữ liệu thử là dữ liệu giả lập.
+
+**Chưa chốt:** danh sách thành viên và phân công, ngày báo cáo. Ngoài `CQ2-198`, các việc trên chưa có ticket.

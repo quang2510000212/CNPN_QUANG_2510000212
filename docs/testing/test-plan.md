@@ -6,7 +6,7 @@ Kiểm gì, bằng gì, khi nào đạt. Yêu cầu ở [FSD](../analysis/02-fsd
 
 **Trong phạm vi:** FR-01 đến FR-41, NFR-01 đến NFR-15, cấu hình realm và cách hệ thống dùng Keycloak, migration Flyway, chạy bằng Docker Compose.
 
-**Ngoài phạm vi:** test bản thân Keycloak và PostgreSQL; test tải ngoài NFR-07; kiểm thử xâm nhập chuyên sâu; CI/CD; thanh toán trực tuyến (FR-35 chỉ thu tiền mặt).
+**Ngoài phạm vi:** test bản thân Keycloak và PostgreSQL; test tải ngoài NFR-07; kiểm thử xâm nhập chuyên sâu; thanh toán trực tuyến (FR-35 chỉ thu tiền mặt).
 
 ## 2. Loại test và công cụ
 
@@ -20,7 +20,7 @@ Kiểm gì, bằng gì, khi nào đạt. Yêu cầu ở [FSD](../analysis/02-fsd
 | Hiệu năng | Script đo | NFR-07: 30 lần gọi, 10.000 đầu sách |
 | Kiểm tra tay | Danh sách kiểm | Trang Keycloak, giao diện, email, file PDF và Excel |
 
-Không dùng CI/CD: chạy toàn bộ test liên quan trên máy trước khi tạo PR.
+Chạy toàn bộ test liên quan trên máy trước khi tạo PR. Pipeline GitHub Actions (`CQ2-198`, chưa có) chạy lại kiểm thử đơn vị, kiểm thử API và test frontend cho mỗi PR.
 
 ## 3. Mã test case
 
@@ -92,4 +92,4 @@ Tiêu chí ra chung cho mỗi sprint: build, lint, test đạt; độ phủ serv
 
 ## 9. Báo cáo
 
-Mô tả PR và báo cáo cuối sprint ghi: lệnh đã chạy, số test chạy, đạt, lỗi, bỏ qua (kèm lý do), độ phủ đo được, phần chưa kiểm chứng. Không chạy được thì ghi "chưa chạy". Lỗi phát hiện ở Giai đoạn 4 ghi thành ticket Bug.
+Mô tả PR và báo cáo cuối sprint ghi: lệnh đã chạy, số test chạy, đạt, lỗi, bỏ qua (kèm lý do), độ phủ đo được, phần chưa kiểm chứng. Không chạy được thì ghi "chưa chạy". Mọi lỗi tìm thấy từ Sprint 2 ghi thành ticket Bug, kể cả lỗi sửa ngay.

@@ -198,7 +198,7 @@ Mô tả hệ thống phải làm gì, đủ chi tiết để code và viết te
 | NFR-14 | Có tài khoản demo cho 3 vai trò ở môi trường phát triển | Đăng nhập thử |
 | NFR-15 | API có tài liệu OpenAPI tự sinh | Mở trang Swagger |
 
-So với SRS cũ, bỏ các yêu cầu về GitHub Actions và quy trình Jira cũ vì dự án này không dùng CI/CD.
+So với SRS cũ, bỏ quy trình Jira cũ. CI/CD bằng GitHub Actions là yêu cầu của môn học CMP101, theo dõi ở [kế hoạch sprint, mục 7](05-ke-hoach-sprint.md), không đặt mã NFR.
 
 ## 8. Câu hỏi mở
 
