@@ -1,7 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createBook, deleteBook, fetchBook, fetchBooks, updateBook } from './booksApi';
+import {
+  createBook,
+  deleteBook,
+  fetchBook,
+  fetchBooks,
+  updateBook,
+  uploadBookCover,
+} from './booksApi';
 
-describe('booksApi (FR-12)', () => {
+describe('booksApi (FR-12, FR-13)', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   // FR-12, Hợp đồng API mục 4: tải danh sách và chi tiết đầu sách gọi đúng đường dẫn và tham số lọc.
@@ -54,5 +61,20 @@ describe('booksApi (FR-12)', () => {
 
     expect(fetchMock.mock.calls[2][0]).toBe('/api/books/12');
     expect(fetchMock.mock.calls[2][1].method).toBe('DELETE');
+  });
+
+  // FR-13, Hợp đồng API mục 4: tải ảnh bìa gửi PUT multipart/form-data với trường file.
+  it('tải ảnh bìa gửi PUT FormData kèm trường file', async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(new Response(null, { status: 204 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const file = new File(['abc'], 'cover.png', { type: 'image/png' });
+    await uploadBookCover(12, file);
+
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/books/12/cover');
+    expect(fetchMock.mock.calls[0][1].method).toBe('PUT');
+    const body = fetchMock.mock.calls[0][1].body;
+    expect(body).toBeInstanceOf(FormData);
+    expect(body.get('file')).toBe(file);
   });
 });

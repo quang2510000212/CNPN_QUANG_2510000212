@@ -1,4 +1,8 @@
+export const MAX_COVER_FILE_SIZE_BYTES = 2 * 1024 * 1024;
 export const PRICE_POSITIVE_MESSAGE = 'Giá sách phải lớn hơn 0';
+
+const ALLOWED_COVER_MIME_TYPES = new Set(['image/jpeg', 'image/png']);
+const ALLOWED_COVER_EXTENSION_PATTERN = /\.(jpe?g|png)$/i;
 
 export const EMPTY_BOOK_FORM_VALUES = {
   isbn: '',
@@ -44,4 +48,36 @@ export function validatePublishYear(_, value) {
     return Promise.reject(new Error('Năm xuất bản phải là số nguyên dương.'));
   }
   return Promise.resolve();
+}
+
+export function validateCoverFile(file) {
+  if (!file) {
+    return null;
+  }
+  const mimeType = typeof file.type === 'string' ? file.type.toLowerCase() : '';
+  const hasValidMime = mimeType ? ALLOWED_COVER_MIME_TYPES.has(mimeType) : false;
+  const hasValidExtension =
+    typeof file.name === 'string' && ALLOWED_COVER_EXTENSION_PATTERN.test(file.name);
+  const isAllowedType = mimeType ? hasValidMime : hasValidExtension;
+
+  if (!isAllowedType) {
+    return 'Chỉ chấp nhận ảnh định dạng JPG hoặc PNG.';
+  }
+  if (file.size > MAX_COVER_FILE_SIZE_BYTES) {
+    return 'Kích thước ảnh bìa tối đa 2 MB.';
+  }
+  return null;
+}
+
+export function createPreviewObjectUrl(file) {
+  if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+    return URL.createObjectURL(file);
+  }
+  return null;
+}
+
+export function revokePreviewObjectUrl(url) {
+  if (url && typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
+    URL.revokeObjectURL(url);
+  }
 }

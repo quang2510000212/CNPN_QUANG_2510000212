@@ -21,3 +21,9 @@ export function updateBook(id, payload) {
 export function deleteBook(id) {
   return apiClient.del(`/books/${encodeURIComponent(id)}`);
 }
+
+export function uploadBookCover(id, file) {
+  const formData = new FormData();
+  formData.append('file', file);
+  return apiClient.put(`/books/${encodeURIComponent(id)}/cover`, formData);
+}

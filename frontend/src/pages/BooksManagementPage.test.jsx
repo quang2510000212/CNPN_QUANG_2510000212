@@ -146,7 +146,7 @@ async function fillRequiredCreateBookFields() {
   fireEvent.change(screen.getByLabelText('Giá sách (VND)'), { target: { value: '60000' } });
 }
 
-describe('BooksManagementPage và BookFormDrawer (FR-12, FR-13, SCR-07, CQ2-72)', () => {
+describe('BooksManagementPage và BookFormDrawer (FR-12, FR-13, SCR-07, CQ2-72, CQ2-75)', () => {
   const originalFetch = globalThis.fetch;
   const originalCreateObjectURL = URL.createObjectURL;
   const originalRevokeObjectURL = URL.revokeObjectURL;
@@ -529,6 +529,125 @@ describe('BooksManagementPage và BookFormDrawer (FR-12, FR-13, SCR-07, CQ2-72)'
       expect(onClose).toHaveBeenCalledTimes(1);
     });
     expect(onSaved).toHaveBeenCalledTimes(1);
+  });
+
+  // FR-13, SCR-07: chỉ nhận ảnh JPG/PNG tối đa 2 MB, báo lỗi sớm khi chọn sai, xem trước và thu hồi object URL.
+  it('báo lỗi sớm khi chọn ảnh sai định dạng hoặc quá 2 MB, có xem trước và thu hồi object URL', () => {
+    const createObjectUrlMock = vi
+      .fn()
+      .mockReturnValueOnce('blob:preview-1')
+      .mockReturnValueOnce('blob:preview-2');
+    const revokeObjectUrlMock = vi.fn();
+    URL.createObjectURL = createObjectUrlMock;
+    URL.revokeObjectURL = revokeObjectUrlMock;
+
+    const { unmount } = renderWithProviders(
+      <BookFormDrawer {...CATALOG_OPTIONS} onSaved={vi.fn()} onClose={vi.fn()} />,
+    );
+
+    const fileInput = screen.getByLabelText(/^Ảnh bìa/);
+
+    // Sai định dạng (PDF) -> báo lỗi sớm, không tạo preview.
+    const pdfFile = new File(['pdf'], 'book.pdf', { type: 'application/pdf' });
+    fireEvent.change(fileInput, { target: { files: [pdfFile] } });
+    expect(screen.getByText('Chỉ chấp nhận ảnh định dạng JPG hoặc PNG.')).toBeInTheDocument();
+    expect(createObjectUrlMock).not.toHaveBeenCalled();
+
+    // Quá 2 MB -> báo lỗi sớm.
+    const hugePng = new File([new Uint8Array(2 * 1024 * 1024 + 1)], 'big.png', {
+      type: 'image/png',
+    });
+    fireEvent.change(fileInput, { target: { files: [hugePng] } });
+    expect(screen.getByText('Kích thước ảnh bìa tối đa 2 MB.')).toBeInTheDocument();
+
+    // Ảnh hợp lệ -> hiện xem trước; đổi ảnh khác -> thu hồi URL cũ; đóng Drawer -> thu hồi URL hiện tại.
+    const firstJpg = new File(['img1'], 'cover1.jpg', { type: 'image/jpeg' });
+    fireEvent.change(fileInput, { target: { files: [firstJpg] } });
+    expect(screen.getByRole('img', { name: 'Bìa sách sách mới' })).toHaveAttribute(
+      'src',
+      'blob:preview-1',
+    );
+
+    const secondPng = new File(['img2'], 'cover2.png', { type: 'image/png' });
+    fireEvent.change(fileInput, { target: { files: [secondPng] } });
+    expect(revokeObjectUrlMock).toHaveBeenCalledWith('blob:preview-1');
+    expect(screen.getByRole('img', { name: 'Bìa sách sách mới' })).toHaveAttribute(
+      'src',
+      'blob:preview-2',
+    );
+
+    unmount();
+    expect(revokeObjectUrlMock).toHaveBeenCalledWith('blob:preview-2');
+  });
+
+  // FR-12, FR-13, SCR-07: lưu sách xong mới tải ảnh; khi ảnh lỗi giữ Drawer mở, báo rõ và bấm Lưu lại gọi PUT đúng sách đó chứ không POST tạo trùng.
+  it('không tạo trùng sách khi tải ảnh lỗi rồi bấm Lưu lại mà gọi PUT cập nhật đúng sách đã lưu', async () => {
+    URL.createObjectURL = vi.fn().mockReturnValue('blob:cover-ok');
+    URL.revokeObjectURL = vi.fn();
+
+    const calls = [];
+    let coverAttempt = 0;
+    globalThis.fetch = vi.fn(async (url, options = {}) => {
+      calls.push({ url, method: options.method || 'GET', body: options.body });
+      if (url === '/api/books' && options.method === 'POST') {
+        return createJsonResponse({ ...SAMPLE_BOOK_DETAIL, id: 55 }, 201);
+      }
+      if (url === '/api/books/55' && options.method === 'PUT') {
+        return createJsonResponse({ ...SAMPLE_BOOK_DETAIL, id: 55 }, 200);
+      }
+      if (url === '/api/books/55/cover' && options.method === 'PUT') {
+        coverAttempt += 1;
+        if (coverAttempt === 1) {
+          return createJsonResponse(
+            { status: 500, code: 'INTERNAL_ERROR', message: 'Lưu ảnh thất bại' },
+            500,
+          );
+        }
+        return createJsonResponse(undefined, 204);
+      }
+      return createJsonResponse({});
+    });
+
+    const onSaved = vi.fn();
+    const onClose = vi.fn();
+    renderWithProviders(
+      <BookFormDrawer {...CATALOG_OPTIONS} onSaved={onSaved} onClose={onClose} />,
+    );
+
+    await fillRequiredCreateBookFields();
+    const coverFile = new File(['img'], 'cover.png', { type: 'image/png' });
+    fireEvent.change(screen.getByLabelText(/^Ảnh bìa/), { target: { files: [coverFile] } });
+
+    const saveButton = screen.getByRole('button', { name: 'Lưu' });
+
+    // Lần 1: POST tạo sách thành công (id=55), PUT cover thất bại -> giữ Drawer mở, báo rõ sách đã lưu nhưng ảnh chưa.
+    fireEvent.click(saveButton);
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Đầu sách đã được lưu, nhưng tải ảnh bìa chưa thành công/i),
+      ).toBeInTheDocument();
+    });
+    expect(onClose).not.toHaveBeenCalled();
+    expect(onSaved).toHaveBeenCalledTimes(1);
+    expect(calls.map((call) => `${call.method} ${call.url}`)).toEqual([
+      'POST /api/books',
+      'PUT /api/books/55/cover',
+    ]);
+    expect(calls[1].body).toBeInstanceOf(FormData);
+    expect(calls[1].body.get('file')).toBe(coverFile);
+
+    // Lần 2: bấm Lưu lại phải gọi PUT /api/books/55 (không POST lại) rồi PUT /api/books/55/cover thành công.
+    fireEvent.click(saveButton);
+    await waitFor(() => {
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+    expect(onSaved).toHaveBeenCalledTimes(2);
+    expect(calls.map((call) => `${call.method} ${call.url}`)).toEqual([
+      'POST /api/books',
+      'PUT /api/books/55/cover',
+      'PUT /api/books/55',
+      'PUT /api/books/55/cover',
+    ]);
   });
 
   // FR-12, SCR-07: xóa sách đang có lịch sử/bản sao mượn (409) hiện đúng message từ server.

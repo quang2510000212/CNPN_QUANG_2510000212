@@ -1,12 +1,27 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { App as AntdApp, Button, Drawer, Form, Input, InputNumber, Select, Space } from 'antd';
-import { createBook, fetchBook, updateBook } from '../../api/booksApi';
+import {
+  Alert,
+  App as AntdApp,
+  Button,
+  Drawer,
+  Form,
+  Input,
+  InputNumber,
+  Select,
+  Space,
+  Typography,
+} from 'antd';
+import { createBook, fetchBook, updateBook, uploadBookCover } from '../../api/booksApi';
 import { ApiErrorState } from '../ApiErrorState';
+import { BookCover } from '../BookCover';
 import { LoadingState } from '../LoadingState';
 import {
+  createPreviewObjectUrl,
   EMPTY_BOOK_FORM_VALUES,
   mapBookDetailToFormValues,
+  revokePreviewObjectUrl,
   validateBookPrice,
+  validateCoverFile,
   validatePublishYear,
 } from './bookValidation';
 
@@ -85,6 +100,25 @@ export function BookFormDrawer({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const isSubmittingRef = useRef(false);
 
+  const [selectedCoverFile, setSelectedCoverFile] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState(null);
+  const previewUrlRef = useRef(null);
+  const [coverValidationError, setCoverValidationError] = useState(null);
+  const [coverUploadWarning, setCoverUploadWarning] = useState(null);
+
+  const clearPreviewUrl = useCallback(() => {
+    revokePreviewObjectUrl(previewUrlRef.current);
+    previewUrlRef.current = null;
+    setPreviewUrl(null);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      revokePreviewObjectUrl(previewUrlRef.current);
+      previewUrlRef.current = null;
+    };
+  }, []);
+
   useEffect(() => {
     if (!isInitialEdit) {
       return undefined;
@@ -114,6 +148,38 @@ export function BookFormDrawer({
     setDetailAttempt((value) => value + 1);
   }, []);
 
+  function handleCoverFileChange(event) {
+    const file = event.target.files?.[0] || null;
+    event.target.value = '';
+
+    if (!file) {
+      return;
+    }
+
+    const validationMessage = validateCoverFile(file);
+    if (validationMessage) {
+      clearPreviewUrl();
+      setSelectedCoverFile(null);
+      setCoverValidationError(validationMessage);
+      return;
+    }
+
+    revokePreviewObjectUrl(previewUrlRef.current);
+    const nextUrl = createPreviewObjectUrl(file);
+    previewUrlRef.current = nextUrl;
+    setPreviewUrl(nextUrl);
+    setSelectedCoverFile(file);
+    setCoverValidationError(null);
+    setCoverUploadWarning(null);
+  }
+
+  function handleClearCoverFile() {
+    clearPreviewUrl();
+    setSelectedCoverFile(null);
+    setCoverValidationError(null);
+    setCoverUploadWarning(null);
+  }
+
   const isDetailUnavailable =
     isInitialEdit && (detailState.isLoading || Boolean(detailState.error) || !detailState.detail);
   const isSaveDisabled = isSubmitting || isDetailUnavailable;
@@ -133,6 +199,7 @@ export function BookFormDrawer({
     }
 
     setIsSubmitting(true);
+    setCoverUploadWarning(null);
 
     const trimmedIsbn = typeof values.isbn === 'string' ? values.isbn.trim() : '';
     const trimmedTitle = typeof values.title === 'string' ? values.title.trim() : '';
@@ -171,6 +238,19 @@ export function BookFormDrawer({
       persistedBookIdRef.current = bookId;
       setPersistedBookId(bookId);
 
+      if (selectedCoverFile) {
+        try {
+          await uploadBookCover(bookId, selectedCoverFile);
+        } catch (coverError) {
+          onSaved();
+          const reason = coverError?.message ? `: ${coverError.message}` : '';
+          setCoverUploadWarning(
+            `Đầu sách đã được lưu, nhưng tải ảnh bìa chưa thành công${reason}. Bạn có thể bấm Lưu để thử tải lại ảnh hoặc chọn ảnh khác.`,
+          );
+          return;
+        }
+      }
+
       onSaved();
       message.success(isUpdating ? 'Đã cập nhật đầu sách.' : 'Đã thêm đầu sách mới.');
       onClose();
@@ -181,6 +261,9 @@ export function BookFormDrawer({
   }
 
   const isEditingTitle = persistedBookId !== null && persistedBookId !== undefined;
+  const activeCoverUrl = previewUrl || detailState.detail?.coverUrl || null;
+  const previewTitle = detailState.detail?.title || 'sách mới';
+
   let body;
   if (isInitialEdit && detailState.isLoading) {
     body = <LoadingState label="Đang tải chi tiết đầu sách" />;
@@ -200,6 +283,15 @@ export function BookFormDrawer({
 
     body = (
       <Space direction="vertical" size="middle" style={{ width: '100%' }}>
+        {coverUploadWarning ? (
+          <Alert
+            type="warning"
+            showIcon
+            message="Ảnh bìa chưa được tải lên"
+            description={coverUploadWarning}
+          />
+        ) : null}
+
         <Form key={formKey} form={form} layout="vertical" initialValues={initialValues}>
           <Form.Item
             name="isbn"
@@ -288,6 +380,33 @@ export function BookFormDrawer({
           <Form.Item name="description" label="Mô tả">
             <Input.TextArea rows={3} placeholder="Nhập mô tả sách (không bắt buộc)" />
           </Form.Item>
+
+          <Space direction="vertical" size="small" style={{ width: '100%' }}>
+            <label htmlFor="book-cover-input">Ảnh bìa (JPG, PNG, tối đa 2 MB)</label>
+            <input
+              id="book-cover-input"
+              type="file"
+              accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+              onChange={handleCoverFileChange}
+              disabled={isSubmitting}
+            />
+            {coverValidationError ? (
+              <Typography.Text type="danger" role="alert">
+                {coverValidationError}
+              </Typography.Text>
+            ) : null}
+            <Space align="start" size="middle">
+              <BookCover coverUrl={activeCoverUrl} title={previewTitle} width={96} />
+              {selectedCoverFile ? (
+                <Space direction="vertical" size="small">
+                  <Typography.Text>{selectedCoverFile.name}</Typography.Text>
+                  <Button size="small" onClick={handleClearCoverFile} disabled={isSubmitting}>
+                    Bỏ chọn ảnh
+                  </Button>
+                </Space>
+              ) : null}
+            </Space>
+          </Space>
         </Form>
       </Space>
     );
