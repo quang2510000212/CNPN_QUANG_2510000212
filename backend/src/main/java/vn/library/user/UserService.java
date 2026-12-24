@@ -165,6 +165,12 @@ class UserService {
                 current.withProfile(
                         email, request.firstName().strip(), request.lastName().strip(), verified);
         auditLog.record(AuditAction.UPDATE, ENTITY, current.username(), "Sửa thông tin tài khoản");
+        write(changed);
+        return describe(keycloak.find(id).orElseThrow());
+    }
+
+    /** Ghi lại người dùng; email trùng là 409 ở trường {@code email}. */
+    void write(KeycloakUser changed) {
         try {
             keycloak.update(changed);
         } catch (HttpClientErrorException.Conflict e) {
@@ -174,7 +180,6 @@ class UserService {
         } catch (HttpClientErrorException.BadRequest e) {
             throw rejected(e, null);
         }
-        return describe(keycloak.find(id).orElseThrow());
     }
 
     /** Người dùng của ứng dụng, 404 nếu id sai dạng, không có, hoặc là tài khoản dịch vụ. */

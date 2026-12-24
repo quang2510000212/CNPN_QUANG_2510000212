@@ -23,9 +23,11 @@ import vn.library.common.PageResponse;
 class UserController {
 
     private final UserService userService;
+    private final UserAccessService accessService;
 
-    UserController(UserService userService) {
+    UserController(UserService userService, UserAccessService accessService) {
         this.userService = userService;
+        this.accessService = accessService;
     }
 
     @GetMapping
@@ -54,5 +56,27 @@ class UserController {
     @PutMapping("/{id}")
     UserResponse update(@PathVariable String id, @Valid @RequestBody UpdateUserRequest request) {
         return userService.update(id, request);
+    }
+
+    @PutMapping("/{id}/enabled")
+    UserResponse setEnabled(
+            JwtAuthenticationToken authentication,
+            @PathVariable String id,
+            @Valid @RequestBody SetEnabledRequest request) {
+        return accessService.setEnabled(Caller.of(authentication), id, request.enabled());
+    }
+
+    @PutMapping("/{id}/roles")
+    UserResponse setRoles(
+            JwtAuthenticationToken authentication,
+            @PathVariable String id,
+            @Valid @RequestBody SetUserRolesRequest request) {
+        return accessService.setRoles(Caller.of(authentication), id, request.roles());
+    }
+
+    @PostMapping("/{id}/reset-password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void resetPassword(@PathVariable String id) {
+        accessService.resetPassword(id);
     }
 }
