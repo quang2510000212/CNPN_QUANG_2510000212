@@ -1,5 +1,5 @@
-import { useCallback, useState } from 'react';
-import { Button, Input, Select, Table, Tag, Typography } from 'antd';
+import { useCallback, useRef, useState } from 'react';
+import { App as AntdApp, Button, Input, Popconfirm, Select, Table, Tag, Typography } from 'antd';
 import { SearchOutlined } from '@ant-design/icons';
 import { ApiErrorState } from '../components/ApiErrorState';
 import { EmptyState } from '../components/EmptyState';
@@ -18,9 +18,28 @@ const INITIAL_QUERY = {
   size: DEFAULT_FINES_PAGE_SIZE,
 };
 
+function buildPayErrorContent(error, fallbackMessage) {
+  const trimmedMessage = typeof error?.message === 'string' ? error.message.trim() : '';
+  const mainMessage = trimmedMessage ? error.message : fallbackMessage;
+  const detailMessages = Array.isArray(error?.errors)
+    ? error.errors
+        .map((item) => (typeof item?.message === 'string' ? item.message.trim() : ''))
+        .filter(Boolean)
+    : [];
+
+  if (detailMessages.length === 0) {
+    return mainMessage;
+  }
+
+  return `${mainMessage}: ${detailMessages.join('; ')}`;
+}
+
 export function FinesPage() {
+  const { message } = AntdApp.useApp();
   const [readerQueryDraft, setReaderQueryDraft] = useState('');
   const [query, setQuery] = useState(INITIAL_QUERY);
+  const [payingFineId, setPayingFineId] = useState(null);
+  const isPayingRef = useRef(false);
 
   const handleStepBackPage = useCallback(() => {
     setQuery((prev) => ({
@@ -29,7 +48,7 @@ export function FinesPage() {
     }));
   }, []);
 
-  const { items, totalItems, hasLoaded, isLoading, error, reload } = useFines(query, {
+  const { items, totalItems, hasLoaded, isLoading, error, reload, collectFine } = useFines(query, {
     onStepBackPage: handleStepBackPage,
   });
 
@@ -65,6 +84,32 @@ export function FinesPage() {
       ...prev,
       page: nextPage,
     }));
+  }
+
+  async function handlePayFine(fine) {
+    if (isPayingRef.current) {
+      return;
+    }
+    isPayingRef.current = true;
+    setPayingFineId(fine.id);
+
+    try {
+      const paidFine = await collectFine(fine.id);
+      message.success(`Đã thu ${formatCurrencyVn(paidFine.amount)}`);
+    } catch (err) {
+      if (err?.status === 409 && err?.code === 'FINE_ALREADY_PAID') {
+        message.error(buildPayErrorContent(err, 'Khoản phạt này đã được thu.'));
+        reload();
+      } else if (err?.status !== 403) {
+        message.error(buildPayErrorContent(err, 'Không thu được tiền phạt.'));
+        if (err?.status === 404) {
+          reload();
+        }
+      }
+    } finally {
+      isPayingRef.current = false;
+      setPayingFineId(null);
+    }
   }
 
   const columns = [
@@ -164,7 +209,37 @@ export function FinesPage() {
     {
       title: 'Thao tác',
       key: 'actions',
-      render: () => '—',
+      render: (_value, fine) => {
+        if (fine?.status !== 'UNPAID') {
+          return '—';
+        }
+        const readerName = fine.reader?.fullName || 'độc giả';
+        const hasAmount = fine.amount !== null && fine.amount !== undefined;
+        const amountLabel = hasAmount ? formatCurrencyVn(fine.amount) : '—';
+        const isPaying = payingFineId === fine.id;
+
+        return (
+          <Popconfirm
+            title={`Thu ${amountLabel} tiền phạt của ${readerName}?`}
+            description="Thao tác này không thể hoàn tác."
+            okText="Xác nhận thu"
+            cancelText="Hủy"
+            disabled={payingFineId !== null}
+            okButtonProps={{ loading: isPaying, disabled: isPaying }}
+            onConfirm={() => handlePayFine(fine)}
+          >
+            <Button
+              size="small"
+              type="primary"
+              loading={isPaying}
+              disabled={payingFineId !== null}
+              aria-label={`Thu tiền khoản phạt ${fine.id} của ${readerName}`}
+            >
+              Thu tiền
+            </Button>
+          </Popconfirm>
+        );
+      },
     },
   ];
 

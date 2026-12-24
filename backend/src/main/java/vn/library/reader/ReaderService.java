@@ -5,6 +5,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
@@ -33,11 +34,17 @@ class ReaderService {
     private static final String EMAIL_INDEX = "reader_email_lower_key";
 
     private final ReaderRepository readers;
+    private final ReaderCountQuery counts;
     private final AuditLogService auditLog;
     private final Clock clock;
 
-    ReaderService(ReaderRepository readers, AuditLogService auditLog, Clock clock) {
+    ReaderService(
+            ReaderRepository readers,
+            ReaderCountQuery counts,
+            AuditLogService auditLog,
+            Clock clock) {
         this.readers = readers;
+        this.counts = counts;
         this.auditLog = auditLog;
         this.clock = clock;
     }
@@ -46,12 +53,15 @@ class ReaderService {
     public PageResponse<ReaderDetailResponse> search(
             String keyword, ReaderType type, CardStatus status, Pageable pageable) {
         Page<Reader> page = readers.findAll(matching(keyword, type, status), pageable);
-        return PageResponse.of(page, ReaderDetailResponse::from);
+        Map<Long, ReaderCounts> byReader =
+                counts.findByReaderIds(page.map(Reader::getId).getContent());
+        return PageResponse.of(
+                page, reader -> ReaderDetailResponse.from(reader, byReader.get(reader.getId())));
     }
 
     @Transactional(readOnly = true)
     public ReaderDetailResponse get(long id) {
-        return ReaderDetailResponse.from(readers.findById(id).orElseThrow(ReaderService::notFound));
+        return detail(readers.findById(id).orElseThrow(ReaderService::notFound));
     }
 
     @Transactional
@@ -76,7 +86,7 @@ class ReaderService {
                 ENTITY,
                 reader.getCardNumber(),
                 "Lập thẻ cho " + reader.getFullName());
-        return ReaderDetailResponse.from(reader);
+        return detail(reader);
     }
 
     @Transactional
@@ -89,7 +99,7 @@ class ReaderService {
         save(reader);
         auditLog.record(
                 AuditAction.UPDATE, ENTITY, reader.getCardNumber(), "Sửa thông tin độc giả");
-        return ReaderDetailResponse.from(reader);
+        return detail(reader);
     }
 
     /** Thẻ còn hạn thì cộng từ hạn cũ, đã hết hạn thì cộng từ hôm nay (hợp đồng API mục 5). */
@@ -106,7 +116,7 @@ class ReaderService {
                 ENTITY,
                 reader.getCardNumber(),
                 "Gia hạn thẻ " + months + " tháng, hạn mới " + reader.getCardExpiryDate());
-        return ReaderDetailResponse.from(reader);
+        return detail(reader);
     }
 
     @Transactional
@@ -121,7 +131,12 @@ class ReaderService {
                     reader.getCardNumber(),
                     status == CardStatus.LOCKED ? "Khóa thẻ" : "Mở khóa thẻ");
         }
-        return ReaderDetailResponse.from(reader);
+        return detail(reader);
+    }
+
+    private ReaderDetailResponse detail(Reader reader) {
+        Long id = reader.getId();
+        return ReaderDetailResponse.from(reader, counts.findByReaderIds(List.of(id)).get(id));
     }
 
     private void rejectEmailOfAnotherReader(String email, Long selfId) {

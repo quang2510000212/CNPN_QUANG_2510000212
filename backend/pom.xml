@@ -19,6 +19,8 @@
         <java.version>21</java.version>
         <springdoc.version>2.10.2</springdoc.version>
         <poi.version>5.4.1</poi.version>
+        <!-- 3.0.x là dòng mới nhất chạy trên Java 21. -->
+        <openpdf.version>3.0.8</openpdf.version>
         <jacoco.version>0.8.16</jacoco.version>
         <spotless.version>3.12.0</spotless.version>
         <google-java-format.version>1.28.0</google-java-format.version>
@@ -66,6 +68,17 @@
             <groupId>org.apache.poi</groupId>
             <artifactId>poi-ooxml</artifactId>
             <version>${poi.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.github.librepdf</groupId>
+            <artifactId>openpdf</artifactId>
+            <version>${openpdf.version}</version>
+        </dependency>
+        <!-- Font Liberation (SIL OFL 1.1, file liberation/LICENSE trong jar) để in tiếng Việt. -->
+        <dependency>
+            <groupId>com.github.librepdf</groupId>
+            <artifactId>openpdf-fonts-extra</artifactId>
+            <version>${openpdf.version}</version>
         </dependency>
         <dependency>
             <groupId>org.springdoc</groupId>

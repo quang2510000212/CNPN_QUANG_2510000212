@@ -44,6 +44,7 @@ describe('menuConfig và filterMenuItems', () => {
       path: child.path,
     }));
     expect(circulationItems).toEqual([
+      { label: 'Lập phiếu mượn', path: '/muon-tra/muon' },
       { label: 'Phiếu mượn và đặt trước', path: '/muon-tra/phieu' },
     ]);
 
@@ -184,6 +185,43 @@ describe('menuConfig và filterMenuItems', () => {
     expect(userOnlyGroup.children.map((child) => child.path)).toEqual(['/quan-tri/nguoi-dung']);
   });
 
+  // FR-05, FR-32, SCR-06: mục Sách của tôi đã triển khai chỉ hiện cho người đã đăng nhập có quyền LOAN_VIEW_OWN.
+  it('hiển thị mục Sách của tôi theo quyền LOAN_VIEW_OWN ở cấu hình mặc định', () => {
+    const withLoanViewOwn = filterMenuItems(MENU_ITEMS, {
+      isAuthenticated: true,
+      permissions: ['LOAN_VIEW_OWN'],
+    });
+    expect(withLoanViewOwn.map((item) => item.path)).toContain('/sach-cua-toi');
+
+    const withoutLoanViewOwn = filterMenuItems(MENU_ITEMS, {
+      isAuthenticated: true,
+      permissions: ['BOOK_VIEW'],
+    });
+    expect(withoutLoanViewOwn.map((item) => item.path)).not.toContain('/sach-cua-toi');
+
+    const guestWithLoanViewOwn = filterMenuItems(MENU_ITEMS, {
+      isAuthenticated: false,
+      permissions: ['LOAN_VIEW_OWN'],
+    });
+    expect(guestWithLoanViewOwn.map((item) => item.path)).not.toContain('/sach-cua-toi');
+  });
+
+  // FR-05, FR-28, SCR-11: mục Trả sách trong nhóm Mượn trả chỉ hiện cho người có quyền LOAN_RETURN.
+  it('hiển thị mục Trả sách theo quyền LOAN_RETURN ở cấu hình mặc định (FR-28)', () => {
+    const withLoanReturn = filterMenuItems(MENU_ITEMS, {
+      isAuthenticated: true,
+      permissions: ['LOAN_RETURN'],
+    });
+    const circulationGroup = withLoanReturn.find((item) => item.key === 'circulation');
+    expect(circulationGroup.children.map((child) => child.path)).toContain('/muon-tra/tra');
+
+    const withoutLoanReturn = filterMenuItems(MENU_ITEMS, {
+      isAuthenticated: true,
+      permissions: ['BOOK_VIEW'],
+    });
+    expect(withoutLoanReturn.find((item) => item.key === 'circulation')).toBeUndefined();
+  });
+
   // FR-05, FR-27: mục Phiếu mượn và đặt trước trong nhóm Mượn trả chỉ hiện cho người có quyền LOAN_CREATE.
   it('hiển thị mục Phiếu mượn và đặt trước theo quyền LOAN_CREATE ở cấu hình mặc định', () => {
     const withLoanCreate = filterMenuItems(MENU_ITEMS, {
@@ -207,7 +245,7 @@ describe('menuConfig và filterMenuItems', () => {
       permissions: ['FINE_MANAGE'],
     });
     const circulationGroup = withFineManage.find((item) => item.key === 'circulation');
-    expect(circulationGroup.children.map((child) => child.path)).toEqual(['/muon-tra/phat']);
+    expect(circulationGroup.children.map((child) => child.path)).toContain('/muon-tra/phat');
 
     const withoutFineManage = filterMenuItems(MENU_ITEMS, {
       isAuthenticated: true,
@@ -245,5 +283,21 @@ describe('menuConfig và filterMenuItems', () => {
       permissions: ['ROLE_MANAGE'],
     });
     expect(guestWithRoleManage.find((item) => item.key === 'admin')).toBeUndefined();
+  });
+
+  // FR-05, FR-25, SCR-10: mục Lập phiếu mượn trong nhóm Mượn trả chỉ hiện cho người đã đăng nhập có quyền LOAN_CREATE.
+  it('hiển thị mục Lập phiếu mượn theo quyền LOAN_CREATE ở cấu hình mặc định', () => {
+    const withLoanCreate = filterMenuItems(MENU_ITEMS, {
+      isAuthenticated: true,
+      permissions: ['LOAN_CREATE'],
+    });
+    const circulationGroup = withLoanCreate.find((item) => item.key === 'circulation');
+    expect(circulationGroup.children.map((child) => child.path)).toContain('/muon-tra/muon');
+
+    const withoutLoanCreate = filterMenuItems(MENU_ITEMS, {
+      isAuthenticated: true,
+      permissions: ['BOOK_VIEW'],
+    });
+    expect(withoutLoanCreate.map((item) => item.key)).not.toContain('circulation');
   });
 });

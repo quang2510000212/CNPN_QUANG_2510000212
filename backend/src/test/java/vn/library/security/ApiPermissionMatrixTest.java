@@ -120,6 +120,15 @@ class ApiPermissionMatrixTest extends RealTokenTest {
                     api(HttpMethod.GET, "/api/audit-logs", "401 OK 403 403"),
                     // Sprint 3: quy định, mượn, gia hạn
                     api(HttpMethod.GET, "/api/loan-rules", "401 OK OK OK"),
+                    api(HttpMethod.GET, "/api/loans/eligibility", "401 OK OK 403"),
+                    api(
+                            HttpMethod.POST,
+                            "/api/loans",
+                            "401 OK OK 403",
+                            "{\"cardNumber\":\"TMP\",\"barcodes\":[\"TMP\"]}"),
+                    api(HttpMethod.GET, "/api/loans", "401 OK OK 403"),
+                    api(HttpMethod.GET, "/api/loans/{id}", "401 OK OK 403"),
+                    api(HttpMethod.GET, "/api/reservations", "401 OK OK 403"),
                     api(
                             HttpMethod.PUT,
                             "/api/loan-rules",
@@ -164,7 +173,15 @@ class ApiPermissionMatrixTest extends RealTokenTest {
                             "{\"status\":\"AVAILABLE\"}"),
                     api(HttpMethod.DELETE, "/api/copies/{id}", "401 OK OK 403"),
                     // Sprint 3: mượn trả
-                    api(HttpMethod.GET, "/api/loan-items/open", "401 OK OK 403"));
+                    api(HttpMethod.GET, "/api/loan-items/open", "401 OK OK 403"),
+                    api(
+                            HttpMethod.POST,
+                            "/api/returns",
+                            "401 OK OK 403",
+                            "{\"items\":[{\"loanItemId\":1,\"condition\":\"GOOD\"}]}"),
+                    api(HttpMethod.GET, "/api/fines", "401 OK OK 403"),
+                    api(HttpMethod.POST, "/api/fines/{id}/pay", "401 OK OK 403"),
+                    api(HttpMethod.GET, "/api/fines/{id}/receipt", "401 OK OK 403"));
 
     /**
      * Yêu cầu multipart có phần file (Spring đọc phần này trước khi kiểm quyền); nội dung sai nên

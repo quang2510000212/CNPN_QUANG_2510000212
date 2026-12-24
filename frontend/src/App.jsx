@@ -15,9 +15,12 @@ import { FinesPage } from './pages/FinesPage';
 import { ForbiddenPage } from './pages/ForbiddenPage';
 import { HomePage } from './pages/HomePage';
 import { LoanRulesPage } from './pages/LoanRulesPage';
+import { LoanCreatePage } from './pages/LoanCreatePage';
+import { MyBooksPage } from './pages/MyBooksPage';
 import { LoansPage } from './pages/LoansPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { ReadersPage } from './pages/ReadersPage';
+import { ReturnBooksPage } from './pages/ReturnBooksPage';
 import { RolesPermissionsPage } from './pages/RolesPermissionsPage';
 import { UsersPage } from './pages/UsersPage';
 import { appTheme } from './theme/themeConfig';
@@ -34,6 +37,14 @@ export function AppRoutes() {
           element={
             <ProtectedRoute>
               <AccountPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/sach-cua-toi"
+          element={
+            <ProtectedRoute permission="LOAN_VIEW_OWN">
+              <MyBooksPage />
             </ProtectedRoute>
           }
         />
@@ -58,6 +69,22 @@ export function AppRoutes() {
           element={
             <ProtectedRoute permission="BOOK_MANAGE">
               <CatalogManagementPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/muon-tra/muon"
+          element={
+            <ProtectedRoute permission="LOAN_CREATE">
+              <LoanCreatePage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/muon-tra/tra"
+          element={
+            <ProtectedRoute permission="LOAN_RETURN">
+              <ReturnBooksPage />
             </ProtectedRoute>
           }
         />
