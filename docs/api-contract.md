@@ -195,7 +195,7 @@ Hợp đồng giữa frontend và backend. Hai bên code theo file này; thiếu
 | `POST /api/returns` | `LOAN_RETURN` | FR-29 | SCR-11 |
 
 - Quy định: đủ 8 trường tên như FSD mục 5: `{ loanDays, maxBooksStudent, maxBooksLecturer, finePerDay, damageFineRate, lostFineRate, holdDays, maxRenewals }`.
-- `eligibility?cardNumber=DG000012`: thẻ không tồn tại 404. Không đủ điều kiện vẫn trả 200, `eligible` là `false`:
+- `eligibility?cardNumber=DG000012`: thiếu `cardNumber` 400, thẻ không tồn tại 404. Không đủ điều kiện vẫn trả 200, `eligible` là `false`:
 
 ```json
 {
@@ -205,11 +205,11 @@ Hợp đồng giữa frontend và backend. Hai bên code theo file này; thiếu
 }
 ```
 
-- `POST /api/loans`: gửi `{ cardNumber, barcodes: [...] }`. Không đủ điều kiện: 400 `BORROW_NOT_ALLOWED` kèm mọi lý do. Bản sao lỗi: 400 `COPY_NOT_AVAILABLE`, mỗi mã vạch sai một phần tử `errors`, `field` là `barcodes[i]`. Trả phiếu mượn.
+- `POST /api/loans`: gửi `{ cardNumber, barcodes: [...] }`, tối đa 100 mã; mã trùng so không phân biệt hoa thường. Không đủ điều kiện: 400 `BORROW_NOT_ALLOWED` kèm mọi lý do. Bản sao lỗi: 400 `COPY_NOT_AVAILABLE`, mỗi mã vạch sai một phần tử `errors`, `field` là `barcodes[i]`. Trả phiếu mượn.
 - Bản sao `RESERVED` chỉ người đang được giữ chính bản đó mới mượn được. Người có đặt trước `READY` mượn một bản `AVAILABLE` khác cùng đầu sách thì đặt trước cũng hoàn tất, bản đang giữ chuyển cho người kế tiếp.
 - Phiếu mượn: `{ id, reader: {id, cardNumber, fullName}, borrowedDate, createdBy, status, overdue, items: [lượt mượn] }`; `status` là `OPEN` hoặc `RETURNED`. Danh sách trả `itemCount` thay cho `items`.
 - Lượt mượn: `{ id, book: {id, title, coverUrl}, barcode, borrowedDate, dueDate, renewalCount, returnedAt, returnCondition, overdueDays }`.
-- Lọc `GET /api/loans`: `readerQuery` (tên, mã thẻ, email), `status`, `overdue`. Mới nhất trước.
+- Lọc `GET /api/loans`: `readerQuery` (tên, mã thẻ, email), `status`, `overdue` (`false` là không còn cuốn nào quá hạn). Mới nhất trước.
 - `GET /api/reservations`: lọc `status`. Phần tử: `{ id, book: {id, title}, reader: {id, cardNumber, fullName}, queuePosition, status, holdUntil, createdAt }`; `queuePosition` chỉ có khi `WAITING`.
 - `loan-items/open?barcode=…`: `{ item: lượt mượn, loanId, reader: {id, cardNumber, fullName}, overdueDays, estimatedLateFee }`.
 - `POST /api/returns` (200): gửi `{ items: [ { loanItemId, condition } ] }`, `condition` là `GOOD`, `DAMAGED`, `LOST`. Trả `{ items: [lượt mượn], fines: [khoản phạt], totalFine }`. Sách đã trả: 400 `ALREADY_RETURNED`.
@@ -227,7 +227,7 @@ Hợp đồng giữa frontend và backend. Hai bên code theo file này; thiếu
 | `GET /api/books/{id}/reservation-eligibility` | `RESERVATION_OWN` | FR-30 | SCR-04 |
 
 - Người có quyền nhưng không có hồ sơ độc giả (ví dụ Admin): danh sách trả rỗng; đặt trước trả 400 `READER_PROFILE_REQUIRED`.
-- `loan-items?status=OPEN` hoặc `RETURNED`: lượt mượn thêm `daysRemaining` (âm là quá hạn), `renewable`, `renewBlockReasons: [{code, message}]`.
+- `loan-items?status=OPEN` hoặc `RETURNED`, bỏ trống là tất cả: lượt mượn thêm `daysRemaining` (âm là quá hạn), `renewable`, `renewBlockReasons: [{code, message}]`.
 - `renew` (200): trả lượt mượn với hạn mới. Từ chối: 400 `RENEW_NOT_ALLOWED` kèm mọi lý do.
 - `GET /api/me/fines`: trang khoản phạt (mục 8) thêm trường `totalUnpaid`.
 - `POST /api/me/reservations`: gửi `{ bookId }`. Từ chối: 400 `RESERVE_NOT_ALLOWED` kèm mọi lý do. Trả đặt trước.
@@ -249,7 +249,7 @@ Hợp đồng giữa frontend và backend. Hai bên code theo file này; thiếu
 
 - Khoản phạt: `{ id, reader: {id, cardNumber, fullName}, book: {id, title}, barcode, type, amount, status, createdAt, paidAt, paidBy }`; `type` là `LATE`, `DAMAGED`, `LOST`. Lọc: `status`, `readerQuery`.
 - `pay` (200): không gửi nội dung, trả khoản phạt. Đã thu: 409 `FINE_ALREADY_PAID`.
-- `receipt`: PDF. Chưa thu: 400 `FINE_NOT_PAID`.
+- `receipt`: PDF, tên file `bien-nhan-{id}.pdf`. Chưa thu: 400 `FINE_NOT_PAID`.
 - `summary`: `{ totalBooks, totalCopies, borrowedCopies, overdueItems, activeReaders, unpaidFineAmount }`. Độc giả hoạt động: thẻ `ACTIVE` và còn hạn.
 - `loans-by-month`: 12 tháng gần nhất, `[{ month: "2027-01", count }]`, tháng không có lượt mượn vẫn có với `count` bằng 0. `top-books`: 10 phần tử `[{ bookId, title, loanCount }]`. `category-share`: `[{ categoryId, name, loanCount }]`, tính theo lượt mượn.
 - `reports/{type}`: `type` là `loans`, `overdue`, `fines`; `format` là `pdf` hoặc `xlsx`; `from`, `to` bắt buộc trừ `overdue`.

@@ -64,14 +64,14 @@ Mô tả hệ thống phải làm gì, đủ chi tiết để code và viết te
 
 | Tham số | Mặc định | Giá trị hợp lệ |
 |---|---|---|
-| `loanDays`: số ngày mượn | 14 | Từ 1 |
-| `maxBooksStudent`: số cuốn tối đa của sinh viên | 5 | Từ 1 |
-| `maxBooksLecturer`: số cuốn tối đa của giảng viên | 10 | Từ 1 |
-| `finePerDay`: phạt mỗi ngày trễ mỗi cuốn (VND) | 5.000 | Từ 0 |
-| `damageFineRate`: tỷ lệ phạt hỏng trên giá sách | 0,5 | Từ 0 |
-| `lostFineRate`: tỷ lệ phạt mất trên giá sách | 1,0 | Từ 0 |
-| `holdDays`: số ngày giữ sách đặt trước | 3 | Từ 1 |
-| `maxRenewals`: số lần gia hạn tối đa | 1 | Từ 0 |
+| `loanDays`: số ngày mượn | 14 | 1 đến 365 |
+| `maxBooksStudent`: số cuốn tối đa của sinh viên | 5 | 1 đến 100 |
+| `maxBooksLecturer`: số cuốn tối đa của giảng viên | 10 | 1 đến 100 |
+| `finePerDay`: phạt mỗi ngày trễ mỗi cuốn (VND) | 5.000 | 0 đến 1.000.000 |
+| `damageFineRate`: tỷ lệ phạt hỏng trên giá sách | 0,5 | 0 đến 100, tối đa 3 chữ số thập phân |
+| `lostFineRate`: tỷ lệ phạt mất trên giá sách | 1,0 | 0 đến 100, tối đa 3 chữ số thập phân |
+| `holdDays`: số ngày giữ sách đặt trước | 3 | 1 đến 30 |
+| `maxRenewals`: số lần gia hạn tối đa | 1 | 0 đến 100 |
 
 ## 6. Yêu cầu chức năng
 
