@@ -106,7 +106,8 @@ class ApiPermissionMatrixTest extends RealTokenTest {
                             "/api/users/{id}/roles",
                             "401 OK 403 403",
                             "{\"roles\":[\"READER\"]}"),
-                    api(HttpMethod.POST, "/api/users/{id}/reset-password", "401 OK 403 403"));
+                    api(HttpMethod.POST, "/api/users/{id}/reset-password", "401 OK 403 403"),
+                    api(HttpMethod.GET, "/api/audit-logs", "401 OK 403 403"));
 
     private static Api api(HttpMethod method, String path, String expected) {
         return api(method, path, expected, null);

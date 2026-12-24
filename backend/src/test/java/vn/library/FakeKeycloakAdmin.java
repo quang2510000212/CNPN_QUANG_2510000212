@@ -58,6 +58,8 @@ public final class FakeKeycloakAdmin {
     private volatile String failingPath;
     private volatile long delayMillis;
     private volatile boolean tokenMissing;
+    private volatile boolean eventsHaveIds = true;
+    private volatile int failingEventCall;
 
     FakeKeycloakAdmin() {
         try {
@@ -91,6 +93,8 @@ public final class FakeKeycloakAdmin {
         failingPath = null;
         delayMillis = 0;
         tokenMissing = false;
+        eventsHaveIds = true;
+        failingEventCall = 0;
         for (String name :
                 new String[] {
                     "ADMIN", "LIBRARIAN", "READER", "offline_access", "default-roles-library"
@@ -243,6 +247,16 @@ public final class FakeKeycloakAdmin {
         events.add(event);
     }
 
+    /** Keycloak trước bản 26 không có {@code id} trong sự kiện. */
+    public void omitEventIds() {
+        eventsHaveIds = false;
+    }
+
+    /** Lần gọi {@code GET /events} thứ n (tính từ 1, kể từ lúc này) trả 503. */
+    public void failEventCall(int n) {
+        failingEventCall = eventQueries.size() + n;
+    }
+
     /** Các truy vấn {@code GET /events} đã nhận, dạng chuỗi query. */
     public List<String> eventQueries() {
         return List.copyOf(eventQueries);
@@ -315,6 +329,10 @@ public final class FakeKeycloakAdmin {
                 handleUsers(exchange, path, method, body, query);
             } else if (path.equals(EVENTS)) {
                 eventQueries.add(String.valueOf(exchange.getRequestURI().getRawQuery()));
+                if (eventQueries.size() == failingEventCall) {
+                    reply(exchange, 503, null);
+                    return;
+                }
                 handleEvents(exchange, query);
             } else {
                 reply(exchange, 404, null);
@@ -602,7 +620,19 @@ public final class FakeKeycloakAdmin {
         matching.sort(
                 Comparator.comparingLong((Map<String, Object> e) -> (long) e.get("time"))
                         .reversed());
-        reply(exchange, 200, page(matching, query));
+        List<Map<String, Object>> visible = page(matching, query);
+        if (!eventsHaveIds) {
+            visible =
+                    visible.stream()
+                            .map(
+                                    event -> {
+                                        Map<String, Object> copy = new LinkedHashMap<>(event);
+                                        copy.remove("id");
+                                        return copy;
+                                    })
+                            .toList();
+        }
+        reply(exchange, 200, visible);
     }
 
     // Keycloak nhận dateFrom là yyyy-MM-dd hoặc số mili giây từ 1970.
