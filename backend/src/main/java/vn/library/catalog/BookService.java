@@ -21,16 +21,19 @@ public class BookService {
 
     private final BookRepository books;
     private final CopyRepository copies;
+    private final CopyAvailability availability;
     private final BookQueryService queries;
     private final AuditLogService auditLog;
 
     BookService(
             BookRepository books,
             CopyRepository copies,
+            CopyAvailability availability,
             BookQueryService queries,
             AuditLogService auditLog) {
         this.books = books;
         this.copies = copies;
+        this.availability = availability;
         this.queries = queries;
         this.auditLog = auditLog;
     }
@@ -40,12 +43,31 @@ public class BookService {
         NewBook book = prepare(request);
         long id;
         try {
-            id = books.insertBooks(List.of(book)).get(0);
+            id = insertAll(List.of(book)).get(0);
         } catch (DuplicateKeyException e) {
             throw CatalogErrors.duplicate("isbn", DUPLICATE_ISBN);
         }
         auditLog.record(AuditAction.CREATE, ENTITY, String.valueOf(id), describe(book));
         return queries.detail(id).orElseThrow();
+    }
+
+    /**
+     * Ghi các đầu sách cùng tác giả và bản sao bằng vài lệnh theo lô; trả mã sách theo thứ tự đầu
+     * vào. ISBN và mã vạch trong lô phải khác nhau; trùng với dữ liệu có sẵn thì ném {@link
+     * DuplicateKeyException}. Dùng chung cho thêm từng sách và import.
+     */
+    List<Long> insertAll(List<NewBook> newBooks) {
+        List<Long> ids = books.insertBooks(newBooks);
+        List<CopyRepository.CopyInsert> inserts = new ArrayList<>();
+        for (int i = 0; i < newBooks.size(); i++) {
+            for (NewBook.NewCopy copy : newBooks.get(i).copies()) {
+                inserts.add(
+                        new CopyRepository.CopyInsert(
+                                ids.get(i), copy.barcode(), copy.shelfLocation()));
+            }
+        }
+        availability.insertAvailable(inserts);
+        return ids;
     }
 
     @Transactional
@@ -127,7 +149,8 @@ public class BookService {
                 request.publishYear(),
                 description,
                 request.price(),
-                List.copyOf(authorIds));
+                List.copyOf(authorIds),
+                List.of());
     }
 
     private void requireExisting(

@@ -7,6 +7,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -226,6 +227,31 @@ class BookRepository {
                                     new CopyCount(rs.getInt("total"), rs.getInt("available")));
                         });
         return byBook;
+    }
+
+    /** ISBN đã có trong CSDL, trong số các ISBN đưa vào. */
+    Set<String> findExistingIsbns(Collection<String> isbns) {
+        if (isbns.isEmpty()) {
+            return Set.of();
+        }
+        return Set.copyOf(
+                jdbc.sql("SELECT isbn FROM book WHERE isbn = ANY(CAST(:isbns AS text[]))")
+                        .param("isbns", isbns.toArray(String[]::new))
+                        .query(String.class)
+                        .list());
+    }
+
+    /** Toàn bộ tên của một danh mục → mã. Khóa là tên hạ chữ thường theo Java. */
+    Map<String, Long> findIdsByLowerName(CatalogKind kind) {
+        Map<String, Long> byName = new HashMap<>();
+        jdbc.sql("SELECT id, name FROM " + kind.table() + " ORDER BY id")
+                .query(
+                        rs -> {
+                            byName.putIfAbsent(
+                                    rs.getString("name").toLowerCase(Locale.ROOT),
+                                    rs.getLong("id"));
+                        });
+        return byName;
     }
 
     /** Các mã có trong bảng danh mục; dùng để báo mã không tồn tại. */

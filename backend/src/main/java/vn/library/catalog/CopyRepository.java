@@ -2,8 +2,13 @@ package vn.library.catalog;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -58,16 +63,52 @@ class CopyRepository {
                 .optional();
     }
 
-    /** Bản sao mới luôn bắt đầu ở AVAILABLE. */
-    long insert(long bookId, String barcode, String shelfLocation) {
-        return jdbc.sql(
+    /** Dòng bản sao cần ghi. */
+    record CopyInsert(long bookId, String barcode, String shelfLocation) {}
+
+    /**
+     * Ghi nhiều bản sao một lệnh, trạng thái AVAILABLE. Trả mã bản sao mới theo từng đầu sách. Mã
+     * vạch trong lô phải khác nhau. Chỉ gọi qua {@link CopyAvailability}.
+     */
+    Map<Long, List<Long>> insertAll(List<CopyInsert> copies) {
+        Map<Long, List<Long>> idsByBook = new HashMap<>();
+        if (copies.isEmpty()) {
+            return idsByBook;
+        }
+        jdbc.sql(
                         "INSERT INTO book_copy (book_id, barcode, shelf_location, status)"
-                                + " VALUES (:bookId, :barcode, :shelf, 'AVAILABLE') RETURNING id")
-                .param("bookId", bookId)
-                .param("barcode", barcode)
-                .param("shelf", shelfLocation)
-                .query(Long.class)
-                .single();
+                                + " SELECT book_id, barcode, shelf_location, 'AVAILABLE'"
+                                + " FROM unnest(CAST(:bookIds AS bigint[]),"
+                                + " CAST(:barcodes AS text[]), CAST(:shelves AS text[]))"
+                                + " AS t(book_id, barcode, shelf_location)"
+                                + " RETURNING id, book_id")
+                .param("bookIds", copies.stream().map(CopyInsert::bookId).toArray(Long[]::new))
+                .param("barcodes", copies.stream().map(CopyInsert::barcode).toArray(String[]::new))
+                .param(
+                        "shelves",
+                        copies.stream().map(CopyInsert::shelfLocation).toArray(String[]::new))
+                .query(
+                        rs -> {
+                            idsByBook
+                                    .computeIfAbsent(
+                                            rs.getLong("book_id"), key -> new ArrayList<>())
+                                    .add(rs.getLong("id"));
+                        });
+        return idsByBook;
+    }
+
+    /** Mã vạch đã có trong CSDL, trong số các mã đưa vào. */
+    Set<String> findExistingBarcodes(Collection<String> barcodes) {
+        if (barcodes.isEmpty()) {
+            return Set.of();
+        }
+        return Set.copyOf(
+                jdbc.sql(
+                                "SELECT barcode FROM book_copy"
+                                        + " WHERE barcode = ANY(CAST(:barcodes AS text[]))")
+                        .param("barcodes", barcodes.toArray(String[]::new))
+                        .query(String.class)
+                        .list());
     }
 
     void update(long id, String shelfLocation, CopyStatus status) {

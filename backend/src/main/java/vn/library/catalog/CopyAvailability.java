@@ -1,6 +1,8 @@
 package vn.library.catalog;
 
 import java.util.Collection;
+import java.util.List;
+import java.util.Map;
 import org.springframework.stereotype.Component;
 
 /**
@@ -12,6 +14,19 @@ import org.springframework.stereotype.Component;
  */
 @Component
 class CopyAvailability {
+
+    private final CopyRepository copies;
+
+    CopyAvailability(CopyRepository copies) {
+        this.copies = copies;
+    }
+
+    /** Ghi bản sao mới (luôn AVAILABLE) rồi báo vừa sẵn sàng; trả mã mới theo từng đầu sách. */
+    Map<Long, List<Long>> insertAvailable(List<CopyRepository.CopyInsert> inserts) {
+        Map<Long, List<Long>> idsByBook = copies.insertAll(inserts);
+        idsByBook.forEach(this::becameAvailable);
+        return idsByBook;
+    }
 
     void becameAvailable(long bookId, Collection<Long> copyIds) {
         // FR-31: nếu đầu sách còn đặt trước WAITING thì bản sao sang RESERVED cho người đầu hàng.

@@ -48,11 +48,19 @@ class CopyService {
         String barcode = request.barcode().strip();
         long id;
         try {
-            id = copies.insert(bookId, barcode, blankToNull(request.shelfLocation()));
+            id =
+                    availability
+                            .insertAvailable(
+                                    List.of(
+                                            new CopyRepository.CopyInsert(
+                                                    bookId,
+                                                    barcode,
+                                                    blankToNull(request.shelfLocation()))))
+                            .get(bookId)
+                            .get(0);
         } catch (DuplicateKeyException e) {
             throw CatalogErrors.duplicate("barcode", "Mã vạch đã tồn tại");
         }
-        availability.becameAvailable(bookId, List.of(id));
         auditLog.record(AuditAction.CREATE, ENTITY, String.valueOf(id), barcode);
         return CopyResponse.of(copies.findById(id).orElseThrow());
     }
