@@ -1,5 +1,6 @@
 package vn.library.security;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -18,8 +19,8 @@ class PublicEndpointsTest extends IntegrationTest {
 
     @Autowired private MockMvc mockMvc;
 
-    // FR-11, FR-15, FR-16: khách tra cứu không cần đăng nhập. Chưa có controller nên 404, không
-    // 401.
+    // FR-11, FR-15, FR-16: khách tra cứu không cần đăng nhập: danh sách 200, sách không có thì 404,
+    // không bao giờ 401.
     @ParameterizedTest
     @ValueSource(
             strings = {
@@ -32,7 +33,8 @@ class PublicEndpointsTest extends IntegrationTest {
                 "/api/books/1/cover"
             })
     void catalogReadsArePublic(String path) throws Exception {
-        mockMvc.perform(get(path)).andExpect(status().isNotFound());
+        int status = mockMvc.perform(get(path)).andReturn().getResponse().getStatus();
+        assertThat(status).isIn(200, 404);
     }
 
     // TC-04-04: đường dẫn không khai báo là công khai, kể cả không tồn tại, đều đòi đăng nhập.

@@ -7,6 +7,9 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
 
@@ -42,7 +45,17 @@ public class Reader {
     @Enumerated(EnumType.STRING)
     private CardStatus status;
 
+    // Cột created_at do CSDL tự điền; chỉ updated_at cần cập nhật khi sửa qua JPA.
+    @Column(name = "updated_at")
+    private Instant updatedAt;
+
     protected Reader() {}
+
+    @PrePersist
+    @PreUpdate
+    void touch() {
+        updatedAt = Instant.now();
+    }
 
     /** Thẻ cấp tự động khi độc giả đăng nhập lần đầu (FR-03). */
     static Reader selfRegistered(
@@ -61,6 +74,40 @@ public class Reader {
         reader.cardExpiryDate = today.plusYears(CARD_VALID_YEARS);
         reader.status = CardStatus.ACTIVE;
         return reader;
+    }
+
+    /** Thẻ do thủ thư lập, chưa gắn tài khoản; gắn khi chủ thẻ đăng nhập (CH-07). */
+    static Reader issuedByLibrarian(
+            long cardSequence,
+            String fullName,
+            String email,
+            String phone,
+            ReaderType type,
+            LocalDate cardExpiryDate) {
+        Reader reader = new Reader();
+        reader.cardNumber = "DG%06d".formatted(cardSequence);
+        reader.fullName = fullName;
+        reader.email = email;
+        reader.phone = phone;
+        reader.type = type;
+        reader.cardExpiryDate = cardExpiryDate;
+        reader.status = CardStatus.ACTIVE;
+        return reader;
+    }
+
+    void updateDetails(String fullName, String email, String phone, ReaderType type) {
+        this.fullName = fullName;
+        this.email = email;
+        this.phone = phone;
+        this.type = type;
+    }
+
+    void setCardExpiryDate(LocalDate cardExpiryDate) {
+        this.cardExpiryDate = cardExpiryDate;
+    }
+
+    void setStatus(CardStatus status) {
+        this.status = status;
     }
 
     public Long getId() {

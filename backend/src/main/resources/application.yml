@@ -9,6 +9,11 @@ spring:
     username: ${DB_USERNAME:library}
     # Giá trị mặc định chỉ để phát triển trên máy; môi trường khác đặt DB_PASSWORD (NFR-06).
     password: ${DB_PASSWORD:library}
+  servlet:
+    multipart:
+      # Mặc định của Spring chỉ 1 MB. Import nhận tới 5 MB (FR-18); ảnh bìa tự kiểm 2 MB (FR-13).
+      max-file-size: 5MB
+      max-request-size: 6MB
   jpa:
     open-in-view: false
     hibernate:
@@ -30,6 +35,10 @@ app:
     client-id: ${KEYCLOAK_BACKEND_CLIENT_ID:library-backend}
     client-secret: ${KEYCLOAK_BACKEND_CLIENT_SECRET:}
     timeout: 5s
+  audit:
+    # Lấy sự kiện đăng nhập từ Keycloak vào nhật ký (FR-10); đặt false để tắt lịch.
+    login-events:
+      enabled: ${AUDIT_LOGIN_EVENTS_ENABLED:true}
 
 springdoc:
   swagger-ui:

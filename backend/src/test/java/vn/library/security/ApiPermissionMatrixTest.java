@@ -1,6 +1,7 @@
 package vn.library.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 
 import java.util.ArrayList;
@@ -16,6 +17,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
@@ -39,6 +41,14 @@ class ApiPermissionMatrixTest extends RealTokenTest {
      */
     private record Api(HttpMethod method, String path, String expected, String body) {}
 
+    private static final String CATALOG_BODY = "{\"name\":\"TMP_MATRIX\"}";
+
+    private static final String MULTIPART = "multipart/form-data";
+
+    private static final String BOOK_BODY =
+            "{\"isbn\":\"TMP\",\"title\":\"T\",\"authorIds\":[1],\"categoryId\":1,"
+                    + "\"publisherId\":1,\"publishYear\":2020,\"price\":1000}";
+
     private static final List<Api> API =
             List.of(
                     api(HttpMethod.GET, "/api/me", "401 OK OK OK"),
@@ -56,7 +66,102 @@ class ApiPermissionMatrixTest extends RealTokenTest {
                             HttpMethod.PUT,
                             "/api/roles/{name}/permissions",
                             "401 OK 403 403",
-                            "{\"permissionCodes\":[]}"));
+                            "{\"permissionCodes\":[]}"),
+                    api(HttpMethod.GET, "/api/readers", "401 OK OK 403"),
+                    api(HttpMethod.GET, "/api/readers/{id}", "401 OK OK 403"),
+                    api(
+                            HttpMethod.POST,
+                            "/api/readers",
+                            "401 OK OK 403",
+                            "{\"fullName\":\"Ma Trận\",\"email\":\"ma-tran@readers.test\","
+                                    + "\"type\":\"STUDENT\",\"cardExpiryDate\":\"2999-01-01\"}"),
+                    api(
+                            HttpMethod.PUT,
+                            "/api/readers/{id}",
+                            "401 OK OK 403",
+                            "{\"fullName\":\"Ma Trận\",\"email\":\"ma-tran@readers.test\","
+                                    + "\"type\":\"STUDENT\"}"),
+                    api(
+                            HttpMethod.POST,
+                            "/api/readers/{id}/extend-card",
+                            "401 OK OK 403",
+                            "{\"months\":1}"),
+                    api(
+                            HttpMethod.PUT,
+                            "/api/readers/{id}/status",
+                            "401 OK OK 403",
+                            "{\"status\":\"ACTIVE\"}"),
+                    api(HttpMethod.GET, "/api/users", "401 OK 403 403"),
+                    api(
+                            HttpMethod.POST,
+                            "/api/users",
+                            "401 OK 403 403",
+                            "{\"username\":\"ma-tran\",\"email\":\"ma-tran@example.com\","
+                                    + "\"firstName\":\"Ma\",\"lastName\":\"Trận\","
+                                    + "\"temporaryPassword\":\"Mat-khau-1234\",\"roles\":[\"READER\"]}"),
+                    api(HttpMethod.GET, "/api/users/{id}", "401 OK 403 403"),
+                    api(
+                            HttpMethod.PUT,
+                            "/api/users/{id}",
+                            "401 OK 403 403",
+                            "{\"email\":\"ma-tran@example.com\",\"firstName\":\"Ma\","
+                                    + "\"lastName\":\"Trận\"}"),
+                    api(
+                            HttpMethod.PUT,
+                            "/api/users/{id}/enabled",
+                            "401 OK 403 403",
+                            "{\"enabled\":true}"),
+                    api(
+                            HttpMethod.PUT,
+                            "/api/users/{id}/roles",
+                            "401 OK 403 403",
+                            "{\"roles\":[\"READER\"]}"),
+                    api(HttpMethod.POST, "/api/users/{id}/reset-password", "401 OK 403 403"),
+                    api(HttpMethod.GET, "/api/audit-logs", "401 OK 403 403"),
+                    // Sprint 2, DEV C: danh mục, sách (docs/permission-matrix.md mục 3)
+                    api(HttpMethod.GET, "/api/categories", "OK OK OK OK"),
+                    api(HttpMethod.POST, "/api/categories", "401 OK OK 403", CATALOG_BODY),
+                    api(HttpMethod.PUT, "/api/categories/{id}", "401 OK OK 403", CATALOG_BODY),
+                    api(HttpMethod.DELETE, "/api/categories/{id}", "401 OK OK 403"),
+                    api(HttpMethod.GET, "/api/authors", "OK OK OK OK"),
+                    api(HttpMethod.POST, "/api/authors", "401 OK OK 403", CATALOG_BODY),
+                    api(HttpMethod.PUT, "/api/authors/{id}", "401 OK OK 403", CATALOG_BODY),
+                    api(HttpMethod.DELETE, "/api/authors/{id}", "401 OK OK 403"),
+                    api(HttpMethod.GET, "/api/publishers", "OK OK OK OK"),
+                    api(HttpMethod.POST, "/api/publishers", "401 OK OK 403", CATALOG_BODY),
+                    api(HttpMethod.PUT, "/api/publishers/{id}", "401 OK OK 403", CATALOG_BODY),
+                    api(HttpMethod.DELETE, "/api/publishers/{id}", "401 OK OK 403"),
+                    api(HttpMethod.GET, "/api/books", "OK OK OK OK"),
+                    api(HttpMethod.GET, "/api/books/{id}", "OK OK OK OK"),
+                    api(HttpMethod.GET, "/api/books/{id}/similar", "OK OK OK OK"),
+                    api(HttpMethod.GET, "/api/books/{id}/cover", "OK OK OK OK"),
+                    multipartApi(HttpMethod.PUT, "/api/books/{id}/cover", "401 OK OK 403"),
+                    api(HttpMethod.GET, "/api/books/import-template", "401 OK OK 403"),
+                    api(HttpMethod.GET, "/api/books/export", "401 OK OK 403"),
+                    multipartApi(HttpMethod.POST, "/api/books/import", "401 OK OK 403"),
+                    api(HttpMethod.POST, "/api/books", "401 OK OK 403", BOOK_BODY),
+                    api(HttpMethod.PUT, "/api/books/{id}", "401 OK OK 403", BOOK_BODY),
+                    api(HttpMethod.DELETE, "/api/books/{id}", "401 OK OK 403"),
+                    api(HttpMethod.GET, "/api/books/{id}/copies", "401 OK OK 403"),
+                    api(
+                            HttpMethod.POST,
+                            "/api/books/{id}/copies",
+                            "401 OK OK 403",
+                            "{\"barcode\":\"TMP\"}"),
+                    api(
+                            HttpMethod.PUT,
+                            "/api/copies/{id}",
+                            "401 OK OK 403",
+                            "{\"status\":\"AVAILABLE\"}"),
+                    api(HttpMethod.DELETE, "/api/copies/{id}", "401 OK OK 403"));
+
+    /**
+     * Yêu cầu multipart có phần file (Spring đọc phần này trước khi kiểm quyền); nội dung sai nên
+     * sau quyền là 400.
+     */
+    private static Api multipartApi(HttpMethod method, String path, String expected) {
+        return api(method, path, expected, MULTIPART);
+    }
 
     private static Api api(HttpMethod method, String path, String expected) {
         return api(method, path, expected, null);
@@ -93,8 +198,18 @@ class ApiPermissionMatrixTest extends RealTokenTest {
             HttpMethod method, String path, String body, String caller, String expected)
             throws Exception {
         // Biến đường dẫn chỉ cần một giá trị hợp lệ về dạng.
-        MockHttpServletRequestBuilder call = request(method, path.replaceAll("\\{[^}]+}", "1"));
-        if (body != null) {
+        String url = path.replaceAll("\\{[^}]+}", "1");
+        MockHttpServletRequestBuilder call =
+                MULTIPART.equals(body)
+                        ? multipart(method, url)
+                                .file(
+                                        new MockMultipartFile(
+                                                "file",
+                                                "x.bin",
+                                                "application/octet-stream",
+                                                new byte[] {1}))
+                        : request(method, url);
+        if (body != null && !MULTIPART.equals(body)) {
             call.contentType(MediaType.APPLICATION_JSON).content(body);
         }
         if (!caller.equals(GUEST)) {

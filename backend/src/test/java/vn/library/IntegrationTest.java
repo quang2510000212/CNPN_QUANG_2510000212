@@ -5,7 +5,8 @@ import org.springframework.boot.testcontainers.service.connection.ServiceConnect
 import org.testcontainers.containers.PostgreSQLContainer;
 
 /** Mọi test tích hợp dùng chung một PostgreSQL, khởi động một lần cho cả lượt chạy. */
-@SpringBootTest
+// Lịch lấy sự kiện đăng nhập tắt trong test; test gọi LoginEventImporter trực tiếp.
+@SpringBootTest(properties = "app.audit.login-events.enabled=false")
 public abstract class IntegrationTest {
 
     @ServiceConnection
