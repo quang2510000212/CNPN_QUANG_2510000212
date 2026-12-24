@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -117,6 +118,24 @@ class CatalogApiTest extends CatalogTestSupport {
                 .andExpect(jsonPath("$.items[*].name").value(contains("Đoàn Giỏi")))
                 .andExpect(jsonPath("$.totalItems").value(1));
         getJson("/api/authors?q=TO", null).andExpect(jsonPath("$.items", hasSize(1)));
+    }
+
+    // FR-11: ô lọc dùng cùng quy tắc bỏ dấu của CSDL (gạch dài, nháy cong, ø) và coi %, _, \ là
+    // chữ.
+    @Test
+    void searchUsesTheDatabaseFoldingAndKeepsWildcardsLiteral() throws Exception {
+        insertCatalogEntry("category", "Tâm lý – Kỹ năng");
+        insertCatalogEntry("category", "“Søren” 100% _ \\");
+        insertCatalogEntry("category", "Tâm lý khác");
+
+        for (String keyword : List.of("Tâm lý – Kỹ năng", "tam ly - ky nang", "tam ly — ky nang")) {
+            send(get("/api/categories").param("q", keyword), null, null)
+                    .andExpect(jsonPath("$.items[*].name").value(contains("Tâm lý – Kỹ năng")));
+        }
+        for (String keyword : List.of("\"soren\" 100% _ \\", "ørEN\" 100%", "100% _")) {
+            send(get("/api/categories").param("q", keyword), null, null)
+                    .andExpect(jsonPath("$.items[*].name").value(contains("“Søren” 100% _ \\")));
+        }
     }
 
     // Hợp đồng mục 1: phân trang, mặc định theo tên.

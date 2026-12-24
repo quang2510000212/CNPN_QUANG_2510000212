@@ -1,28 +1,34 @@
 package vn.library.catalog;
 
-import java.text.Normalizer;
-import java.util.Locale;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Component;
 import vn.library.common.LikePattern;
 
 /**
- * Chuẩn hóa từ khóa giống hàm {@code fold_text} của CSDL (bỏ dấu, chữ thường) để so khớp được với
- * chỉ mục. Làm ở đây thay vì trong câu truy vấn để chỉ mục vẫn dùng được khi giá trị chỉ biết lúc
- * chạy.
+ * Dựng mẫu LIKE từ từ khóa. Từ khóa được chuẩn hóa bằng chính hàm {@code fold_text} của CSDL (một
+ * câu {@code SELECT} hằng số, không phụ thuộc số dòng) để luôn khớp với chỉ mục, kể cả với gạch
+ * dài, nháy cong, ba chấm, ø, œ, ß mà bản chuẩn hóa bằng Java từng bỏ sót. Mẫu vẫn là tham số hằng
+ * nên chỉ mục GIN dùng được.
  */
-final class SearchText {
+@Component
+class SearchText {
 
-    private SearchText() {}
+    private final JdbcClient jdbc;
 
-    static String fold(String text) {
-        return Normalizer.normalize(text, Normalizer.Form.NFD)
-                .replaceAll("\\p{M}+", "")
-                .replace('đ', 'd')
-                .replace('Đ', 'D')
-                .toLowerCase(Locale.ROOT);
+    SearchText(JdbcClient jdbc) {
+        this.jdbc = jdbc;
     }
 
-    /** Mẫu LIKE tìm chuỗi con; trống thì khớp tất cả. */
-    static String containsPattern(String keyword) {
-        return LikePattern.contains(keyword == null ? null : fold(keyword));
+    /** Mẫu LIKE tìm chuỗi con; trống thì khớp tất cả. Không truy vấn CSDL khi từ khóa trống. */
+    String containsPattern(String keyword) {
+        if (keyword == null || keyword.isBlank()) {
+            return LikePattern.contains(null);
+        }
+        String folded =
+                jdbc.sql("SELECT fold_text(:keyword)")
+                        .param("keyword", keyword.strip())
+                        .query(String.class)
+                        .single();
+        return LikePattern.contains(folded);
     }
 }

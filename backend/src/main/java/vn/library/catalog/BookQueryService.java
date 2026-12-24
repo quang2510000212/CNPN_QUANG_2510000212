@@ -31,20 +31,27 @@ class BookQueryService {
     private static final BookRepository.CopyCount NO_COPIES = new BookRepository.CopyCount(0, 0);
 
     private final BookRepository books;
+    private final SearchText searchText;
 
-    BookQueryService(BookRepository books) {
+    BookQueryService(BookRepository books, SearchText searchText) {
         this.books = books;
+        this.searchText = searchText;
+    }
+
+    private BookFilter.Clause clause(BookFilter filter) {
+        return filter.toClause(searchText.containsPattern(filter.q()));
     }
 
     PageResponse<BookCard> search(BookFilter filter, Pageable page) {
+        BookFilter.Clause clause = clause(filter);
         List<Long> ids =
                 books.findIds(
-                        filter,
+                        clause,
                         SqlOrder.of(page.getSort(), SORT_COLUMNS),
                         page.getPageSize(),
                         page.getOffset());
         return PageResponse.of(
-                cards(ids), page.getPageNumber(), page.getPageSize(), books.count(filter));
+                cards(ids), page.getPageNumber(), page.getPageSize(), books.count(clause));
     }
 
     /** Thẻ sách theo đúng thứ tự {@code ids}; mã không có trong CSDL bị bỏ qua. */
@@ -54,7 +61,8 @@ class BookQueryService {
 
     /** Export (FR-19): sách khớp bộ lọc, mới nhất trước, tối đa {@code limit} dòng. */
     List<BookDetail> exportDetails(BookFilter filter, int limit) {
-        return details(books.findIds(filter, SqlOrder.of(DEFAULT_SORT, SORT_COLUMNS), limit, 0));
+        return details(
+                books.findIds(clause(filter), SqlOrder.of(DEFAULT_SORT, SORT_COLUMNS), limit, 0));
     }
 
     private List<BookDetail> details(List<Long> ids) {

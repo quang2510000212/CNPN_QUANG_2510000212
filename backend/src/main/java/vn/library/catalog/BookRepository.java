@@ -109,8 +109,7 @@ class BookRepository {
     }
 
     /** Mã sách khớp bộ lọc, đã sắp xếp và cắt trang. {@code orderBy} do {@link SqlOrder} dựng. */
-    List<Long> findIds(BookFilter filter, String orderBy, int limit, long offset) {
-        BookFilter.Clause clause = filter.toClause();
+    List<Long> findIds(BookFilter.Clause clause, String orderBy, int limit, long offset) {
         return jdbc.sql(
                         "SELECT b.id FROM book b"
                                 + clause.where()
@@ -124,8 +123,7 @@ class BookRepository {
                 .list();
     }
 
-    long count(BookFilter filter) {
-        BookFilter.Clause clause = filter.toClause();
+    long count(BookFilter.Clause clause) {
         return jdbc.sql("SELECT count(*) FROM book b" + clause.where())
                 .params(clause.params())
                 .query(Long.class)

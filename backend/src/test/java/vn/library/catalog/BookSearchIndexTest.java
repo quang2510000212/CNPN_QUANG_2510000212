@@ -21,6 +21,7 @@ import org.springframework.jdbc.datasource.init.ScriptUtils;
 class BookSearchIndexTest extends CatalogTestSupport {
 
     @Autowired private DataSource dataSource;
+    @Autowired private SearchText searchText;
 
     // Một chỉ mục viết sai biểu thức (không khớp fold_text(title)...) vẫn cho kết quả đúng nhưng
     // chậm dần theo số sách. Tắt quét toàn bảng để chứng minh chỉ mục dùng được cho từng nhánh.
@@ -37,7 +38,7 @@ class BookSearchIndexTest extends CatalogTestSupport {
 
         BookFilter.Clause clause =
                 new BookFilter("dat rung phuong nam", null, null, null, null, null, null)
-                        .toClause();
+                        .toClause(searchText.containsPattern("dat rung phuong nam"));
         String sql =
                 "EXPLAIN SELECT b.id FROM book b"
                         + clause.where().replace(":q", "'" + clause.params().get("q") + "'");

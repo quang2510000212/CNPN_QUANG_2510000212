@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -15,10 +16,13 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.slf4j.LoggerFactory;
 
@@ -94,6 +98,48 @@ class BookSearchTest extends CatalogTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[*].title").value(contains("Đất rừng phương Nam")))
                 .andExpect(jsonPath("$.totalItems").value(1));
+    }
+
+    // FR-15: từ khóa được chuẩn hóa bằng chính fold_text của CSDL, nên gõ nguyên tên có gạch dài,
+    // nháy cong, ba chấm, ø, œ, ß vẫn ra đúng sách (trước đây Java giữ nguyên các ký tự này).
+    @ParameterizedTest
+    @MethodSource("foldedKeywords")
+    void keywordIsFoldedByTheDatabaseRules(String keyword, String expectedTitle) throws Exception {
+        book("9786040000010", "Đắc nhân tâm – Bản mới", 2000, fiction, kimDong, 4);
+        book("9786040000011", "\"Quote\" 'a' b...", 2000, fiction, kimDong, 4);
+        book("9786040000012", "Søren Œuvre Straße", 2000, fiction, kimDong, 4);
+
+        send(get("/api/books").param("q", keyword), null, null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[*].title").value(contains(expectedTitle)));
+    }
+
+    static Stream<Arguments> foldedKeywords() {
+        String dash = "Đắc nhân tâm – Bản mới";
+        String quote = "\"Quote\" 'a' b...";
+        String soren = "Søren Œuvre Straße";
+        return Stream.of(
+                Arguments.of("Đắc nhân tâm – Bản mới", dash),
+                Arguments.of("đắc nhân tâm - bản mới", dash),
+                Arguments.of("dac nhan tam — ban moi", dash),
+                Arguments.of("“Quote” ‘a’ b…", quote),
+                Arguments.of("\"quote\" 'a' b...", quote),
+                Arguments.of("Søren Œuvre Straße", soren),
+                Arguments.of("soren oeuvre strasse", soren));
+    }
+
+    // Từ khóa có %, _, \ vẫn là chữ thường sau khi chuẩn hóa ở CSDL.
+    @Test
+    void wildcardsStayLiteralInRealTitles() throws Exception {
+        book("9786040000020", "Giảm 50% _ đặc biệt \\ hết", 2000, fiction, kimDong, 4);
+        book("9786040000021", "Giảm 50 X đặc biệt", 2000, fiction, kimDong, 4);
+
+        for (String keyword : List.of("50% _ đặc", "_ đặc biệt \\ hết", "50%")) {
+            send(get("/api/books").param("q", keyword), null, null)
+                    .andExpect(
+                            jsonPath("$.items[*].title")
+                                    .value(contains("Giảm 50% _ đặc biệt \\ hết")));
+        }
     }
 
     // FR-15: tìm theo tên tác giả (cả khi sách có nhiều tác giả) và theo ISBN.

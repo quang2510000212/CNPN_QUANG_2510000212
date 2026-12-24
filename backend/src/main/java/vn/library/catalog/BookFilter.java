@@ -25,7 +25,11 @@ record BookFilter(
     /** Mệnh đề WHERE (đã gồm chữ WHERE nếu có điều kiện) và giá trị của các tham số có tên. */
     record Clause(String where, Map<String, Object> params) {}
 
-    Clause toClause() {
+    /**
+     * @param searchPattern mẫu LIKE đã dựng từ {@link #q()} bởi {@link SearchText}; không dùng khi
+     *     {@code q} trống
+     */
+    Clause toClause(String searchPattern) {
         List<String> conditions = new ArrayList<>();
         Map<String, Object> params = new HashMap<>();
         if (q != null && !q.isBlank()) {
@@ -37,7 +41,7 @@ record BookFilter(
                             + " UNION SELECT ba.book_id FROM book_author ba"
                             + " JOIN author a ON a.id = ba.author_id"
                             + " WHERE fold_text(a.name) LIKE :q ESCAPE '\\')");
-            params.put("q", SearchText.containsPattern(q));
+            params.put("q", searchPattern);
         }
         if (categoryId != null) {
             conditions.add("b.category_id = :categoryId");

@@ -18,14 +18,16 @@ class CatalogService {
 
     private final CatalogRepository entries;
     private final AuditLogService auditLog;
+    private final SearchText searchText;
 
-    CatalogService(CatalogRepository entries, AuditLogService auditLog) {
+    CatalogService(CatalogRepository entries, AuditLogService auditLog, SearchText searchText) {
+        this.searchText = searchText;
         this.entries = entries;
         this.auditLog = auditLog;
     }
 
     PageResponse<CatalogEntryResponse> list(CatalogKind kind, String keyword, Pageable page) {
-        String pattern = SearchText.containsPattern(keyword);
+        String pattern = searchText.containsPattern(keyword);
         return PageResponse.of(
                 entries.find(kind, pattern, page),
                 page.getPageNumber(),
