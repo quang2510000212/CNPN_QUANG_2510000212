@@ -78,3 +78,45 @@
   justify-content: center;
   margin-top: var(--space-md);
 }
+
+.my-books-renew-error {
+  margin-bottom: var(--space-md);
+}
+
+.my-books-renew-error-list {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+.my-books-renew-action {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.my-books-renew-action--table {
+  max-width: 240px;
+}
+
+.my-books-renew-action--card {
+  width: 100%;
+  margin-top: var(--space-sm);
+  padding-top: var(--space-sm);
+  border-top: 1px solid #f0f0f0;
+}
+
+.my-books-renew-action--card .ant-btn {
+  min-height: 44px;
+}
+
+.my-books-renew-reasons {
+  margin: 0;
+  padding-left: 16px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #595959;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

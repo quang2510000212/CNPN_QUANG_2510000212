@@ -1,11 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, render, renderHook, screen, waitFor, within } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { App as AntdApp, ConfigProvider, Grid } from 'antd';
 import viVN from 'antd/locale/vi_VN';
 import { ApiError } from '../api/apiClient';
-import { fetchMyFines, fetchMyLoanItems } from '../api/myLoansApi';
+import { fetchMyFines, fetchMyLoanItems, renewMyLoanItem } from '../api/myLoansApi';
 import { GUEST_AUTH_STATE } from '../auth/authContext';
 import { AuthProvider } from '../auth/AuthProvider';
 import { ProtectedRoute } from '../components/ProtectedRoute';
@@ -16,6 +24,7 @@ import { MyBooksPage } from './MyBooksPage';
 vi.mock('../api/myLoansApi', () => ({
   fetchMyLoanItems: vi.fn(),
   fetchMyFines: vi.fn(),
+  renewMyLoanItem: vi.fn(),
 }));
 
 function renderMyBooksRoute(permissions = ['LOAN_VIEW_OWN']) {
@@ -111,6 +120,8 @@ const OPEN_ITEM_NORMAL = {
   renewBlockReasons: [],
 };
 
+const MAX_RENEWALS_REASON = { code: 'MAX_RENEWALS_REACHED', message: 'Đã hết số lần gia hạn' };
+
 const RETURNED_ITEM = {
   id: 101,
   book: { id: 20, title: 'Cơ sở dữ liệu', coverUrl: null },
@@ -156,7 +167,7 @@ describe('MyBooksPage (FR-32, SCR-06)', () => {
     vi.restoreAllMocks();
   });
 
-  // FR-05, FR-32, SCR-06: thiếu quyền LOAN_VIEW_OWN phải bị chặn 403 không gọi API; có quyền thấy đúng 3 tab theo thứ tự, không có Đặt trước và chưa có nút Gia hạn.
+  // FR-05, FR-32, FR-33, SCR-06: thiếu quyền LOAN_VIEW_OWN phải bị chặn 403 không gọi API; chỉ có LOAN_VIEW_OWN thì thấy đúng 3 tab theo thứ tự, không có Đặt trước và ẩn nút Gia hạn.
   it('FR-32: chặn thiếu quyền 403 và hiện đúng 3 tab, không có Đặt trước', async () => {
     fetchMyLoanItems.mockResolvedValue({
       items: [OPEN_ITEM_NORMAL],
@@ -611,5 +622,394 @@ describe('MyBooksPage (FR-32, SCR-06)', () => {
     expect(screen.getByText('Quá hạn 3 ngày')).toBeInTheDocument();
     expect(screen.getByText('01/12/2026')).toBeInTheDocument();
     expect(screen.getByText('31/12/2099')).toBeInTheDocument();
+  });
+
+  // FR-05, FR-33, SCR-06: thiếu quyền LOAN_RENEW_OWN phải ẩn hoàn toàn cột Thao tác, nút Gia hạn và lý do chặn ở cả bảng desktop lẫn thẻ mobile.
+  it('FR-33: ẩn cột Thao tác, nút Gia hạn và lý do khi thiếu quyền LOAN_RENEW_OWN', async () => {
+    fetchMyLoanItems.mockResolvedValue({
+      items: [OPEN_ITEM_OVERDUE, OPEN_ITEM_NORMAL],
+      page: 0,
+      size: 20,
+      totalItems: 2,
+      totalPages: 1,
+    });
+
+    const { unmount } = renderMyBooksRoute(['LOAN_VIEW_OWN']);
+
+    await waitFor(() => {
+      expect(screen.getByText('Mạng máy tính')).toBeInTheDocument();
+    });
+
+    expect(screen.queryByRole('columnheader', { name: 'Thao tác' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Gia hạn/i })).not.toBeInTheDocument();
+    expect(screen.queryByText('Sách đã quá hạn')).not.toBeInTheDocument();
+    unmount();
+
+    vi.spyOn(Grid, 'useBreakpoint').mockReturnValue({
+      xs: true,
+      sm: false,
+      md: false,
+      lg: false,
+      xl: false,
+      xxl: false,
+    });
+
+    renderMyBooksRoute(['LOAN_VIEW_OWN']);
+
+    await waitFor(() => {
+      expect(screen.getByText('Mạng máy tính')).toBeInTheDocument();
+    });
+
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Gia hạn/i })).not.toBeInTheDocument();
+    expect(screen.queryByText('Sách đã quá hạn')).not.toBeInTheDocument();
+  });
+
+  // FR-33, SCR-06: nút Gia hạn bật/tắt hoàn toàn theo renewable của server (không tự suy ra từ daysRemaining) và hiển thị mọi renewBlockReasons bằng chữ nhìn thấy được ở cả bảng lẫn thẻ mobile.
+  it('FR-33: renewable=false vô hiệu nút và hiện mọi lý do ở bảng lẫn thẻ mobile', async () => {
+    const blockedNotOverdueItem = {
+      ...OPEN_ITEM_NORMAL,
+      id: 4,
+      book: { id: 13, title: 'Hệ điều hành', coverUrl: null },
+      barcode: 'BC0004',
+      daysRemaining: 5,
+      renewalCount: 0,
+      renewable: false,
+      renewBlockReasons: [
+        { code: 'CARD_EXPIRED', message: 'Thẻ đã hết hạn' },
+        { code: 'UNPAID_FINE', message: 'Còn khoản phạt chưa đóng' },
+      ],
+    };
+
+    fetchMyLoanItems.mockResolvedValue({
+      items: [blockedNotOverdueItem, OPEN_ITEM_NORMAL],
+      page: 0,
+      size: 20,
+      totalItems: 2,
+      totalPages: 1,
+    });
+
+    const { unmount } = renderMyBooksRoute(['LOAN_VIEW_OWN', 'LOAN_RENEW_OWN']);
+
+    await waitFor(() => {
+      expect(screen.getByText('Hệ điều hành')).toBeInTheDocument();
+    });
+
+    expect(screen.getByRole('columnheader', { name: 'Thao tác' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Gia hạn Hệ điều hành (BC0004)' })).toBeDisabled();
+    expect(screen.getByText('Thẻ đã hết hạn')).toBeInTheDocument();
+    expect(screen.getByText('Còn khoản phạt chưa đóng')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Gia hạn Mạng máy tính (BC0003)' })).toBeEnabled();
+    unmount();
+
+    vi.spyOn(Grid, 'useBreakpoint').mockReturnValue({
+      xs: true,
+      sm: false,
+      md: false,
+      lg: false,
+      xl: false,
+      xxl: false,
+    });
+
+    renderMyBooksRoute(['LOAN_VIEW_OWN', 'LOAN_RENEW_OWN']);
+
+    await waitFor(() => {
+      expect(screen.getByText('Hệ điều hành')).toBeInTheDocument();
+    });
+
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Gia hạn Hệ điều hành (BC0004)' })).toBeDisabled();
+    expect(screen.getByText('Thẻ đã hết hạn')).toBeInTheDocument();
+    expect(screen.getByText('Còn khoản phạt chưa đóng')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Gia hạn Mạng máy tính (BC0003)' })).toBeEnabled();
+  });
+
+  // FR-33, SCR-06: gia hạn là thao tác thay đổi hạn trả và tiêu tốn lượt gia hạn nên phải xác nhận trước khi gọi API; bấm Hủy không gửi yêu cầu.
+  it('FR-33: phải xác nhận qua Popconfirm mới gọi API gia hạn', async () => {
+    const user = userEvent.setup({ delay: null });
+    fetchMyLoanItems.mockResolvedValue({
+      items: [OPEN_ITEM_NORMAL],
+      page: 0,
+      size: 20,
+      totalItems: 1,
+      totalPages: 1,
+    });
+
+    renderMyBooksRoute(['LOAN_VIEW_OWN', 'LOAN_RENEW_OWN']);
+
+    await waitFor(() => {
+      expect(screen.getByText('Mạng máy tính')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Gia hạn Mạng máy tính (BC0003)' }));
+    expect(renewMyLoanItem).not.toHaveBeenCalled();
+    expect(await screen.findByText('Gia hạn sách "Mạng máy tính"?')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Hủy' }));
+    expect(renewMyLoanItem).not.toHaveBeenCalled();
+  });
+
+  // FR-33, SCR-06: chặn bấm hai lần khi đang gửi yêu cầu gia hạn và khi đang tải lại danh sách để không gửi trùng lượt gia hạn.
+  it('FR-33: bấm hai lần và trong lúc tải lại chỉ gọi API gia hạn một lần', async () => {
+    const user = userEvent.setup({ delay: null });
+    let resolveRenew;
+    let resolveReload;
+
+    fetchMyLoanItems
+      .mockResolvedValueOnce({
+        items: [OPEN_ITEM_NORMAL],
+        page: 0,
+        size: 20,
+        totalItems: 1,
+        totalPages: 1,
+      })
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveReload = resolve;
+          }),
+      );
+
+    renewMyLoanItem.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveRenew = resolve;
+        }),
+    );
+
+    renderMyBooksRoute(['LOAN_VIEW_OWN', 'LOAN_RENEW_OWN']);
+
+    await waitFor(() => {
+      expect(screen.getByText('Mạng máy tính')).toBeInTheDocument();
+    });
+
+    const renewButton = screen.getByRole('button', { name: 'Gia hạn Mạng máy tính (BC0003)' });
+    await user.click(renewButton);
+    const confirmButton = await screen.findByRole('button', { name: 'Xác nhận' });
+
+    fireEvent.click(confirmButton);
+    fireEvent.click(confirmButton);
+
+    expect(renewMyLoanItem).toHaveBeenCalledTimes(1);
+    expect(renewMyLoanItem).toHaveBeenCalledWith(OPEN_ITEM_NORMAL.id);
+
+    await waitFor(() => {
+      expect(renewButton).toBeDisabled();
+      expect(renewButton).toHaveClass('ant-btn-loading');
+    });
+
+    await act(async () => {
+      resolveRenew({
+        ...OPEN_ITEM_NORMAL,
+        dueDate: '2027-01-12',
+        renewalCount: 1,
+      });
+    });
+
+    await waitFor(() => {
+      expect(fetchMyLoanItems).toHaveBeenCalledTimes(2);
+      expect(resolveReload).toBeTypeOf('function');
+    });
+
+    expect(renewButton).toBeDisabled();
+    fireEvent.click(renewButton);
+    expect(renewMyLoanItem).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      resolveReload({
+        items: [
+          {
+            ...OPEN_ITEM_NORMAL,
+            dueDate: '2027-01-12',
+            renewalCount: 1,
+            renewable: false,
+            renewBlockReasons: [MAX_RENEWALS_REASON],
+          },
+        ],
+        page: 0,
+        size: 20,
+        totalItems: 1,
+        totalPages: 1,
+      });
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText('Đã hết số lần gia hạn')).toBeInTheDocument();
+    });
+    expect(renewMyLoanItem).toHaveBeenCalledTimes(1);
+  });
+
+  // FR-33, SCR-06: gia hạn thành công phải hiện đúng hạn trả mới từ phản hồi server (không tự tính) và tải lại danh sách giữ nguyên trang đang xem.
+  it('FR-33: gia hạn thành công hiện hạn mới từ server và tải lại giữ trang', async () => {
+    const user = userEvent.setup({ delay: null });
+
+    fetchMyLoanItems
+      .mockResolvedValueOnce({
+        items: [OPEN_ITEM_OVERDUE],
+        page: 0,
+        size: 20,
+        totalItems: 25,
+        totalPages: 2,
+      })
+      .mockResolvedValueOnce({
+        items: [OPEN_ITEM_NORMAL],
+        page: 1,
+        size: 20,
+        totalItems: 25,
+        totalPages: 2,
+      })
+      .mockResolvedValueOnce({
+        items: [
+          {
+            ...OPEN_ITEM_NORMAL,
+            dueDate: '2027-02-10',
+            renewalCount: 1,
+            renewable: false,
+            renewBlockReasons: [MAX_RENEWALS_REASON],
+          },
+        ],
+        page: 1,
+        size: 20,
+        totalItems: 25,
+        totalPages: 2,
+      });
+
+    renewMyLoanItem.mockResolvedValueOnce({
+      ...OPEN_ITEM_NORMAL,
+      dueDate: '2027-02-10',
+      renewalCount: 1,
+    });
+
+    renderMyBooksRoute(['LOAN_VIEW_OWN', 'LOAN_RENEW_OWN']);
+
+    await waitFor(() => {
+      expect(screen.getByText('Cấu trúc dữ liệu và giải thuật')).toBeInTheDocument();
+    });
+
+    const openPanel = screen.getByRole('tabpanel', { name: 'Đang mượn' });
+    await user.click(within(openPanel).getByTitle('2'));
+
+    await waitFor(() => {
+      expect(within(openPanel).getByText('Mạng máy tính')).toBeInTheDocument();
+    });
+
+    await user.click(
+      within(openPanel).getByRole('button', { name: 'Gia hạn Mạng máy tính (BC0003)' }),
+    );
+    await user.click(await screen.findByRole('button', { name: 'Xác nhận' }));
+
+    expect(await screen.findByText('Đã gia hạn, hạn trả mới 10/02/2027')).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(within(openPanel).getByText('10/02/2027')).toBeInTheDocument();
+    });
+    expect(fetchMyLoanItems).toHaveBeenCalledTimes(3);
+    expect(fetchMyLoanItems).toHaveBeenLastCalledWith(
+      { status: 'OPEN', page: 1, size: 20 },
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
+  });
+
+  // FR-33, FR-04, SCR-06: gia hạn thất bại (400 RENEW_NOT_ALLOWED) phải hiện nguyên văn message cùng mọi errors[].message trong Alert đóng được và tải lại danh sách; lỗi 403 đã có thông báo chung nên không báo lần hai.
+  it('FR-33: lỗi hiện message và mọi errors rồi tải lại, 403 không báo trùng', async () => {
+    const user = userEvent.setup({ delay: null });
+
+    fetchMyLoanItems
+      .mockResolvedValueOnce({
+        items: [OPEN_ITEM_NORMAL],
+        page: 0,
+        size: 20,
+        totalItems: 1,
+        totalPages: 1,
+      })
+      .mockResolvedValueOnce({
+        items: [
+          {
+            ...OPEN_ITEM_NORMAL,
+            renewable: false,
+            renewBlockReasons: [
+              { code: 'BOOK_HAS_WAITING_RESERVATION', message: 'Có người đang chờ sách này' },
+            ],
+          },
+        ],
+        page: 0,
+        size: 20,
+        totalItems: 1,
+        totalPages: 1,
+      });
+
+    renewMyLoanItem.mockRejectedValueOnce(
+      new ApiError({
+        status: 400,
+        code: 'RENEW_NOT_ALLOWED',
+        message: 'Không thể gia hạn lượt mượn này',
+        errors: [
+          { field: null, code: 'UNPAID_FINE', message: 'Còn khoản phạt chưa đóng' },
+          {
+            field: null,
+            code: 'BOOK_HAS_WAITING_RESERVATION',
+            message: 'Có người đang chờ sách này',
+          },
+        ],
+      }),
+    );
+
+    const { unmount } = renderMyBooksRoute(['LOAN_VIEW_OWN', 'LOAN_RENEW_OWN']);
+
+    await waitFor(() => {
+      expect(screen.getByText('Mạng máy tính')).toBeInTheDocument();
+    });
+
+    const renewLabel = 'Gia hạn Mạng máy tính (BC0003)';
+    await user.click(screen.getByRole('button', { name: renewLabel }));
+    await user.click(await screen.findByRole('button', { name: 'Xác nhận' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(within(alert).getByText('Không thể gia hạn lượt mượn này')).toBeInTheDocument();
+    expect(within(alert).getByText('Còn khoản phạt chưa đóng')).toBeInTheDocument();
+    expect(within(alert).getByText('Có người đang chờ sách này')).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(fetchMyLoanItems).toHaveBeenCalledTimes(2);
+      expect(screen.getByRole('button', { name: renewLabel })).toBeDisabled();
+    });
+
+    await user.click(within(alert).getByRole('button', { name: /close/i }));
+    await waitFor(() => {
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+    unmount();
+
+    vi.clearAllMocks();
+    const forbiddenMessage = 'Bạn không có quyền thực hiện thao tác này.';
+    fetchMyLoanItems.mockResolvedValue({
+      items: [OPEN_ITEM_NORMAL],
+      page: 0,
+      size: 20,
+      totalItems: 1,
+      totalPages: 1,
+    });
+    renewMyLoanItem.mockRejectedValueOnce(
+      new ApiError({
+        status: 403,
+        code: 'FORBIDDEN',
+        message: forbiddenMessage,
+      }),
+    );
+
+    renderMyBooksRoute(['LOAN_VIEW_OWN', 'LOAN_RENEW_OWN']);
+
+    await waitFor(() => {
+      expect(screen.getByText('Mạng máy tính')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Gia hạn Mạng máy tính (BC0003)' }));
+    await user.click(await screen.findByRole('button', { name: 'Xác nhận' }));
+
+    await waitFor(() => {
+      expect(fetchMyLoanItems).toHaveBeenCalledTimes(2);
+    });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByText(forbiddenMessage)).not.toBeInTheDocument();
   });
 });

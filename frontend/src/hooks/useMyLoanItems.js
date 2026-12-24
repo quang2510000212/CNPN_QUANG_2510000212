@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { fetchMyLoanItems } from '../api/myLoansApi';
+import { fetchMyLoanItems, renewMyLoanItem } from '../api/myLoansApi';
 
 export const DEFAULT_MY_BOOKS_PAGE_SIZE = 20;
 
@@ -11,7 +11,19 @@ const EMPTY_PAGE = {
   totalPages: 0,
 };
 
-/** Tải danh sách sách đang mượn hoặc lịch sử mượn của độc giả theo phân trang server (FR-32). */
+function normalizeRenewError(err) {
+  const details = Array.isArray(err?.errors)
+    ? err.errors
+        .map((item) => item?.message)
+        .filter((text) => typeof text === 'string' && text.trim() !== '')
+    : [];
+  return {
+    message: err?.message || 'Không gia hạn được sách',
+    details,
+  };
+}
+
+/** Tải và gia hạn danh sách sách đang mượn hoặc lịch sử mượn của độc giả theo phân trang server (FR-32, FR-33). */
 export function useMyLoanItems({ status, page = 0, size = DEFAULT_MY_BOOKS_PAGE_SIZE }) {
   const [data, setData] = useState(() => ({
     ...EMPTY_PAGE,
@@ -21,13 +33,19 @@ export function useMyLoanItems({ status, page = 0, size = DEFAULT_MY_BOOKS_PAGE_
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [attempt, setAttempt] = useState(0);
+  const [renewingItemId, setRenewingItemId] = useState(null);
+  const [renewError, setRenewError] = useState(null);
+
   const requestIdRef = useRef(0);
+  const isLoadingRef = useRef(true);
+  const isRenewingRef = useRef(false);
 
   useEffect(() => {
     const requestId = requestIdRef.current + 1;
     requestIdRef.current = requestId;
     const controller = new AbortController();
 
+    isLoadingRef.current = true;
     setIsLoading(true);
     setError(null);
 
@@ -46,6 +64,7 @@ export function useMyLoanItems({ status, page = 0, size = DEFAULT_MY_BOOKS_PAGE_
         });
         setHasLoaded(true);
         setError(null);
+        isLoadingRef.current = false;
         setIsLoading(false);
       })
       .catch((err) => {
@@ -57,6 +76,7 @@ export function useMyLoanItems({ status, page = 0, size = DEFAULT_MY_BOOKS_PAGE_
           return;
         }
         setError(err);
+        isLoadingRef.current = false;
         setIsLoading(false);
       });
 
@@ -66,8 +86,40 @@ export function useMyLoanItems({ status, page = 0, size = DEFAULT_MY_BOOKS_PAGE_
   }, [status, page, size, attempt]);
 
   const reload = useCallback(() => {
+    // Khóa gia hạn ngay, không chờ effect chạy lại.
+    isLoadingRef.current = true;
     setAttempt((value) => value + 1);
   }, []);
+
+  const clearRenewError = useCallback(() => {
+    setRenewError(null);
+  }, []);
+
+  const renewLoanItem = useCallback(
+    async (id, { onSuccess } = {}) => {
+      if (isRenewingRef.current || isLoadingRef.current) {
+        return;
+      }
+      isRenewingRef.current = true;
+      setRenewingItemId(id);
+      setRenewError(null);
+
+      try {
+        const updatedItem = await renewMyLoanItem(id);
+        onSuccess?.(updatedItem);
+      } catch (err) {
+        // 403 khi ghi đã có thông báo chung.
+        if (err?.status !== 403) {
+          setRenewError(normalizeRenewError(err));
+        }
+      } finally {
+        reload();
+        isRenewingRef.current = false;
+        setRenewingItemId(null);
+      }
+    },
+    [reload],
+  );
 
   return {
     items: data.items,
@@ -79,5 +131,9 @@ export function useMyLoanItems({ status, page = 0, size = DEFAULT_MY_BOOKS_PAGE_
     isLoading,
     error,
     reload,
+    renewingItemId,
+    renewError,
+    clearRenewError,
+    renewLoanItem,
   };
 }

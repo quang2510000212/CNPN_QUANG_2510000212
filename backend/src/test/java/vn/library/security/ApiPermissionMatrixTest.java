@@ -52,6 +52,11 @@ class ApiPermissionMatrixTest extends RealTokenTest {
     private static final List<Api> API =
             List.of(
                     api(HttpMethod.GET, "/api/me", "401 OK OK OK"),
+                    api(
+                            HttpMethod.PUT,
+                            "/api/me/profile",
+                            "401 OK OK OK",
+                            "{\"fullName\":\"Ma Trận\"}"),
                     api(HttpMethod.GET, "/api/roles", "401 OK 403 403"),
                     api(
                             HttpMethod.POST,
