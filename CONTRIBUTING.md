@@ -22,7 +22,7 @@
 4. Commit bắt đầu bằng mã Jira: `<MÃ-JIRA> Thêm API tra cứu sách`.
 5. Chạy kiểm tra trên máy (bảng dưới). Lỗi thì không tạo PR.
 6. Push nhánh, tạo PR vào `develop`, tiêu đề bắt đầu bằng mã Jira, điền đủ mẫu mô tả.
-7. Review xong thì merge bằng merge commit. Môn học cần ít nhất 4 PR do thành viên khác rà soát trên GitHub.
+7. Review xong thì merge bằng merge commit. Môn học cần ít nhất 4 PR có rà soát chéo; cách làm khi chỉ có một người đang chờ giảng viên xác nhận.
 8. Chuyển ticket sang Done. Không chuyển trước khi merge.
 
 | Phần | Lệnh |
