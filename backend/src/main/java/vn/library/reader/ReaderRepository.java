@@ -1,18 +1,26 @@
 package vn.library.reader;
 
+import jakarta.persistence.LockModeType;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.transaction.annotation.Transactional;
 
-interface ReaderRepository extends JpaRepository<Reader, Long> {
+interface ReaderRepository extends JpaRepository<Reader, Long>, JpaSpecificationExecutor<Reader> {
 
     Optional<Reader> findByKeycloakUserId(UUID keycloakUserId);
 
     @Query("select r from Reader r where lower(r.email) = lower(:email)")
     Optional<Reader> findByEmailIgnoringCase(String email);
+
+    /** Khóa dòng tới hết giao dịch: sửa, gia hạn, khóa thẻ chạy lần lượt, không ghi đè nhau. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select r from Reader r where r.id = :id")
+    Optional<Reader> findByIdForUpdate(long id);
 
     @Query(value = "SELECT nextval('reader_card_number_seq')", nativeQuery = true)
     long nextCardSequence();
