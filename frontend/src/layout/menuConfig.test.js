@@ -170,4 +170,20 @@ describe('menuConfig và filterMenuItems', () => {
     const userOnlyGroup = withoutAuditView.find((item) => item.key === 'admin');
     expect(userOnlyGroup.children.map((child) => child.path)).toEqual(['/quan-tri/nguoi-dung']);
   });
+
+  // FR-05, FR-28, SCR-11: mục Trả sách trong nhóm Mượn trả chỉ hiện cho người có quyền LOAN_RETURN.
+  it('hiển thị mục Trả sách theo quyền LOAN_RETURN ở cấu hình mặc định (FR-28)', () => {
+    const withLoanReturn = filterMenuItems(MENU_ITEMS, {
+      isAuthenticated: true,
+      permissions: ['LOAN_RETURN'],
+    });
+    const circulationGroup = withLoanReturn.find((item) => item.key === 'circulation');
+    expect(circulationGroup.children.map((child) => child.path)).toEqual(['/muon-tra/tra']);
+
+    const withoutLoanReturn = filterMenuItems(MENU_ITEMS, {
+      isAuthenticated: true,
+      permissions: ['LOAN_CREATE'],
+    });
+    expect(withoutLoanReturn.find((item) => item.key === 'circulation')).toBeUndefined();
+  });
 });

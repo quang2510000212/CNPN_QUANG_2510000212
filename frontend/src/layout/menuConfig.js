@@ -77,7 +77,7 @@ export const MENU_ITEMS = [
         label: 'Trả sách',
         path: '/muon-tra/tra',
         permission: 'LOAN_RETURN',
-        isImplemented: false,
+        isImplemented: true,
       },
       {
         key: 'loans-reservations',

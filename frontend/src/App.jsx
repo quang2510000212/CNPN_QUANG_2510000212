@@ -15,6 +15,7 @@ import { ForbiddenPage } from './pages/ForbiddenPage';
 import { HomePage } from './pages/HomePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { ReadersPage } from './pages/ReadersPage';
+import { ReturnBooksPage } from './pages/ReturnBooksPage';
 import { RolesPermissionsPage } from './pages/RolesPermissionsPage';
 import { UsersPage } from './pages/UsersPage';
 import { appTheme } from './theme/themeConfig';
@@ -55,6 +56,14 @@ export function AppRoutes() {
           element={
             <ProtectedRoute permission="BOOK_MANAGE">
               <CatalogManagementPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/muon-tra/tra"
+          element={
+            <ProtectedRoute permission="LOAN_RETURN">
+              <ReturnBooksPage />
             </ProtectedRoute>
           }
         />
