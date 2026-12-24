@@ -91,6 +91,53 @@ class LoginEventImportTest extends RealTokenTest {
         assertThat(count()).isEqualTo(1);
     }
 
+    // TC-10-06: tải lại trang sinh LOGIN cùng phiên; chỉ giữ lần đăng nhập thật, kể cả khi lần tải
+    // lại nằm ở đợt lấy sau và mốc thời gian đã đi xa.
+    @Test
+    void reloadingThePageDoesNotAddLoginEntries() {
+        login(T0, "phien-1");
+        login(T0.plusSeconds(10), "phien-1");
+        assertThat(importer.importNewEvents()).isEqualTo(1);
+
+        login(T0.plusSeconds(7200), "phien-1");
+        login(T0.plusSeconds(7300), "phien-1");
+        assertThat(importer.importNewEvents()).isZero();
+
+        assertThat(
+                        jdbc.queryForObject(
+                                        "SELECT occurred_at FROM audit_log",
+                                        java.time.OffsetDateTime.class)
+                                .toInstant())
+                .isEqualTo(T0);
+    }
+
+    // TC-10-06: đăng nhập lại là phiên mới, phải có dòng mới dù cùng người, cùng địa chỉ.
+    @Test
+    void loggingInAgainAddsAnEntry() {
+        login(T0, "phien-1");
+        login(T0.plusSeconds(60), "phien-2");
+
+        assertThat(importer.importNewEvents()).isEqualTo(2);
+    }
+
+    // TC-10-06: đăng nhập sai không gộp theo phiên: mỗi lần sai là một dòng.
+    @Test
+    void failedLoginsInOneSessionAreAllStored() {
+        for (int i = 0; i < 3; i++) {
+            KEYCLOAK.addEvent(
+                    "LOGIN_ERROR",
+                    T0.plusSeconds(i),
+                    "user-1",
+                    "203.0.113.5",
+                    "invalid_user_credentials",
+                    "docgia01",
+                    "library-web",
+                    "phien-1");
+        }
+
+        assertThat(importer.importNewEvents()).isEqualTo(3);
+    }
+
     // TC-10-04: sự kiện tới sau (thời điểm hơi cũ) vẫn được lấy nhờ lùi lại so với mốc mới nhất.
     @Test
     void lateArrivingOlderEventIsNotMissed() {
@@ -291,6 +338,11 @@ class LoginEventImportTest extends RealTokenTest {
             jdbc.execute("DROP TRIGGER reject_poison ON audit_log");
             jdbc.execute("DROP FUNCTION reject_poison()");
         }
+    }
+
+    private static void login(Instant time, String sessionId) {
+        KEYCLOAK.addEvent(
+                "LOGIN", time, "user-1", "203.0.113.5", null, "docgia01", "library-web", sessionId);
     }
 
     private int count() {

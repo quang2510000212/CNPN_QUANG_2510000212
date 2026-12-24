@@ -26,6 +26,9 @@ import org.springframework.stereotype.Component;
  * sự kiện từ lúc lùi lại một khoảng so với sự kiện mới nhất đã lưu; chạy lại không trùng nhờ {@code
  * external_id}, tắt backend một thời gian rồi bật lại không sót vì mốc là dữ liệu đã lưu chứ không
  * phải giờ chạy.
+ *
+ * <p>Mỗi lần tải trang, giao diện kiểm tra phiên ngầm và Keycloak lại ghi một {@code LOGIN} cùng mã
+ * phiên, nên mỗi phiên chỉ giữ sự kiện đầu tiên: đó là lúc người dùng đăng nhập thật.
  */
 @Component
 @EnableScheduling
@@ -164,8 +167,18 @@ class LoginEventImporter {
                 : clean.substring(0, clean.offsetByCodePoints(0, maxLength));
     }
 
-    /** Keycloak 26 có {@code id}; bản cũ hơn thì dùng dấu vân tay của nội dung sự kiện. */
+    /**
+     * {@code LOGIN} định danh bằng mã phiên để các lần kiểm tra phiên ngầm không thành dòng mới. Sự
+     * kiện khác dùng {@code id}; Keycloak trước bản 26 không có thì dùng dấu vân tay của nội dung.
+     */
     static String externalId(KeycloakEvent event) {
+        // Không lọc theo redirect_uri: đó là giá trị do trình duyệt gửi, đăng nhập thật qua địa chỉ
+        // kiểm tra ngầm sẽ không để lại dấu vết.
+        if (AuditAction.LOGIN.name().equals(event.type())
+                && event.sessionId() != null
+                && !event.sessionId().isBlank()) {
+            return "session:" + event.sessionId();
+        }
         if (event.id() != null && !event.id().isBlank()) {
             return event.id();
         }

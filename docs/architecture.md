@@ -135,7 +135,7 @@ flowchart TD
 - Thu phạt: cập nhật có điều kiện `status = 'UNPAID'`; không cập nhật được dòng nào thì trả 409.
 - Chỉ mục duy nhất trong [ERD](erd.md) là lớp chặn cuối.
 
-**Nhật ký (FR-10).** Ghi trong cùng giao dịch với nghiệp vụ. `LOGIN`, `LOGIN_ERROR` xảy ra ở Keycloak nên một tác vụ chạy mỗi phút lấy sự kiện qua Admin API, chống trùng bằng `external_id`. Không ghi mật khẩu, token.
+**Nhật ký (FR-10).** Ghi trong cùng giao dịch với nghiệp vụ. `LOGIN`, `LOGIN_ERROR` xảy ra ở Keycloak nên một tác vụ chạy mỗi phút lấy sự kiện qua Admin API, chống trùng bằng `external_id`. Mỗi phiên chỉ có một dòng `LOGIN`, vì mỗi lần tải lại trang Keycloak lại ghi một sự kiện `LOGIN` cùng phiên. Không ghi mật khẩu, token.
 
 **Thao tác cả Keycloak và PostgreSQL** (xóa vai trò, đổi vai trò kèm nhật ký): ghi PostgreSQL trước, gọi Keycloak sau, lỗi Keycloak thì hủy giao dịch và trả 502.
 
@@ -164,5 +164,5 @@ Email gửi sau khi giao dịch lưu xong; lỗi email chỉ ghi log.
 | Tải lại trang giữ được phiên trên Chrome và Edge, dù token chỉ nằm trong bộ nhớ | 1 | Đạt trên Chrome và Edge |
 | Quyền tối thiểu của `library-backend` đủ cho FR-06, FR-08, FR-09, FR-10 | 1, 2 | Đạt |
 | Lọc người dùng theo vai trò không sót người tự đăng ký | 2 | Đạt |
-| Lấy sự kiện đăng nhập không trùng, không sót | 2 | Đạt; tải lại trang cũng sinh sự kiện `LOGIN` |
+| Lấy sự kiện đăng nhập không trùng, không sót | 2 | Đạt; tải lại trang không thêm dòng |
 | Tra cứu không dấu, gồm chữ "đ", dưới 1 giây với 10.000 đầu sách (NFR-07) | 2 | Đạt |

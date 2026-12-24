@@ -93,7 +93,7 @@ Chạy ngày 2026-12-25, trên bản ghép của PR 19, 20, 21, 22.
 
 | Cách kiểm | Ký hiệu | Kết quả |
 |---|---|---|
-| Test tự động backend: `./mvnw -B verify`, PostgreSQL thật qua Testcontainers | Tự động | 542 test đạt, 0 lỗi, 0 bỏ qua |
+| Test tự động backend: `./mvnw -B verify`, PostgreSQL thật qua Testcontainers | Tự động | 545 test đạt, 0 lỗi, 0 bỏ qua |
 | Test tự động frontend: `npx vitest run` | Tự động FE | 209 test đạt |
 | Script gọi API trên hệ thống chạy bằng Docker Compose, token và Admin API của Keycloak thật | Hệ thống | Đạt hết |
 | Trình duyệt nhân Chromium, 1440 px và 375 px, tài khoản `thuthu01`, `admin01` | Trình duyệt | Đạt |
@@ -122,6 +122,7 @@ Chạy ngày 2026-12-25, trên bản ghép của PR 19, 20, 21, 22.
 | TC-10-03 | Nghiệp vụ lỗi, hủy giao dịch: không có dòng nào | Tự động | Đạt |
 | TC-10-04 | Đăng nhập đúng và sai có dòng sau khoảng một phút; chạy lại không trùng | Tự động, Hệ thống (87 sự kiện, 0 trùng) | Đạt |
 | TC-10-05 | Lọc khoảng ngày tính cả hai đầu theo giờ Việt Nam | Tự động | Đạt |
+| TC-10-06 | Tải lại trang không thêm dòng "Đăng nhập"; đăng nhập lại thì có dòng mới (CQ2-212) | Tự động, Hệ thống (7 sự kiện, 4 lần đăng nhập, 4 dòng) | Đạt |
 
 ### FR-11 đến FR-14, FR-18, FR-19 Sách và danh mục (CQ2-73)
 
@@ -150,10 +151,6 @@ Chạy ngày 2026-12-25, trên bản ghép của PR 19, 20, 21, 22.
 | TC-21-02 | Gia hạn thẻ còn hạn, đã hết hạn; 0 và 49 tháng bị từ chối | Tự động | Đạt |
 | TC-21-03 | Hồ sơ lập trước, đăng ký sau với email đã xác minh: chỉ còn một hồ sơ | Tự động | Đạt |
 | TC-21-04 | Trùng email 409; hạn thẻ ở quá khứ 400 | Tự động | Đạt |
-
-### Lỗi tìm thấy, chưa sửa
-
-- Mỗi lần tải lại trang, Keycloak ghi thêm một sự kiện `LOGIN` do kiểm tra phiên ngầm, nên nhật ký có nhiều dòng "Đăng nhập" hơn số lần đăng nhập thật.
 
 ### Chưa kiểm chứng
 
