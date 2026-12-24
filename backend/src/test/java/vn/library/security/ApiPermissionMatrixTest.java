@@ -39,6 +39,8 @@ class ApiPermissionMatrixTest extends RealTokenTest {
      */
     private record Api(HttpMethod method, String path, String expected, String body) {}
 
+    private static final String CATALOG_BODY = "{\"name\":\"TMP_MATRIX\"}";
+
     private static final List<Api> API =
             List.of(
                     api(HttpMethod.GET, "/api/me", "401 OK OK OK"),
@@ -56,7 +58,20 @@ class ApiPermissionMatrixTest extends RealTokenTest {
                             HttpMethod.PUT,
                             "/api/roles/{name}/permissions",
                             "401 OK 403 403",
-                            "{\"permissionCodes\":[]}"));
+                            "{\"permissionCodes\":[]}"),
+                    // Sprint 2, DEV C: danh mục, sách (docs/permission-matrix.md mục 3)
+                    api(HttpMethod.GET, "/api/categories", "OK OK OK OK"),
+                    api(HttpMethod.POST, "/api/categories", "401 OK OK 403", CATALOG_BODY),
+                    api(HttpMethod.PUT, "/api/categories/{id}", "401 OK OK 403", CATALOG_BODY),
+                    api(HttpMethod.DELETE, "/api/categories/{id}", "401 OK OK 403"),
+                    api(HttpMethod.GET, "/api/authors", "OK OK OK OK"),
+                    api(HttpMethod.POST, "/api/authors", "401 OK OK 403", CATALOG_BODY),
+                    api(HttpMethod.PUT, "/api/authors/{id}", "401 OK OK 403", CATALOG_BODY),
+                    api(HttpMethod.DELETE, "/api/authors/{id}", "401 OK OK 403"),
+                    api(HttpMethod.GET, "/api/publishers", "OK OK OK OK"),
+                    api(HttpMethod.POST, "/api/publishers", "401 OK OK 403", CATALOG_BODY),
+                    api(HttpMethod.PUT, "/api/publishers/{id}", "401 OK OK 403", CATALOG_BODY),
+                    api(HttpMethod.DELETE, "/api/publishers/{id}", "401 OK OK 403"));
 
     private static Api api(HttpMethod method, String path, String expected) {
         return api(method, path, expected, null);
