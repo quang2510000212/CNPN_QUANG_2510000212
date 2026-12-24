@@ -1,0 +1,44 @@
+.fines-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-md);
+}
+
+.fines-page-title {
+  margin: 0;
+}
+
+.fines-filter-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+  margin-bottom: var(--space-md);
+}
+
+.fines-filter-reader {
+  flex: 1 1 280px;
+  max-width: 360px;
+}
+
+.fines-filter-select {
+  width: 180px;
+}
+
+.fines-cell-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fines-cell-meta {
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.fines-nowrap {
+  white-space: nowrap;
+}
