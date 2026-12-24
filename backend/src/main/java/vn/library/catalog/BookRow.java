@@ -1,6 +1,6 @@
 package vn.library.catalog;
 
-/** Một dòng bảng sách kèm tên thể loại, nhà xuất bản. */
+/** Một dòng bảng sách kèm tên thể loại, nhà xuất bản và phiên bản ảnh bìa (null nếu chưa có). */
 record BookRow(
         long id,
         String isbn,
@@ -9,4 +9,5 @@ record BookRow(
         String description,
         long price,
         Named category,
-        Named publisher) {}
+        Named publisher,
+        Long coverVersion) {}

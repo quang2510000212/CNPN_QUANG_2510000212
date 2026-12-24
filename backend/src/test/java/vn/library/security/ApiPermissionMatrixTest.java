@@ -1,6 +1,7 @@
 package vn.library.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 
 import java.util.ArrayList;
@@ -16,6 +17,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
@@ -40,6 +42,8 @@ class ApiPermissionMatrixTest extends RealTokenTest {
     private record Api(HttpMethod method, String path, String expected, String body) {}
 
     private static final String CATALOG_BODY = "{\"name\":\"TMP_MATRIX\"}";
+
+    private static final String MULTIPART = "multipart/form-data";
 
     private static final String BOOK_BODY =
             "{\"isbn\":\"TMP\",\"title\":\"T\",\"authorIds\":[1],\"categoryId\":1,"
@@ -79,6 +83,8 @@ class ApiPermissionMatrixTest extends RealTokenTest {
                     api(HttpMethod.GET, "/api/books", "OK OK OK OK"),
                     api(HttpMethod.GET, "/api/books/{id}", "OK OK OK OK"),
                     api(HttpMethod.GET, "/api/books/{id}/similar", "OK OK OK OK"),
+                    api(HttpMethod.GET, "/api/books/{id}/cover", "OK OK OK OK"),
+                    multipartApi(HttpMethod.PUT, "/api/books/{id}/cover", "401 OK OK 403"),
                     api(HttpMethod.POST, "/api/books", "401 OK OK 403", BOOK_BODY),
                     api(HttpMethod.PUT, "/api/books/{id}", "401 OK OK 403", BOOK_BODY),
                     api(HttpMethod.DELETE, "/api/books/{id}", "401 OK OK 403"),
@@ -94,6 +100,14 @@ class ApiPermissionMatrixTest extends RealTokenTest {
                             "401 OK OK 403",
                             "{\"status\":\"AVAILABLE\"}"),
                     api(HttpMethod.DELETE, "/api/copies/{id}", "401 OK OK 403"));
+
+    /**
+     * Yêu cầu multipart có phần file (Spring đọc phần này trước khi kiểm quyền); nội dung sai nên
+     * sau quyền là 400.
+     */
+    private static Api multipartApi(HttpMethod method, String path, String expected) {
+        return api(method, path, expected, MULTIPART);
+    }
 
     private static Api api(HttpMethod method, String path, String expected) {
         return api(method, path, expected, null);
@@ -130,8 +144,18 @@ class ApiPermissionMatrixTest extends RealTokenTest {
             HttpMethod method, String path, String body, String caller, String expected)
             throws Exception {
         // Biến đường dẫn chỉ cần một giá trị hợp lệ về dạng.
-        MockHttpServletRequestBuilder call = request(method, path.replaceAll("\\{[^}]+}", "1"));
-        if (body != null) {
+        String url = path.replaceAll("\\{[^}]+}", "1");
+        MockHttpServletRequestBuilder call =
+                MULTIPART.equals(body)
+                        ? multipart(method, url)
+                                .file(
+                                        new MockMultipartFile(
+                                                "file",
+                                                "x.bin",
+                                                "application/octet-stream",
+                                                new byte[] {1}))
+                        : request(method, url);
+        if (body != null && !MULTIPART.equals(body)) {
             call.contentType(MediaType.APPLICATION_JSON).content(body);
         }
         if (!caller.equals(GUEST)) {

@@ -165,9 +165,10 @@ class BookRepository {
         return jdbc.sql(
                         "SELECT b.id, b.isbn, b.title, b.publish_year, b.description, b.price,"
                                 + " b.category_id, c.name AS category_name, b.publisher_id,"
-                                + " p.name AS publisher_name"
+                                + " p.name AS publisher_name, bc.version AS cover_version"
                                 + " FROM book b JOIN category c ON c.id = b.category_id"
                                 + " JOIN publisher p ON p.id = b.publisher_id"
+                                + " LEFT JOIN book_cover bc ON bc.book_id = b.id"
                                 + " WHERE b.id IN (:ids)")
                 .param("ids", ids)
                 .query(
@@ -184,7 +185,8 @@ class BookRepository {
                                                 rs.getString("category_name")),
                                         new Named(
                                                 rs.getLong("publisher_id"),
-                                                rs.getString("publisher_name"))))
+                                                rs.getString("publisher_name")),
+                                        rs.getObject("cover_version", Long.class)))
                 .list();
     }
 

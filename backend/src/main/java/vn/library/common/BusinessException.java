@@ -25,6 +25,15 @@ public class BusinessException extends RuntimeException {
         this.errors = List.copyOf(errors);
     }
 
+    /** File tải lên không dùng được (sai loại, quá lớn, hỏng, thiếu): 400 gắn vào trường file. */
+    public static BusinessException invalidFile(String message) {
+        return new BusinessException(
+                HttpStatus.BAD_REQUEST,
+                "INVALID_FILE",
+                message,
+                List.of(new ErrorResponse.FieldDetail("file", "INVALID_FILE", message)));
+    }
+
     public ErrorResponse toResponse() {
         return new ErrorResponse(status.value(), code, getMessage(), errors);
     }

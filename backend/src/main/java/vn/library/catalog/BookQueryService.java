@@ -100,7 +100,9 @@ class BookQueryService {
                 row.category(),
                 row.publisher(),
                 row.publishYear(),
-                null,
+                row.coverVersion() == null
+                        ? null
+                        : "/api/books/" + row.id() + "/cover?v=" + row.coverVersion(),
                 count.total(),
                 count.available());
     }
