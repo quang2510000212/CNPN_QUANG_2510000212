@@ -1,0 +1,54 @@
+.return-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-md);
+}
+
+.return-page-title {
+  margin: 0;
+}
+
+.return-scan-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+  margin-bottom: var(--space-md);
+}
+
+.return-scan-input {
+  flex: 1 1 320px;
+  max-width: 440px;
+}
+
+.return-items-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.return-pending-indicator {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.return-summary-bar {
+  display: flex;
+  justify-content: flex-end;
+  padding: var(--space-sm) var(--space-md);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-surface);
+}
+
+.return-total-fee {
+  font-size: var(--font-size-body-lg);
+}
+
+.return-nowrap {
+  white-space: nowrap;
+}
