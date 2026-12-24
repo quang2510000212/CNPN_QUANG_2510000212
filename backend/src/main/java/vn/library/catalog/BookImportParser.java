@@ -93,12 +93,29 @@ final class BookImportParser {
             return null;
         }
         return switch (cell.getCellType()) {
-            case STRING -> blankToNull(cell.getStringCellValue());
+            case STRING ->
+                    column == BookImportFormat.PRICE
+                            ? priceText(blankToNull(cell.getStringCellValue()), column, problems)
+                            : blankToNull(cell.getStringCellValue());
             case NUMERIC -> numberText(cell.getNumericCellValue(), column, problems);
             case BLANK -> null;
             case FORMULA -> problem(column, "không được dùng công thức", problems);
             default -> problem(column, "giá trị ô không hợp lệ", problems);
         };
+    }
+
+    /**
+     * Giá ghi bằng chữ: chữ số liền ("85000") hoặc nhóm nghìn đúng ba chữ số ("85.000"). Dạng khác
+     * là lỗi, không đoán: "85.5", "85,000", "1e5", "-5". Ô số không đi qua đây.
+     */
+    private static String priceText(String text, int column, List<ImportRow.CellProblem> problems) {
+        if (text == null || text.matches("\\d+")) {
+            return text;
+        }
+        if (text.matches("\\d{1,3}(\\.\\d{3})+")) {
+            return text.replace(".", "");
+        }
+        return problem(column, "phải là số nguyên, viết 85000 hoặc 85.000", problems);
     }
 
     private static String numberText(

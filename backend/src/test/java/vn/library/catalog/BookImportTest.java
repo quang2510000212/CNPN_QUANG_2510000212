@@ -312,6 +312,62 @@ class BookImportTest extends CatalogTestSupport {
                 .andExpect(jsonPath("$.errors[2].message").value("Giá sách phải là số nguyên"));
     }
 
+    // FR-18: giá dạng chữ nhận chữ số liền hoặc nhóm nghìn ba chữ số; ghi đúng vào CSDL.
+    @Test
+    void textPricesAcceptPlainDigitsAndThousandsGroups() throws Exception {
+        importFile(
+                        workbook(
+                                rows(
+                                        with(
+                                                row("9786040000401", null),
+                                                BookImportFormat.PRICE,
+                                                "85000"),
+                                        with(
+                                                row("9786040000402", null),
+                                                BookImportFormat.PRICE,
+                                                "85.000"),
+                                        with(
+                                                row("9786040000403", null),
+                                                BookImportFormat.PRICE,
+                                                "1.250.000"),
+                                        with(
+                                                row("9786040000404", null),
+                                                BookImportFormat.PRICE,
+                                                85000.0))))
+                .andExpect(jsonPath("$.importedRows").value(4));
+
+        assertThat(jdbc.queryForList("SELECT price FROM book ORDER BY isbn", Long.class))
+                .containsExactly(85000L, 85000L, 1250000L, 85000L);
+    }
+
+    // FR-18: giá chữ dạng khác không đoán: lỗi dòng, không ghi gì. Ô số 85.5 vẫn là lỗi như trước.
+    @Test
+    void ambiguousTextPricesAreRowErrors() throws Exception {
+        for (String price : List.of("85.5", "85,000", "1e5", "-5", "85.00", "1.25", "8.5000")) {
+            importFile(
+                            workbook(
+                                    rows(
+                                            with(
+                                                    row("9786040000401", null),
+                                                    BookImportFormat.PRICE,
+                                                    price))))
+                    .andExpect(jsonPath("$.importedRows").value(0))
+                    .andExpect(jsonPath("$.errors", hasSize(1)))
+                    .andExpect(
+                            jsonPath("$.errors[0].message")
+                                    .value("Giá: phải là số nguyên, viết 85000 hoặc 85.000"));
+            assertThat(count("book")).isZero();
+        }
+    }
+
+    // FR-18: nhóm nghìn chỉ áp dụng cho giá; năm "2.020" là lỗi.
+    @Test
+    void thousandsGroupingDoesNotApplyToYear() throws Exception {
+        importFile(workbook(rows(with(row("9786040000401", null), BookImportFormat.YEAR, "2.020"))))
+                .andExpect(jsonPath("$.importedRows").value(0))
+                .andExpect(jsonPath("$.errors[0].message").value("Năm xuất bản phải là số nguyên"));
+    }
+
     // FR-18: dòng trống hoàn toàn (kể cả toàn khoảng trắng, hoặc không tồn tại) bị bỏ qua.
     @Test
     void completelyBlankRowsAreIgnored() throws Exception {

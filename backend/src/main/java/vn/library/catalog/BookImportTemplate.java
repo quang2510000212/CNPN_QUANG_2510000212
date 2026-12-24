@@ -18,6 +18,8 @@ final class BookImportTemplate {
                             + " (không phân biệt hoa thường).",
                     "Nhiều tác giả hoặc nhiều mã vạch cách nhau bằng dấu chấm phẩy (;).",
                     "Năm và Giá là số nguyên; Giá lớn hơn 0 (đồng).",
+                    "Giá viết 85000 hoặc 85.000 (dấu chấm chỉ ngăn nghìn); không dùng dấu phẩy,"
+                            + " số thập phân hay ký hiệu khoa học.",
                     "ISBN và mã vạch không được trùng với sách đã có hoặc trùng trong file.",
                     "Vị trí kệ áp dụng cho mọi bản sao ghi ở cùng dòng.",
                     "File .xlsx tối đa 5 MB.");
