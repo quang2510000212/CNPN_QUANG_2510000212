@@ -58,7 +58,7 @@ export const MENU_ITEMS = [
     path: '/quan-ly/doc-gia',
     iconKey: 'team',
     permission: 'READER_VIEW',
-    isImplemented: false,
+    isImplemented: true,
   },
   {
     key: 'circulation',

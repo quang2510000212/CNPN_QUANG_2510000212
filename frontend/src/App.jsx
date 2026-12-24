@@ -11,6 +11,7 @@ import { CatalogPage } from './pages/CatalogPage';
 import { ForbiddenPage } from './pages/ForbiddenPage';
 import { HomePage } from './pages/HomePage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { ReadersPage } from './pages/ReadersPage';
 import { RolesPermissionsPage } from './pages/RolesPermissionsPage';
 import { appTheme } from './theme/themeConfig';
 
@@ -26,6 +27,14 @@ export function AppRoutes() {
           element={
             <ProtectedRoute>
               <AccountPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/quan-ly/doc-gia"
+          element={
+            <ProtectedRoute permission="READER_VIEW">
+              <ReadersPage />
             </ProtectedRoute>
           }
         />

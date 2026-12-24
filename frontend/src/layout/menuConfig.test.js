@@ -92,4 +92,19 @@ describe('menuConfig và filterMenuItems', () => {
     expect(getOpenGroupKeys(MENU_ITEMS, '/muon-tra/muon')).toEqual(['circulation']);
     expect(getOpenGroupKeys(MENU_ITEMS, '/')).toEqual([]);
   });
+
+  // FR-05, FR-20, TC-20-01: mục Độc giả đã triển khai chỉ hiện cho người đã đăng nhập có quyền READER_VIEW.
+  it('hiển thị mục Độc giả theo quyền READER_VIEW ở cấu hình mặc định (TC-20-01)', () => {
+    const withReaderView = filterMenuItems(MENU_ITEMS, {
+      isAuthenticated: true,
+      permissions: ['READER_VIEW'],
+    });
+    expect(withReaderView.map((item) => item.path)).toContain('/quan-ly/doc-gia');
+
+    const withoutReaderView = filterMenuItems(MENU_ITEMS, {
+      isAuthenticated: true,
+      permissions: ['BOOK_VIEW'],
+    });
+    expect(withoutReaderView.map((item) => item.path)).not.toContain('/quan-ly/doc-gia');
+  });
 });
