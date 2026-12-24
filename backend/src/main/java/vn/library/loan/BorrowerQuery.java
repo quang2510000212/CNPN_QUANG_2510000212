@@ -4,10 +4,12 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import vn.library.common.BusinessException;
 import vn.library.reader.CardStatus;
 import vn.library.reader.ReaderCountQuery;
 import vn.library.reader.ReaderType;
@@ -22,6 +24,10 @@ public class BorrowerQuery {
     BorrowerQuery(JdbcClient jdbc, ReaderCountQuery counts) {
         this.jdbc = jdbc;
         this.counts = counts;
+    }
+
+    public static BusinessException notFound() {
+        return new BusinessException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Không tìm thấy độc giả");
     }
 
     /** Mã thẻ không phân biệt hoa thường, bỏ khoảng trắng hai đầu. */

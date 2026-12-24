@@ -33,14 +33,7 @@ class EligibilityService {
                     List.of(new ErrorResponse.FieldDetail("cardNumber", "NotBlank", message)));
         }
         long readerId =
-                borrowers
-                        .findIdByCardNumber(cardNumber)
-                        .orElseThrow(
-                                () ->
-                                        new BusinessException(
-                                                HttpStatus.NOT_FOUND,
-                                                "NOT_FOUND",
-                                                "Không tìm thấy độc giả"));
+                borrowers.findIdByCardNumber(cardNumber).orElseThrow(BorrowerQuery::notFound);
         Borrower borrower = borrowers.get(readerId);
         LoanRules rules = loanRules.current();
         // Hỏi cho một cuốn: còn mượn được ít nhất một cuốn nữa hay không.
