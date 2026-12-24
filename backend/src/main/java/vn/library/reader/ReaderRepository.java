@@ -14,6 +14,11 @@ interface ReaderRepository extends JpaRepository<Reader, Long>, JpaSpecification
 
     Optional<Reader> findByKeycloakUserId(UUID keycloakUserId);
 
+    /** Khóa dòng như {@link #findByIdForUpdate}, cho độc giả tự sửa hồ sơ. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select r from Reader r where r.keycloakUserId = :keycloakUserId")
+    Optional<Reader> findByKeycloakUserIdForUpdate(UUID keycloakUserId);
+
     @Query("select r from Reader r where lower(r.email) = lower(:email)")
     Optional<Reader> findByEmailIgnoringCase(String email);
 
