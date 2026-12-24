@@ -30,8 +30,12 @@
 }
 
 .loan-create-input {
-  flex: 1 1 280px;
   max-width: 360px;
+}
+
+/* Chỉ giãn theo hàng ngang; trong khung xếp dọc thì flex-basis thành chiều cao. */
+.loan-create-input-row .loan-create-input {
+  flex: 1 1 280px;
 }
 
 .loan-create-feedback {
