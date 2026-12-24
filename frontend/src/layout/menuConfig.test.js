@@ -36,6 +36,15 @@ describe('menuConfig và filterMenuItems', () => {
       { label: 'Tra cứu sách', path: '/tra-cuu' },
       { label: 'Tài khoản và thông báo', path: '/tai-khoan' },
       { label: 'Quản lý sách', path: '/quan-ly/sach' },
+      { label: 'Mượn trả', path: undefined },
+    ]);
+    const circulationGroup = readerItems.find((item) => item.key === 'circulation');
+    const circulationItems = circulationGroup.children.map((child) => ({
+      label: child.label,
+      path: child.path,
+    }));
+    expect(circulationItems).toEqual([
+      { label: 'Phiếu mượn và đặt trước', path: '/muon-tra/phieu' },
     ]);
 
     const adminItems = filterMenuItems(MENU_ITEMS, {
@@ -169,5 +178,21 @@ describe('menuConfig và filterMenuItems', () => {
     });
     const userOnlyGroup = withoutAuditView.find((item) => item.key === 'admin');
     expect(userOnlyGroup.children.map((child) => child.path)).toEqual(['/quan-tri/nguoi-dung']);
+  });
+
+  // FR-05, FR-27: mục Phiếu mượn và đặt trước trong nhóm Mượn trả chỉ hiện cho người có quyền LOAN_CREATE.
+  it('hiển thị mục Phiếu mượn và đặt trước theo quyền LOAN_CREATE ở cấu hình mặc định', () => {
+    const withLoanCreate = filterMenuItems(MENU_ITEMS, {
+      isAuthenticated: true,
+      permissions: ['LOAN_CREATE'],
+    });
+    const circulationGroup = withLoanCreate.find((item) => item.key === 'circulation');
+    expect(circulationGroup.children.map((child) => child.path)).toEqual(['/muon-tra/phieu']);
+
+    const withoutLoanCreate = filterMenuItems(MENU_ITEMS, {
+      isAuthenticated: true,
+      permissions: ['BOOK_VIEW'],
+    });
+    expect(withoutLoanCreate.map((item) => item.key)).not.toContain('circulation');
   });
 });

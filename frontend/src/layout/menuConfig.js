@@ -84,7 +84,7 @@ export const MENU_ITEMS = [
         label: 'Phiếu mượn và đặt trước',
         path: '/muon-tra/phieu',
         permission: 'LOAN_CREATE',
-        isImplemented: false,
+        isImplemented: true,
       },
       {
         key: 'fines',

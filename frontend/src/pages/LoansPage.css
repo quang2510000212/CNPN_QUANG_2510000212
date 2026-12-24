@@ -1,0 +1,31 @@
+.loans-filter-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+  margin-bottom: var(--space-md);
+}
+
+.loans-filter-keyword {
+  flex: 1 1 280px;
+  max-width: 360px;
+}
+
+.loans-filter-select {
+  width: 180px;
+}
+
+.loans-reader-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.loans-reader-card {
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.loans-nowrap {
+  white-space: nowrap;
+}
