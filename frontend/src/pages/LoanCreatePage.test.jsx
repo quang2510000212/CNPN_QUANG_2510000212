@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { App as AntdApp, ConfigProvider } from 'antd';
 import viVN from 'antd/locale/vi_VN';
+import { setForbiddenMutationHandler } from '../api/apiClient';
 import { GUEST_AUTH_STATE } from '../auth/authContext';
 import { AuthProvider } from '../auth/AuthProvider';
 import { ApiFeedbackBridge } from '../components/ApiFeedbackBridge';
@@ -107,11 +108,61 @@ const INELIGIBLE_RESPONSE = {
   ],
 };
 
+const CREATED_LOAN_RESPONSE = {
+  id: 501,
+  reader: {
+    id: 12,
+    cardNumber: 'DG000012',
+    fullName: 'Nguyễn An',
+  },
+  borrowedDate: '2027-01-01',
+  createdBy: 'thuthu01',
+  status: 'OPEN',
+  overdue: false,
+  items: [
+    {
+      id: 1,
+      book: { id: 10, title: 'Clean Code', coverUrl: null },
+      barcode: 'BC001',
+      borrowedDate: '2027-01-01',
+      dueDate: '2027-01-15',
+      renewalCount: 0,
+      returnedAt: null,
+      returnCondition: null,
+      overdueDays: 0,
+    },
+    {
+      id: 2,
+      book: { id: 11, title: 'Lập trình Java', coverUrl: null },
+      barcode: 'BC002',
+      borrowedDate: '2027-01-01',
+      dueDate: '2027-01-20',
+      renewalCount: 0,
+      returnedAt: null,
+      returnCondition: null,
+      overdueDays: 0,
+    },
+  ],
+};
+
+async function openStepTwo(user, cardText = 'DG000012') {
+  const cardInput = screen.getByLabelText('Mã thẻ');
+  await user.type(cardInput, `${cardText}{Enter}`);
+  const barcodeInput = await screen.findByLabelText('Mã vạch bản sao');
+  return { cardInput, barcodeInput };
+}
+
+function getTableBodyRows() {
+  // Chỉ lấy dòng của Table; Descriptions thông tin độc giả cũng là một <table>.
+  return Array.from(document.querySelectorAll('tbody tr.ant-table-row'));
+}
+
 describe('LoanCreatePage (FR-25, SCR-10 bước 1)', () => {
   const originalFetch = globalThis.fetch;
 
   afterEach(() => {
     globalThis.fetch = originalFetch;
+    setForbiddenMutationHandler(null);
     vi.restoreAllMocks();
   });
 
@@ -188,7 +239,7 @@ describe('LoanCreatePage (FR-25, SCR-10 bước 1)', () => {
     const barcodeInput = screen.getByLabelText('Mã vạch bản sao');
     expect(barcodeInput).toBeInTheDocument();
     expect(barcodeInput).toHaveFocus();
-    expect(screen.queryByRole('button', { name: /Lập phiếu/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Lập phiếu' })).toBeDisabled();
   });
 
   // FR-25, SCR-10: độc giả không đủ điều kiện phải hiện nguyên văn mọi lý do từ server và không mở bước 2; không tự tính lại điều kiện ở frontend.
@@ -362,5 +413,339 @@ describe('LoanCreatePage (FR-25, SCR-10 bước 1)', () => {
 
     expect(screen.queryByText('Nguyễn An')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Mã vạch bản sao')).not.toBeInTheDocument();
+  });
+});
+
+describe('LoanCreatePage (FR-26, SCR-10 bước 2)', () => {
+  const originalFetch = globalThis.fetch;
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+    setForbiddenMutationHandler(null);
+    vi.restoreAllMocks();
+  });
+
+  // FR-26, SCR-10: quét liên tiếp thêm dòng theo đúng thứ tự STT, bỏ mã trống, xóa trắng ô và giữ focus; mã trùng khác hoa thường cảnh báo ngay không thêm và không mở hộp thoại.
+  it('quét liên tiếp giữ focus và cảnh báo khi trùng mã khác hoa thường', async () => {
+    const user = userEvent.setup({ delay: null });
+    globalThis.fetch = vi.fn().mockResolvedValue(createJsonResponse(ELIGIBLE_RESPONSE));
+
+    renderLoanCreateRoute(['LOAN_CREATE']);
+    const { barcodeInput } = await openStepTwo(user);
+
+    await user.type(barcodeInput, '   {Enter}');
+    expect(barcodeInput).toHaveValue('');
+    expect(barcodeInput).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Lập phiếu' })).toBeDisabled();
+
+    await user.type(barcodeInput, '  BC001  {Enter}');
+    expect(barcodeInput).toHaveValue('');
+    expect(barcodeInput).toHaveFocus();
+
+    await user.type(barcodeInput, 'BC002{Enter}');
+    expect(barcodeInput).toHaveValue('');
+    expect(barcodeInput).toHaveFocus();
+
+    const rows = getTableBodyRows();
+    expect(rows).toHaveLength(2);
+    expect(within(rows[0]).getByText('1')).toBeInTheDocument();
+    expect(within(rows[0]).getByText('BC001')).toBeInTheDocument();
+    expect(within(rows[1]).getByText('2')).toBeInTheDocument();
+    expect(within(rows[1]).getByText('BC002')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Lập phiếu' })).toBeEnabled();
+
+    await user.type(barcodeInput, 'bc001{Enter}');
+    expect(await screen.findByText('Mã bc001 đã có trong danh sách')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(getTableBodyRows()).toHaveLength(2);
+    expect(barcodeInput).toHaveValue('');
+    expect(barcodeInput).toHaveFocus();
+  });
+
+  // FR-26, SCR-10: không cho thêm sách vượt số cuốn còn được mượn (maxBooks - openLoanCount) để thủ thư biết ngay tại quầy.
+  it('cảnh báo và không thêm khi vượt số sách còn được mượn', async () => {
+    const user = userEvent.setup({ delay: null });
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      createJsonResponse({
+        ...ELIGIBLE_RESPONSE,
+        openLoanCount: 3,
+        maxBooks: 5,
+      }),
+    );
+
+    renderLoanCreateRoute(['LOAN_CREATE']);
+    const { barcodeInput } = await openStepTwo(user);
+
+    await user.type(barcodeInput, 'BC001{Enter}');
+    await user.type(barcodeInput, 'BC002{Enter}');
+    await user.type(barcodeInput, 'BC003{Enter}');
+
+    expect(
+      await screen.findByText('Vượt số cuốn còn được mượn (tối đa 2 cuốn)'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('BC003')).not.toBeInTheDocument();
+    expect(getTableBodyRows()).toHaveLength(2);
+    expect(barcodeInput).toHaveValue('');
+    expect(barcodeInput).toHaveFocus();
+  });
+
+  // FR-26, SCR-10: xóa dòng khỏi danh sách phải đưa focus lại ô quét, cập nhật STT và cho phép quét lại mã vừa xóa.
+  it('xóa dòng đưa focus về ô quét và cho phép quét lại mã đã xóa', async () => {
+    const user = userEvent.setup({ delay: null });
+    globalThis.fetch = vi.fn().mockResolvedValue(createJsonResponse(ELIGIBLE_RESPONSE));
+
+    renderLoanCreateRoute(['LOAN_CREATE']);
+    const { barcodeInput } = await openStepTwo(user);
+
+    await user.type(barcodeInput, 'BC001{Enter}');
+    await user.type(barcodeInput, 'BC002{Enter}');
+
+    await user.click(screen.getByRole('button', { name: 'Xóa mã vạch BC001' }));
+
+    expect(screen.queryByText('BC001')).not.toBeInTheDocument();
+    expect(barcodeInput).toHaveFocus();
+    const rowsAfterDelete = getTableBodyRows();
+    expect(rowsAfterDelete).toHaveLength(1);
+    expect(within(rowsAfterDelete[0]).getByText('1')).toBeInTheDocument();
+    expect(within(rowsAfterDelete[0]).getByText('BC002')).toBeInTheDocument();
+
+    await user.type(barcodeInput, 'BC001{Enter}');
+    const rowsAfterRescan = getTableBodyRows();
+    expect(rowsAfterRescan).toHaveLength(2);
+    expect(within(rowsAfterRescan[1]).getByText('BC001')).toBeInTheDocument();
+  });
+
+  // FR-26, SCR-10: lỗi barcodes[i] phải hiển thị ở đúng dòng thứ i, giữ nguyên danh sách, không nhảy sang dòng khác khi xóa dòng trên, và hiện mọi lỗi không gắn vào dòng.
+  it('gắn lỗi barcodes[i] đúng dòng, giữ danh sách và không nhảy lỗi', async () => {
+    const user = userEvent.setup({ delay: null });
+    const rowErrorText = 'Bản sao BC002 đang được mượn';
+    const copyError = {
+      status: 400,
+      code: 'COPY_NOT_AVAILABLE',
+      message: 'Một số bản sao không sẵn sàng để mượn',
+      errors: [
+        {
+          field: 'barcodes[1]',
+          code: 'COPY_NOT_AVAILABLE',
+          message: rowErrorText,
+        },
+        {
+          field: 'cardNumber',
+          code: 'VALIDATION_ERROR',
+          message: 'Vui lòng kiểm tra lại thông tin thẻ',
+        },
+      ],
+    };
+
+    globalThis.fetch = vi.fn((url, options = {}) => {
+      if (options.method === 'POST' && url === '/api/loans') {
+        return Promise.resolve(createJsonResponse(copyError, 400));
+      }
+      return Promise.resolve(createJsonResponse(ELIGIBLE_RESPONSE));
+    });
+
+    renderLoanCreateRoute(['LOAN_CREATE']);
+    const { barcodeInput } = await openStepTwo(user);
+
+    await user.type(barcodeInput, 'BC001{Enter}');
+    await user.type(barcodeInput, 'BC002{Enter}');
+    await user.type(barcodeInput, 'BC003{Enter}');
+
+    await user.click(screen.getByRole('button', { name: 'Lập phiếu' }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Không lập được phiếu mượn')).toBeInTheDocument();
+    });
+    expect(screen.getByText('Một số bản sao không sẵn sàng để mượn')).toBeInTheDocument();
+    expect(screen.getByText('Vui lòng kiểm tra lại thông tin thẻ')).toBeInTheDocument();
+    expect(barcodeInput).toHaveFocus();
+
+    const rowsBeforeDelete = getTableBodyRows();
+    expect(rowsBeforeDelete).toHaveLength(3);
+    expect(within(rowsBeforeDelete[0]).queryByText(rowErrorText)).toBeNull();
+    expect(within(rowsBeforeDelete[1]).getByText(rowErrorText)).toBeInTheDocument();
+    expect(within(rowsBeforeDelete[2]).queryByText(rowErrorText)).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Xóa mã vạch BC001' }));
+
+    const rowsAfterDelete = getTableBodyRows();
+    expect(rowsAfterDelete).toHaveLength(2);
+    expect(within(rowsAfterDelete[0]).getByText('BC002')).toBeInTheDocument();
+    expect(within(rowsAfterDelete[0]).getByText(rowErrorText)).toBeInTheDocument();
+    expect(within(rowsAfterDelete[1]).getByText('BC003')).toBeInTheDocument();
+    expect(within(rowsAfterDelete[1]).queryByText(rowErrorText)).toBeNull();
+  });
+
+  // FR-26, FR-04, SCR-10: lỗi BORROW_NOT_ALLOWED phải hiện mọi lý do và giữ danh sách; 403 khi lập phiếu chỉ báo qua thông báo chung, không báo hai lần và không thay cả trang.
+  it('hiện mọi lý do BORROW_NOT_ALLOWED và không báo trùng khi POST trả 403', async () => {
+    const user = userEvent.setup({ delay: null });
+    const borrowNotAllowedError = {
+      status: 400,
+      code: 'BORROW_NOT_ALLOWED',
+      message: 'Độc giả không đủ điều kiện mượn',
+      errors: [
+        { field: null, code: 'CARD_EXPIRED', message: 'Thẻ đã hết hạn' },
+        { field: null, code: 'UNPAID_FINE', message: 'Còn khoản phạt chưa đóng' },
+      ],
+    };
+    const forbiddenError = {
+      status: 403,
+      code: 'FORBIDDEN',
+      message: 'Bạn không có quyền lập phiếu mượn.',
+      errors: [],
+    };
+
+    let postCount = 0;
+    globalThis.fetch = vi.fn((url, options = {}) => {
+      if (options.method === 'POST' && url === '/api/loans') {
+        postCount += 1;
+        if (postCount === 1) {
+          return Promise.resolve(createJsonResponse(borrowNotAllowedError, 400));
+        }
+        return Promise.resolve(createJsonResponse(forbiddenError, 403));
+      }
+      return Promise.resolve(createJsonResponse(ELIGIBLE_RESPONSE));
+    });
+
+    renderLoanCreateRoute(['LOAN_CREATE']);
+    const { barcodeInput } = await openStepTwo(user);
+
+    await user.type(barcodeInput, 'BC001{Enter}');
+    await user.click(screen.getByRole('button', { name: 'Lập phiếu' }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Không lập được phiếu mượn')).toBeInTheDocument();
+    });
+    expect(screen.getByText('Độc giả không đủ điều kiện mượn')).toBeInTheDocument();
+    expect(screen.getByText('Thẻ đã hết hạn')).toBeInTheDocument();
+    expect(screen.getByText('Còn khoản phạt chưa đóng')).toBeInTheDocument();
+    expect(getTableBodyRows()).toHaveLength(1);
+
+    await user.click(screen.getByRole('button', { name: 'Lập phiếu' }));
+
+    await waitFor(() => {
+      expect(screen.getAllByText('Bạn không có quyền lập phiếu mượn.')).toHaveLength(1);
+    });
+    expect(screen.queryByText('403')).not.toBeInTheDocument();
+    expect(screen.queryByText('Không lập được phiếu mượn')).not.toBeInTheDocument();
+    expect(getTableBodyRows()).toHaveLength(1);
+  });
+
+  // FR-26, SCR-10: bấm Lập phiếu hai lần chỉ gửi một yêu cầu đúng thứ tự barcodes và khóa toàn bộ thao tác trong lúc đang gửi để không làm mất kết quả phiếu.
+  it('chặn gửi hai lần và khóa mọi thao tác trong lúc đang lập phiếu', async () => {
+    const user = userEvent.setup({ delay: null });
+    let resolveCreate;
+    const postCalls = [];
+
+    globalThis.fetch = vi.fn((url, options = {}) => {
+      if (options.method === 'POST' && url === '/api/loans') {
+        postCalls.push(JSON.parse(options.body));
+        return new Promise((resolve) => {
+          resolveCreate = resolve;
+        });
+      }
+      return Promise.resolve(createJsonResponse(ELIGIBLE_RESPONSE));
+    });
+
+    renderLoanCreateRoute(['LOAN_CREATE']);
+    const { cardInput, barcodeInput } = await openStepTwo(user, '  DG000012  ');
+
+    await user.type(barcodeInput, 'BC001{Enter}');
+    await user.type(barcodeInput, 'BC002{Enter}');
+
+    const submitButton = screen.getByRole('button', { name: 'Lập phiếu' });
+    await user.click(submitButton);
+    await user.click(submitButton);
+
+    await waitFor(() => {
+      expect(postCalls).toHaveLength(1);
+    });
+    expect(postCalls[0]).toEqual({
+      cardNumber: 'DG000012',
+      barcodes: ['BC001', 'BC002'],
+    });
+
+    expect(cardInput).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Kiểm tra/i })).toBeDisabled();
+    expect(barcodeInput).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Xóa mã vạch BC001' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Làm lại' })).toBeDisabled();
+    expect(submitButton).toBeDisabled();
+
+    resolveCreate(createJsonResponse(CREATED_LOAN_RESPONSE, 201));
+
+    await waitFor(() => {
+      expect(screen.getByText('Lập phiếu mượn thành công')).toBeInTheDocument();
+    });
+  });
+
+  // FR-26, SCR-10: lập phiếu thành công thay hai bước bằng bảng tên sách, mã bản sao, hạn trả từ server; bấm Phiếu mới xóa hết và focus về ô Mã thẻ.
+  it('hiện kết quả lập phiếu thành công và bấm Phiếu mới xóa hết', async () => {
+    const user = userEvent.setup({ delay: null });
+    globalThis.fetch = vi.fn((url, options = {}) => {
+      if (options.method === 'POST' && url === '/api/loans') {
+        return Promise.resolve(createJsonResponse(CREATED_LOAN_RESPONSE, 201));
+      }
+      return Promise.resolve(createJsonResponse(ELIGIBLE_RESPONSE));
+    });
+
+    renderLoanCreateRoute(['LOAN_CREATE']);
+    const { barcodeInput } = await openStepTwo(user);
+
+    await user.type(barcodeInput, 'BC001{Enter}');
+    await user.type(barcodeInput, 'BC002{Enter}');
+    await user.click(screen.getByRole('button', { name: 'Lập phiếu' }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Lập phiếu mượn thành công')).toBeInTheDocument();
+    });
+
+    expect(screen.queryByLabelText('Mã thẻ')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Mã vạch bản sao')).not.toBeInTheDocument();
+    expect(screen.getByText('Clean Code')).toBeInTheDocument();
+    expect(screen.getByText('BC001')).toBeInTheDocument();
+    expect(screen.getByText('15/01/2027')).toBeInTheDocument();
+    expect(screen.getByText('Lập trình Java')).toBeInTheDocument();
+    expect(screen.getByText('BC002')).toBeInTheDocument();
+    expect(screen.getByText('20/01/2027')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Phiếu mới' }));
+
+    const nextCardInput = screen.getByLabelText('Mã thẻ');
+    expect(nextCardInput).toHaveValue('');
+    expect(nextCardInput).toHaveFocus();
+    expect(screen.queryByText('Lập phiếu mượn thành công')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Mã vạch bản sao')).not.toBeInTheDocument();
+  });
+
+  // FR-26, SCR-10: nút Làm lại xóa phiếu đang lập (mã thẻ, kết quả kiểm tra, danh sách) và focus ô mã thẻ; sửa mã thẻ cũng xóa danh sách quét cũ.
+  it('xóa phiếu đang lập khi bấm Làm lại và xóa danh sách cũ khi sửa mã thẻ', async () => {
+    const user = userEvent.setup({ delay: null });
+    globalThis.fetch = vi.fn().mockResolvedValue(createJsonResponse(ELIGIBLE_RESPONSE));
+
+    renderLoanCreateRoute(['LOAN_CREATE']);
+    const { cardInput, barcodeInput } = await openStepTwo(user);
+
+    await user.type(barcodeInput, 'BC001{Enter}');
+    expect(getTableBodyRows()).toHaveLength(1);
+
+    await user.click(screen.getByRole('button', { name: 'Làm lại' }));
+
+    expect(cardInput).toHaveValue('');
+    expect(cardInput).toHaveFocus();
+    expect(screen.queryByText('Nguyễn An')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Mã vạch bản sao')).not.toBeInTheDocument();
+
+    const reopened = await openStepTwo(user);
+    expect(screen.queryByText('BC001')).not.toBeInTheDocument();
+    await user.type(reopened.barcodeInput, 'BC002{Enter}');
+    expect(getTableBodyRows()).toHaveLength(1);
+
+    await user.type(reopened.cardInput, '9');
+    expect(screen.queryByLabelText('Mã vạch bản sao')).not.toBeInTheDocument();
+
+    await user.clear(reopened.cardInput);
+    await openStepTwo(user);
+    expect(screen.queryByText('BC002')).not.toBeInTheDocument();
   });
 });
