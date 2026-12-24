@@ -13,6 +13,7 @@ import { CatalogManagementPage } from './pages/CatalogManagementPage';
 import { CatalogPage } from './pages/CatalogPage';
 import { ForbiddenPage } from './pages/ForbiddenPage';
 import { HomePage } from './pages/HomePage';
+import { MyBooksPage } from './pages/MyBooksPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { ReadersPage } from './pages/ReadersPage';
 import { RolesPermissionsPage } from './pages/RolesPermissionsPage';
@@ -31,6 +32,14 @@ export function AppRoutes() {
           element={
             <ProtectedRoute>
               <AccountPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/sach-cua-toi"
+          element={
+            <ProtectedRoute permission="LOAN_VIEW_OWN">
+              <MyBooksPage />
             </ProtectedRoute>
           }
         />

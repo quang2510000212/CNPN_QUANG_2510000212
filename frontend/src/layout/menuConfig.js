@@ -34,7 +34,7 @@ export const MENU_ITEMS = [
     path: '/sach-cua-toi',
     iconKey: 'read',
     permission: 'LOAN_VIEW_OWN',
-    isImplemented: false,
+    isImplemented: true,
   },
   {
     key: 'books',
