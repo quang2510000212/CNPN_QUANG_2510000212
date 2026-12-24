@@ -102,6 +102,11 @@ public class Reader {
         this.type = type;
     }
 
+    void updateContact(String fullName, String phone) {
+        this.fullName = fullName;
+        this.phone = phone;
+    }
+
     void setCardExpiryDate(LocalDate cardExpiryDate) {
         this.cardExpiryDate = cardExpiryDate;
     }

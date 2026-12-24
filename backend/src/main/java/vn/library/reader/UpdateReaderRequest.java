@@ -7,12 +7,10 @@ import jakarta.validation.constraints.Size;
 
 /** Hạn thẻ không sửa ở đây, chỉ đổi qua gia hạn. */
 record UpdateReaderRequest(
-        @NotBlank(message = "Họ tên là bắt buộc")
-                @Size(max = ReaderLimits.FULL_NAME, message = "Họ tên tối đa 255 ký tự")
-                String fullName,
+        @ValidFullName String fullName,
         @NotBlank(message = "Email là bắt buộc")
                 @Email(message = "Email không hợp lệ")
                 @Size(max = ReaderLimits.EMAIL, message = "Email tối đa 255 ký tự")
                 String email,
-        @Size(max = ReaderLimits.PHONE, message = "Số điện thoại tối đa 20 ký tự") String phone,
+        @ValidPhone String phone,
         @NotNull(message = "Loại độc giả là bắt buộc") ReaderType type) {}

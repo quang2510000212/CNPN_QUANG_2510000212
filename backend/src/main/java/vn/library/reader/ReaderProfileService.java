@@ -2,24 +2,32 @@ package vn.library.reader;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import vn.library.audit.AuditAction;
+import vn.library.audit.AuditLogService;
 
 /**
  * Tìm, gắn hoặc tạo hồ sơ độc giả của người đang đăng nhập (FR-03, CH-07).
  *
  * <p>Cố ý không bọc trong một giao dịch: mỗi lệnh tự commit, ràng buộc duy nhất của CSDL chặn hai
- * yêu cầu đồng thời, và yêu cầu thua đọc lại được kết quả của yêu cầu thắng.
+ * yêu cầu đồng thời, và yêu cầu thua đọc lại được kết quả của yêu cầu thắng. Riêng sửa hồ sơ
+ * (FR-23) chạy trong một giao dịch có khóa dòng.
  */
 @Service
 public class ReaderProfileService {
 
     private final ReaderRepository readers;
+    private final AuditLogService auditLog;
     private final Clock clock;
 
-    ReaderProfileService(ReaderRepository readers, Clock clock) {
+    ReaderProfileService(ReaderRepository readers, AuditLogService auditLog, Clock clock) {
         this.readers = readers;
+        this.auditLog = auditLog;
         this.clock = clock;
     }
 
@@ -29,6 +37,28 @@ public class ReaderProfileService {
         } catch (DataIntegrityViolationException conflict) {
             return findLinkOrCreate(account);
         }
+    }
+
+    /**
+     * Chỉ đổi họ tên, điện thoại. Khóa dòng trước khi đọc để không ghi đè email, trạng thái thẻ mà
+     * thủ thư vừa sửa. Tên tài khoản ở Keycloak không đổi theo.
+     */
+    @Transactional
+    ReaderResponse updateContact(UUID userId, UpdateProfileRequest request) {
+        Reader reader =
+                readers.findByKeycloakUserIdForUpdate(userId).orElseThrow(ReaderService::notFound);
+        String fullName = request.fullName().strip();
+        String phone =
+                request.phone() == null || request.phone().isBlank()
+                        ? null
+                        : request.phone().strip();
+        if (!fullName.equals(reader.getFullName()) || !Objects.equals(phone, reader.getPhone())) {
+            reader.updateContact(fullName, phone);
+            readers.saveAndFlush(reader);
+            auditLog.record(
+                    AuditAction.UPDATE, "READER", reader.getCardNumber(), "Độc giả tự sửa hồ sơ");
+        }
+        return ReaderResponse.from(reader);
     }
 
     private ReaderLookup findLinkOrCreate(AccountIdentity account) {
