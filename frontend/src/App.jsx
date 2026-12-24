@@ -6,6 +6,8 @@ import { ApiFeedbackBridge } from './components/ApiFeedbackBridge';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { AppLayout } from './layout/AppLayout';
 import { AccountPage } from './pages/AccountPage';
+import { BooksManagementPage } from './pages/BooksManagementPage';
+import { CatalogManagementPage } from './pages/CatalogManagementPage';
 import { CatalogPage } from './pages/CatalogPage';
 import { ForbiddenPage } from './pages/ForbiddenPage';
 import { HomePage } from './pages/HomePage';
@@ -24,6 +26,22 @@ export function AppRoutes() {
           element={
             <ProtectedRoute>
               <AccountPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/quan-ly/sach"
+          element={
+            <ProtectedRoute permission="BOOK_VIEW">
+              <BooksManagementPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/quan-ly/danh-muc"
+          element={
+            <ProtectedRoute permission="BOOK_MANAGE">
+              <CatalogManagementPage />
             </ProtectedRoute>
           }
         />

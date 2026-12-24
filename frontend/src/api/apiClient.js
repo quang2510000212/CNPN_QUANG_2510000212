@@ -61,6 +61,68 @@ export function setForbiddenMutationHandler(handler) {
   defaultForbiddenMutationHandler = handler;
 }
 
+export function parseContentDispositionFilename(headerValue) {
+  if (typeof headerValue !== 'string' || !headerValue) {
+    return null;
+  }
+
+  const extendedMatch = headerValue.match(/filename\*\s*=\s*(?:[^']*'[^']*')?([^;\s]+)/i);
+  if (extendedMatch?.[1]) {
+    const rawValue = extendedMatch[1].replace(/^"(.*)"$/, '$1');
+    try {
+      const decoded = decodeURIComponent(rawValue).trim();
+      if (decoded) {
+        return decoded;
+      }
+    } catch {
+      // Nếu chuỗi mã hóa phần trăm lỗi, thử đọc tiếp filename thường.
+    }
+  }
+
+  const quotedMatch = headerValue.match(/filename\s*=\s*"((?:\\.|[^"])*)"/i);
+  if (quotedMatch?.[1]) {
+    const unescaped = quotedMatch[1].replace(/\\(.)/g, '$1').trim();
+    if (unescaped) {
+      return unescaped;
+    }
+  }
+
+  const plainMatch = headerValue.match(/filename\s*=\s*([^;\s]+)/i);
+  if (plainMatch?.[1]) {
+    const plain = plainMatch[1].trim();
+    if (plain) {
+      return plain;
+    }
+  }
+
+  return null;
+}
+
+export function saveBlobAsFile(blob, filename) {
+  if (
+    typeof document === 'undefined' ||
+    typeof URL === 'undefined' ||
+    typeof URL.createObjectURL !== 'function'
+  ) {
+    return;
+  }
+
+  const objectUrl = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = objectUrl;
+  link.download = filename;
+  link.style.display = 'none';
+  document.body.appendChild(link);
+  try {
+    link.click();
+  } finally {
+    document.body.removeChild(link);
+    if (typeof URL.revokeObjectURL === 'function') {
+      URL.revokeObjectURL(objectUrl);
+    }
+  }
+}
+
 function buildUrl(baseUrl, path) {
   const normalizedBase = baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl;
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
@@ -105,6 +167,24 @@ function parseJsonText(text) {
   }
 }
 
+function buildErrorFromResponse(status, responseText) {
+  const { isJson, data } = parseJsonText(responseText);
+  if (isJson && data && typeof data === 'object') {
+    return new ApiError({
+      status: typeof data.status === 'number' ? data.status : status,
+      code: data.code || 'UNKNOWN_ERROR',
+      message: data.message || getDefaultHttpErrorMessage(status),
+      errors: Array.isArray(data.errors) ? data.errors : [],
+    });
+  }
+  return new ApiError({
+    status,
+    code: 'INVALID_RESPONSE',
+    message: getNonJsonErrorMessage(status),
+    errors: [],
+  });
+}
+
 function toNetworkError(error) {
   if (error?.name === 'AbortError') {
     return error;
@@ -126,11 +206,22 @@ export function createApiClient({
   onForbiddenMutation = (apiError) => defaultForbiddenMutationHandler?.(apiError),
   fetchImpl = (...args) => globalThis.fetch(...args),
 } = {}) {
-  async function executeRequest(path, { method, body, customHeaders, signal, accessToken }) {
+  async function executeRequest(
+    path,
+    {
+      method,
+      body,
+      customHeaders,
+      signal,
+      accessToken,
+      responseType = 'json',
+      fallbackFilename = 'download',
+    },
+  ) {
     const headers = new Headers(customHeaders);
 
     if (!headers.has('Accept')) {
-      headers.set('Accept', 'application/json');
+      headers.set('Accept', responseType === 'blob' ? '*/*' : 'application/json');
     }
 
     if (accessToken) {
@@ -161,8 +252,30 @@ export function createApiClient({
       throw toNetworkError(error);
     }
 
-    if (response.status === 204) {
+    if (response.status === 204 && responseType !== 'blob') {
       return { ok: true, data: undefined };
+    }
+
+    if (!response.ok) {
+      let errorText;
+      try {
+        errorText = await response.text();
+      } catch (error) {
+        throw toNetworkError(error);
+      }
+      return { ok: false, error: buildErrorFromResponse(response.status, errorText) };
+    }
+
+    if (responseType === 'blob') {
+      let blob;
+      try {
+        blob = await response.blob();
+      } catch (error) {
+        throw toNetworkError(error);
+      }
+      const disposition = response.headers?.get?.('content-disposition') || '';
+      const filename = parseContentDispositionFilename(disposition) || fallbackFilename;
+      return { ok: true, data: { blob, filename } };
     }
 
     let responseText;
@@ -171,35 +284,12 @@ export function createApiClient({
     } catch (error) {
       throw toNetworkError(error);
     }
-    const { isJson, data } = parseJsonText(responseText);
-
-    if (!response.ok) {
-      if (isJson && data && typeof data === 'object') {
-        return {
-          ok: false,
-          error: new ApiError({
-            status: typeof data.status === 'number' ? data.status : response.status,
-            code: data.code || 'UNKNOWN_ERROR',
-            message: data.message || getDefaultHttpErrorMessage(response.status),
-            errors: Array.isArray(data.errors) ? data.errors : [],
-          }),
-        };
-      }
-      return {
-        ok: false,
-        error: new ApiError({
-          status: response.status,
-          code: 'INVALID_RESPONSE',
-          message: getNonJsonErrorMessage(response.status),
-          errors: [],
-        }),
-      };
-    }
 
     if (!responseText) {
       return { ok: true, data: undefined };
     }
 
+    const { isJson, data } = parseJsonText(responseText);
     if (!isJson) {
       return {
         ok: false,
@@ -216,7 +306,14 @@ export function createApiClient({
   }
 
   async function request(path, options = {}) {
-    const { method = 'GET', body, headers: customHeaders, signal } = options;
+    const {
+      method = 'GET',
+      body,
+      headers: customHeaders,
+      signal,
+      responseType = 'json',
+      fallbackFilename = 'download',
+    } = options;
 
     let accessToken = null;
     if (getAccessToken) {
@@ -241,6 +338,8 @@ export function createApiClient({
       customHeaders,
       signal,
       accessToken,
+      responseType,
+      fallbackFilename,
     });
 
     if (firstAttempt.ok) {
@@ -275,6 +374,8 @@ export function createApiClient({
         customHeaders,
         signal,
         accessToken: refreshedToken,
+        responseType,
+        fallbackFilename,
       });
 
       if (retryAttempt.ok) {
@@ -297,8 +398,30 @@ export function createApiClient({
     throw firstError;
   }
 
+  async function download(path, options = {}) {
+    const {
+      fallbackFilename = 'download',
+      autoSave = true,
+      method = 'GET',
+      ...restOptions
+    } = options;
+
+    const result = await request(path, {
+      ...restOptions,
+      method,
+      responseType: 'blob',
+      fallbackFilename,
+    });
+
+    if (autoSave) {
+      saveBlobAsFile(result.blob, result.filename);
+    }
+    return result;
+  }
+
   return {
     request,
+    download,
     get: (path, options) => request(path, { ...options, method: 'GET' }),
     post: (path, body, options) => request(path, { ...options, method: 'POST', body }),
     put: (path, body, options) => request(path, { ...options, method: 'PUT', body }),
