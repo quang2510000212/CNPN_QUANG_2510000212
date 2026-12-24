@@ -50,7 +50,7 @@ export const MENU_ITEMS = [
     path: '/quan-ly/danh-muc',
     iconKey: 'catalog',
     permission: 'BOOK_MANAGE',
-    isImplemented: false,
+    isImplemented: true,
   },
   {
     key: 'readers',

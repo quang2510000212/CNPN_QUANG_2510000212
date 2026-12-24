@@ -48,6 +48,26 @@ describe('menuConfig và filterMenuItems', () => {
     ]);
   });
 
+  // FR-05, FR-11, SCR-08: mục Danh mục đã triển khai và chỉ hiện khi đã đăng nhập với quyền BOOK_MANAGE.
+  it('hiển thị mục Danh mục mặc định khi có quyền BOOK_MANAGE và ẩn khi chưa đăng nhập', () => {
+    const librarianItems = filterMenuItems(MENU_ITEMS, {
+      isAuthenticated: true,
+      permissions: ['BOOK_MANAGE'],
+    });
+    expect(librarianItems.map((item) => ({ label: item.label, path: item.path }))).toEqual([
+      { label: 'Trang chủ', path: '/' },
+      { label: 'Tra cứu sách', path: '/tra-cuu' },
+      { label: 'Tài khoản và thông báo', path: '/tai-khoan' },
+      { label: 'Danh mục', path: '/quan-ly/danh-muc' },
+    ]);
+
+    const guestWithPermission = filterMenuItems(MENU_ITEMS, {
+      isAuthenticated: false,
+      permissions: ['BOOK_MANAGE'],
+    });
+    expect(guestWithPermission.map((item) => item.key)).not.toContain('categories');
+  });
+
   // FR-05: lọc đúng mục và mục con theo mã quyền (không phụ thuộc tên vai trò) khi các mục đã sẵn sàng.
   it('lọc đúng các mục và mục con theo tập quyền của người dùng', () => {
     const visibleItems = filterMenuItems(MENU_ITEMS, {
