@@ -15,6 +15,7 @@ import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -34,7 +35,11 @@ class LoginEventImporter {
     private static final int PAGE_SIZE = 200;
     // Keycloak ghi sự kiện khi giao dịch kết thúc, nên có sự kiện thời điểm hơi cũ hiện sau.
     private static final Duration LOOKBACK = Duration.ofMinutes(10);
+    // Độ dài các cột của audit_log (V1__init_authorization.sql).
     private static final int IP_LENGTH = 45;
+    private static final int USERNAME_LENGTH = 255;
+    private static final int ENTITY_ID_LENGTH = 100;
+    private static final int EXTERNAL_ID_LENGTH = 100;
     private static final String ENTITY = "USER";
     private static final java.util.Set<String> LOGIN_TYPES =
             java.util.Set.of("LOGIN", "LOGIN_ERROR");
@@ -88,8 +93,28 @@ class LoginEventImporter {
         return events.stream()
                 .filter(event -> LOGIN_TYPES.contains(event.type()))
                 .sorted(Comparator.comparingLong(KeycloakEvent::time))
-                .mapToInt(this::store)
+                .mapToInt(this::storeOrSkip)
                 .sum();
+    }
+
+    /**
+     * Một sự kiện CSDL từ chối vì chính dữ liệu của nó (quá dài, ký tự không lưu được) thì bỏ qua,
+     * nếu không mọi sự kiện mới hơn sẽ không bao giờ vào nhật ký. Lỗi kết nối hay lỗi tạm thời của
+     * CSDL không thuộc loại này: để nó dừng cả đợt, lần sau chạy lại.
+     */
+    private int storeOrSkip(KeycloakEvent event) {
+        try {
+            return store(event);
+        } catch (DataIntegrityViolationException rejected) {
+            // Không ghi tên đăng nhập hay chi tiết: đó là chuỗi do người ngoài gõ.
+            log.warn(
+                    "Bỏ qua một sự kiện đăng nhập không ghi được (id {}, loại {}, lúc {}): {}",
+                    truncate(event.id(), EXTERNAL_ID_LENGTH),
+                    event.type(),
+                    event.time(),
+                    rejected.getClass().getSimpleName());
+            return 0;
+        }
     }
 
     private java.util.Optional<Instant> newestStored() {
@@ -107,16 +132,16 @@ class LoginEventImporter {
                                 + " VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
                                 + " ON CONFLICT (external_id) DO NOTHING")
                 .params(
-                        event.username(),
+                        truncate(event.username(), USERNAME_LENGTH),
                         action.name(),
                         ENTITY,
-                        event.userId(),
+                        truncate(event.userId(), ENTITY_ID_LENGTH),
                         detailOf(action, event),
-                        truncate(event.ipAddress()),
+                        truncate(event.ipAddress(), IP_LENGTH),
                         OffsetDateTime.ofInstant(
                                 Instant.ofEpochMilli(event.time()),
                                 vn.library.common.TimeConfig.VIETNAM_ZONE),
-                        externalId(event))
+                        truncate(externalId(event), EXTERNAL_ID_LENGTH))
                 .update();
     }
 
@@ -128,10 +153,15 @@ class LoginEventImporter {
                 : "Đăng nhập" + client;
     }
 
-    private static String truncate(String address) {
-        return address == null || address.length() <= IP_LENGTH
-                ? address
-                : address.substring(0, IP_LENGTH);
+    /** Cắt theo ký tự (không cắt đôi cặp thay thế) như {@code varchar(n)}; bỏ ký tự NUL. */
+    static String truncate(String value, int maxLength) {
+        if (value == null) {
+            return null;
+        }
+        String clean = value.indexOf('\u0000') < 0 ? value : value.replace("\u0000", "");
+        return clean.codePointCount(0, clean.length()) <= maxLength
+                ? clean
+                : clean.substring(0, clean.offsetByCodePoints(0, maxLength));
     }
 
     /** Keycloak 26 có {@code id}; bản cũ hơn thì dùng dấu vân tay của nội dung sự kiện. */

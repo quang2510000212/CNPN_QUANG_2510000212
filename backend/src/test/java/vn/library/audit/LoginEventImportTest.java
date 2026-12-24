@@ -213,6 +213,86 @@ class LoginEventImportTest extends RealTokenTest {
         assertThat(count()).isZero();
     }
 
+    // Tên người ngoài gõ ở form đăng nhập có thể dài hơn cột: cắt, không làm kẹt các sự kiện sau.
+    @Test
+    void overlongValuesAreTruncatedAndLaterEventsStillArrive() {
+        String longName = "a".repeat(300);
+        KEYCLOAK.addEvent(
+                "LOGIN_ERROR",
+                T0,
+                "u".repeat(150),
+                "203.0.113.5",
+                "user_not_found",
+                longName,
+                "library-web");
+        KEYCLOAK.addEvent("LOGIN", T0.plusSeconds(5), "user-1", null, null, "docgia01", "web");
+
+        assertThat(importer.importNewEvents()).isEqualTo(2);
+        assertThat(importer.importNewEvents()).isZero();
+
+        List<Map<String, Object>> rows =
+                jdbc.queryForList("SELECT username, entity_id FROM audit_log ORDER BY occurred_at");
+        assertThat(rows.get(0).get("username")).isEqualTo("a".repeat(255));
+        assertThat(rows.get(0).get("entity_id")).isEqualTo("u".repeat(100));
+        assertThat(rows.get(1)).containsEntry("username", "docgia01");
+    }
+
+    @Test
+    void truncationCountsCharactersAndDropsNul() {
+        assertThat(LoginEventImporter.truncate("😀".repeat(300), 255)).isEqualTo("😀".repeat(255));
+        assertThat(LoginEventImporter.truncate("a\u0000b", 10)).isEqualTo("ab");
+        assertThat(LoginEventImporter.truncate(null, 10)).isNull();
+    }
+
+    // Dòng CSDL từ chối vì chính dữ liệu của nó thì bỏ qua, các dòng sau vẫn vào.
+    @Test
+    void anEventTheDatabaseRejectsIsSkippedAndLaterOnesStillArrive() {
+        withRejectingTrigger(
+                "23514",
+                () -> {
+                    KEYCLOAK.addEvent("LOGIN", T0, "poison", null, null, "x", "web");
+                    KEYCLOAK.addEvent(
+                            "LOGIN", T0.plusSeconds(5), "user-1", null, null, "docgia01", "web");
+
+                    assertThat(importer.importNewEvents()).isEqualTo(1);
+                    assertThat(jdbc.queryForList("SELECT entity_id FROM audit_log", String.class))
+                            .containsExactly("user-1");
+                });
+    }
+
+    // Lỗi tạm thời của CSDL không phải lỗi của dữ liệu: dừng cả đợt, lần sau chạy lại.
+    @Test
+    void aTransientDatabaseFailureStopsTheRunInsteadOfSkipping() {
+        withRejectingTrigger(
+                "40001",
+                () -> {
+                    KEYCLOAK.addEvent("LOGIN", T0, "poison", null, null, "x", "web");
+                    KEYCLOAK.addEvent(
+                            "LOGIN", T0.plusSeconds(5), "user-1", null, null, "docgia01", "web");
+
+                    assertThatThrownBy(importer::importNewEvents).isNotNull();
+                    assertThat(count()).isZero();
+                });
+    }
+
+    private void withRejectingTrigger(String sqlState, Runnable body) {
+        jdbc.execute(
+                "CREATE OR REPLACE FUNCTION reject_poison() RETURNS trigger AS $$ BEGIN"
+                        + " IF NEW.entity_id = 'poison' THEN"
+                        + " RAISE EXCEPTION 'rejected' USING ERRCODE = '"
+                        + sqlState
+                        + "'; END IF; RETURN NEW; END $$ LANGUAGE plpgsql");
+        jdbc.execute(
+                "CREATE TRIGGER reject_poison BEFORE INSERT ON audit_log"
+                        + " FOR EACH ROW EXECUTE FUNCTION reject_poison()");
+        try {
+            body.run();
+        } finally {
+            jdbc.execute("DROP TRIGGER reject_poison ON audit_log");
+            jdbc.execute("DROP FUNCTION reject_poison()");
+        }
+    }
+
     private int count() {
         return jdbc.queryForObject("SELECT count(*) FROM audit_log", Integer.class);
     }
