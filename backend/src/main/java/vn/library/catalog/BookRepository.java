@@ -107,6 +107,30 @@ class BookRepository {
         jdbc.sql("DELETE FROM book WHERE id = :id").param("id", id).update();
     }
 
+    /** Mã sách khớp bộ lọc, đã sắp xếp và cắt trang. {@code orderBy} do {@link SqlOrder} dựng. */
+    List<Long> findIds(BookFilter filter, String orderBy, int limit, long offset) {
+        BookFilter.Clause clause = filter.toClause();
+        return jdbc.sql(
+                        "SELECT b.id FROM book b"
+                                + clause.where()
+                                + " ORDER BY "
+                                + orderBy
+                                + " LIMIT :limit OFFSET :offset")
+                .params(clause.params())
+                .param("limit", limit)
+                .param("offset", offset)
+                .query(Long.class)
+                .list();
+    }
+
+    long count(BookFilter filter) {
+        BookFilter.Clause clause = filter.toClause();
+        return jdbc.sql("SELECT count(*) FROM book b" + clause.where())
+                .params(clause.params())
+                .query(Long.class)
+                .single();
+    }
+
     Optional<BookRow> findRow(long id) {
         return findRows(List.of(id)).stream().findFirst();
     }

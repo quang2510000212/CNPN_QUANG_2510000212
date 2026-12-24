@@ -5,11 +5,21 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import vn.library.common.PageResponse;
 
 /** Phần đọc sách: dựng thẻ sách và chi tiết sách bằng vài câu truy vấn theo lô, không N+1. */
 @Service
 class BookQueryService {
+
+    /** Tên thuộc tính sắp xếp của hợp đồng API → cột. */
+    static final Map<String, String> SORT_COLUMNS =
+            Map.of(
+                    "title", "b.title",
+                    "publishYear", "b.publish_year",
+                    "createdAt", "b.created_at",
+                    "id", "b.id");
 
     private static final BookRepository.CopyCount NO_COPIES = new BookRepository.CopyCount(0, 0);
 
@@ -17,6 +27,17 @@ class BookQueryService {
 
     BookQueryService(BookRepository books) {
         this.books = books;
+    }
+
+    PageResponse<BookCard> search(BookFilter filter, Pageable page) {
+        List<Long> ids =
+                books.findIds(
+                        filter,
+                        SqlOrder.of(page.getSort(), SORT_COLUMNS),
+                        page.getPageSize(),
+                        page.getOffset());
+        return PageResponse.of(
+                cards(ids), page.getPageNumber(), page.getPageSize(), books.count(filter));
     }
 
     /** Thẻ sách theo đúng thứ tự {@code ids}; mã không có trong CSDL bị bỏ qua. */
