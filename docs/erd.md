@@ -154,7 +154,7 @@ erDiagram
 | `reservation` | Đặt trước | Duy nhất (`reader_id`, `book_id`) khi `WAITING` hoặc `READY`. Duy nhất `copy_id` khi `READY`. `READY` thì `copy_id`, `hold_until` bắt buộc | FR-30, FR-31 |
 | `fine` | Khoản phạt, `type`: `LATE`, `DAMAGED`, `LOST` | `amount > 0`; duy nhất (`loan_item_id`, `type`); `PAID` thì `paid_at`, `paid_by` bắt buộc | FR-29, FR-34, FR-35 |
 | `notification` | Thông báo của độc giả | Duy nhất (`loan_item_id`, `type`, `due_date`): chạy lại không nhắc trùng, gia hạn xong vẫn nhắc hạn mới | FR-40, FR-41 |
-| `audit_log` | Nhật ký, chỉ thêm | `external_id` chỉ dùng cho sự kiện từ Keycloak. Ứng dụng không có lệnh sửa, xóa | FR-10 |
+| `audit_log` | Nhật ký, chỉ thêm | `external_id` chỉ dùng cho sự kiện từ Keycloak: `LOGIN` lưu mã phiên, `LOGIN_ERROR` lưu mã sự kiện. Ứng dụng không có lệnh sửa, xóa | FR-10 |
 
 ## 4. Giá trị tính ra, không lưu
 

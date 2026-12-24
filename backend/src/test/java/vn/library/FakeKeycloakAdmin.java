@@ -232,6 +232,19 @@ public final class FakeKeycloakAdmin {
             String error,
             String username,
             String clientId) {
+        addEvent(type, time, userId, ipAddress, error, username, clientId, null);
+    }
+
+    /** Như trên, thêm mã phiên: mọi {@code LOGIN} của cùng một phiên có cùng mã. */
+    public void addEvent(
+            String type,
+            Instant time,
+            String userId,
+            String ipAddress,
+            String error,
+            String username,
+            String clientId,
+            String sessionId) {
         Map<String, Object> event = new LinkedHashMap<>();
         event.put("id", UUID.randomUUID().toString());
         event.put("time", time.toEpochMilli());
@@ -242,6 +255,9 @@ public final class FakeKeycloakAdmin {
             event.put("userId", userId);
         }
         event.put("ipAddress", ipAddress);
+        if (sessionId != null) {
+            event.put("sessionId", sessionId);
+        }
         if (error != null) {
             event.put("error", error);
         }
