@@ -157,3 +157,91 @@ Chạy ngày 2026-12-25, trên bản ghép của PR 19, 20, 21, 22.
 - Ghi độc giả, tải ảnh bìa và Excel bằng thao tác trên giao diện; mới gọi qua API hoặc test tự động.
 - Keycloak trả lời quá 5 giây khi ghi người dùng: mới thử với Keycloak giả lập.
 - Firefox, Safari và điện thoại thật; mới giả lập chiều rộng 375 px.
+
+## 3. Sprint 3 (FR-23 đến FR-29, FR-32 đến FR-36)
+
+Chạy ngày 2026-12-25, trên `develop` sau khi merge PR 50 và bản sửa `CQ2-213`.
+
+| Cách kiểm | Ký hiệu | Kết quả |
+|---|---|---|
+| Test tự động backend: `./mvnw -B verify`, PostgreSQL thật qua Testcontainers | Tự động | 755 test đạt, 0 lỗi, 0 bỏ qua; phủ dòng lớp service 97,8% |
+| Test tự động frontend: `npx vitest run` | Tự động FE | 297 test đạt |
+| Script gọi API trên hệ thống chạy bằng Docker Compose, token Keycloak thật | Hệ thống | 62 mục đạt |
+| Chrome thật (Playwright), 1440 px; thêm 375 px cho SCR-05, SCR-06 | Trình duyệt | Đạt, sau khi sửa `CQ2-213` |
+| Thử đột biến bằng PIT, phần tính phạt | Đột biến | 24/24 đột biến bị phát hiện |
+
+Chỉ `FineBehaviorTest` (tính phạt) dùng đúng các ngày của năm 2027 với đồng hồ cố định. Test mượn, gia hạn và script trên hệ thống thật dùng khoảng cách ngày tương đương so với hôm nay.
+
+### FR-24, FR-25, FR-26 Quy định và lập phiếu mượn (CQ2-132)
+
+| Mã | Nội dung | Cách kiểm | Kết quả |
+|---|---|---|---|
+| TC-24-01 | API quy định theo ma trận quyền; giá trị ngoài khoảng 400; đổi `loanDays` không đổi hạn trả của phiếu đã lập | Tự động, Tự động FE, Hệ thống, Trình duyệt (SCR-17) | Đạt |
+| TC-25-01 | Độc giả vi phạm cả năm điều kiện: trả đủ năm lý do | Tự động, Hệ thống | Đạt |
+| TC-26-01 | API và SCR-10 theo ma trận quyền | Tự động, Tự động FE, Hệ thống | Đạt |
+| TC-26-02 | Sinh viên đang mượn 4: thêm 2 bị từ chối, thêm 1 được | Tự động, Hệ thống | Đạt |
+| TC-26-03 | Hạn trả bằng ngày mượn cộng `loanDays` | Tự động (`loanDays` 21), Hệ thống (`loanDays` 14) | Đạt |
+| TC-26-04 | Một mã vạch lỗi: không tạo phiếu, không bản sao nào đổi trạng thái; giao diện báo đúng dòng | Tự động, Hệ thống, Trình duyệt | Đạt |
+| TC-26-05 | Hai người cùng mượn một bản sao: đúng một phiếu | Tự động, Hệ thống | Đạt |
+
+### FR-28, FR-29 Trả sách và tính phạt (CQ2-139)
+
+| Mã | Nội dung | Cách kiểm | Kết quả |
+|---|---|---|---|
+| TC-28-01 | Hai API và SCR-11 theo ma trận quyền | Tự động, Tự động FE, Hệ thống | Đạt |
+| TC-29-01 | Trả đúng hạn: không có khoản phạt | Tự động, Hệ thống | Đạt |
+| TC-29-02 | Hạn 2027-01-18, trả 2027-01-21: 15.000 | Tự động, Hệ thống | Đạt |
+| TC-29-03 | Trễ 3 ngày và hỏng, giá 100.000: hai khoản 15.000 và 50.000 | Tự động, Hệ thống | Đạt |
+| TC-29-04 | Hỏng, giá 75.001: 37.501. Mất đúng hạn, giá 100.000: 100.000 | Tự động, Hệ thống | Đạt |
+| TC-29-05 | Trả lần hai bị từ chối, không có khoản phạt mới | Tự động, Hệ thống | Đạt |
+| TC-29-06 | Trả nhiều cuốn có một cuốn lỗi: không cuốn nào được ghi | Tự động; Hệ thống (hai cuốn) | Đạt |
+| TC-29-07 | Hai yêu cầu cùng trả một cuốn: chỉ một lần được ghi | Tự động, Hệ thống | Đạt |
+
+Mượn, trả và gia hạn chạy đồng thời trên cùng độc giả và đầu sách, 15 vòng: không có lỗi 5xx, không khóa chéo (NFR-10, Hệ thống).
+
+### FR-23, FR-32, FR-33 Dữ liệu riêng và gia hạn (CQ2-147)
+
+| Mã | Nội dung | Cách kiểm | Kết quả |
+|---|---|---|---|
+| TC-23-01 | Gửi kèm loại, hạn, trạng thái thẻ, email: các trường đó không đổi | Tự động, Hệ thống | Đạt |
+| TC-32-01 | API theo ma trận quyền; độc giả A chỉ thấy dữ liệu của A; tài khoản không có hồ sơ thấy danh sách rỗng | Tự động, Hệ thống, Trình duyệt | Đạt |
+| TC-33-01 | Hạn mới bằng hạn cũ cộng `loanDays`; lần hai bị từ chối | Tự động, Hệ thống, Trình duyệt | Đạt |
+| TC-33-02 | Đã quá hạn, đã trả, thẻ khóa, hết hạn, còn phạt: từ chối đúng lý do | Tự động, Hệ thống | Đạt |
+| TC-33-03 | A gia hạn lượt mượn của B: 404, hạn của B không đổi | Tự động, Hệ thống | Đạt |
+
+### FR-34, FR-35, FR-36 Thu tiền phạt và biên nhận (CQ2-154)
+
+| Mã | Nội dung | Cách kiểm | Kết quả |
+|---|---|---|---|
+| TC-34-01 | Ba API và SCR-13 theo ma trận quyền; `READER` 403 | Tự động, Tự động FE, Hệ thống | Đạt |
+| TC-35-01 | Thu một khoản hai lần: lần sau 409, thời điểm và người thu không đổi | Tự động, Hệ thống | Đạt |
+| TC-35-02 | Hai yêu cầu đồng thời: chỉ một lần được ghi, một dòng nhật ký | Tự động, Hệ thống | Đạt |
+| TC-35-03 | Còn nợ thì bị chặn mượn; thu xong khoản cuối thì mượn được | Hệ thống | Đạt |
+| TC-36-01 | Biên nhận khoản chưa thu: 400 | Tự động, Hệ thống | Đạt |
+| TC-36-02 | Mở PDF, xem dấu tiếng Việt và số tiền bằng mắt | Hệ thống, xem file tải về | Đạt |
+
+### Test khóa hành vi và thử đột biến (CQ2-207)
+
+- Tệp test: `backend/src/test/java/vn/library/loan/FineBehaviorTest.java`, khóa cách tính phạt khi trả sách (FR-29).
+- Công cụ: PIT 1.31.1, `pitest-junit5-plugin` 1.2.3, bộ đột biến mặc định. Lệnh, chạy trong `backend/`: `./mvnw -B -Pmutation test-compile org.pitest:pitest-maven:mutationCoverage`. Báo cáo ở `target/pit-reports`.
+- Lớp được thử: `LateFee`, `PriceFine`, `OverdueDays`, `ReturnService`, trừ năm hàm kiểm dữ liệu vào và báo lỗi (`ReturnApiTest` kiểm).
+
+| Bản test | Đột biến | Bị phát hiện | Còn sót |
+|---|---|---|---|
+| Ban đầu | 24 | 12 | 12 |
+| Sau khi bổ sung | 24 | 24 | 0 |
+
+12 đột biến còn sót lần đầu đã có test bổ sung: tra cứu theo mã vạch (3), cộng tổng phạt trong nhật ký (1), trùng lượt và đã trả (2), khóa, ghi trả, ghi nhật ký (3), kết quả trả về (1), số ngày trễ của lượt đã trả và chưa trả (2).
+
+PIT không tạo đột biến cho cách làm tròn nửa lên và phép nhân có kiểm tràn số. Hai chỗ này được giữ bằng ví dụ số: 37.501 và 15.000.
+
+### Lỗi tìm thấy
+
+- `CQ2-213`, nhẹ: ô quét mã vạch ở "Lập phiếu mượn" cao khoảng 280 px. Đã sửa, đo lại hai ô cùng cao 32 px.
+
+### Chưa kiểm chứng
+
+- Nhánh đặt trước của FR-26, FR-27, FR-29, FR-33: làm và kiểm ở Sprint 4 (`CQ2-157`, `CQ2-158`).
+- Máy quét mã vạch thật: mới gõ bằng bàn phím do Playwright điều khiển.
+- Firefox, Safari và điện thoại thật; mới giả lập chiều rộng 375 px.
+- Xuất Excel phiếu mượn (FR-39) thuộc Sprint 4.
