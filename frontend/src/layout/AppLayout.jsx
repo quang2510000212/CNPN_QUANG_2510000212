@@ -81,6 +81,7 @@ export function AppLayout({ children }) {
     isAuthUnavailable,
     authError,
     authLoopError,
+    account,
     user,
     permissions,
     login,
@@ -89,7 +90,12 @@ export function AppLayout({ children }) {
     retryAuth,
     retryAfterAuthLoop,
   } = useAuth();
-  const displayName = user?.fullName || user?.username;
+  const displayName =
+    account?.reader?.fullName?.trim() ||
+    user?.fullName?.trim() ||
+    account?.fullName?.trim() ||
+    user?.username ||
+    account?.username;
 
   const hasBreakpointInfo = Object.keys(screens).length > 0;
   const isDesktop = hasBreakpointInfo ? Boolean(screens.lg) : true;

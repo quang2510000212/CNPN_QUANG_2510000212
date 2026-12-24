@@ -558,6 +558,32 @@ describe('ReadersPage (FR-20, TC-20-01, SCR-09)', () => {
     });
   });
 
+  // FR-21, FR-23: form độc giả dùng chung quy tắc SĐT tối đa 20 ký tự, không gửi API khi vượt giới hạn.
+  it('chặn số điện thoại 21 ký tự trên form độc giả bằng câu lỗi dùng chung mà không gọi API', async () => {
+    const user = userEvent.setup({ delay: null });
+    const fetchMock = vi.fn().mockResolvedValue(createJsonResponse(SAMPLE_PAGE));
+    globalThis.fetch = fetchMock;
+
+    renderReadersRoute(['READER_VIEW', 'READER_MANAGE']);
+
+    await waitFor(() => {
+      expect(screen.getByText('Nguyễn An')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Sửa độc giả Nguyễn An' }));
+    const dialog = await screen.findByRole('dialog');
+    const phoneInput = within(dialog).getByLabelText('Số điện thoại');
+
+    await user.clear(phoneInput);
+    await user.type(phoneInput, '0'.repeat(21));
+    await user.click(within(dialog).getByRole('button', { name: 'Lưu' }));
+
+    await waitFor(() => {
+      expect(within(dialog).getByText('Số điện thoại không hợp lệ')).toBeInTheDocument();
+    });
+    expect(fetchMock.mock.calls.some(([, opts]) => opts?.method === 'PUT')).toBe(false);
+  });
+
   // FR-21, SCR-09: gia hạn thẻ chỉ nhận số nguyên từ 1 đến 48 tháng và gọi POST /api/readers/{id}/extend-card.
   it('kiểm tra số tháng nguyên 1–48 khi gia hạn thẻ và gửi POST extend-card', async () => {
     const user = userEvent.setup({ delay: null });
