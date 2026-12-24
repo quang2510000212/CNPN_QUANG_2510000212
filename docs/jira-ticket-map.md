@@ -2,7 +2,7 @@
 
 Tra số ticket ở đây, không suy đoán. Nguồn: đọc lại từ Jira `CQ2` ngày 2026-12-23. Trạng thái ticket xem trên Jira, file này không ghi.
 
-Tổng: 211 ticket, gồm 7 Epic, 41 Story, 123 Task, 40 Sub-task.
+Tổng: 198 ticket, gồm 7 Epic, 41 Story, 110 Task, 40 Sub-task. Không tính 13 ticket báo cáo đã đưa ra khỏi sprint ngày 2026-12-24.
 
 - Story và Task cùng nằm dưới Epic; Task nối với Story bằng liên kết "relates to".
 - Số trong ngoặc là Sub-task của Task đó, ví dụ (41, 42) là `CQ2-41`, `CQ2-42`.
@@ -85,31 +85,18 @@ Tổng: 211 ticket, gồm 7 Epic, 41 Story, 123 Task, 40 Sub-task.
 | [CQ2-176](https://hutech-team-zrrxvogn.atlassian.net/browse/CQ2-176) (194, 195, 196) | [QA] Kiểm thử hệ thống: đầu cuối, phân quyền, phi chức năng | 4 |
 | [CQ2-177](https://hutech-team-zrrxvogn.atlassian.net/browse/CQ2-177) | Nghiệm thu với người dùng (UAT) | 4 |
 | [CQ2-178](https://hutech-team-zrrxvogn.atlassian.net/browse/CQ2-178) | Phát hành v1.0.0, hướng dẫn cài đặt, sử dụng và sao lưu | 4 |
-| [CQ2-179](https://hutech-team-zrrxvogn.atlassian.net/browse/CQ2-179) | Báo cáo đồ án, slide và kịch bản demo | 4 |
 | [CQ2-180](https://hutech-team-zrrxvogn.atlassian.net/browse/CQ2-180) | Giai đoạn 2: bản đồ ticket Jira và quy trình đóng góp | - |
 | [CQ2-197](https://hutech-team-zrrxvogn.atlassian.net/browse/CQ2-197) | Tách file quy tắc làm việc khỏi repo code | - |
 | [CQ2-198](https://hutech-team-zrrxvogn.atlassian.net/browse/CQ2-198) | CI/CD bằng GitHub Actions theo yêu cầu CMP101 | 1 |
-| [CQ2-199](https://hutech-team-zrrxvogn.atlassian.net/browse/CQ2-199) | Nhật ký và khai báo sử dụng AI theo mẫu CMP101 | 1 |
-| [CQ2-200](https://hutech-team-zrrxvogn.atlassian.net/browse/CQ2-200) | Báo cáo: bảng phân công và mục 1.3 Cách làm việc | 1 |
-| [CQ2-201](https://hutech-team-zrrxvogn.atlassian.net/browse/CQ2-201) | Báo cáo Chương 1: hiện trạng và yêu cầu (mục 1.1, 1.2) | 2 |
-| [CQ2-202](https://hutech-team-zrrxvogn.atlassian.net/browse/CQ2-202) | Báo cáo Chương 2: sơ đồ luồng dữ liệu DFD (mục 2.1, 2.2) | 2 |
-| [CQ2-203](https://hutech-team-zrrxvogn.atlassian.net/browse/CQ2-203) | Báo cáo Chương 2: mô hình UML và bảng truy vết (mục 2.3, 2.4) | 2 |
-| [CQ2-204](https://hutech-team-zrrxvogn.atlassian.net/browse/CQ2-204) | Báo cáo Chương 3: thiết kế kiến trúc và dữ liệu (mục 3.1, 3.2) | 2 |
-| [CQ2-205](https://hutech-team-zrrxvogn.atlassian.net/browse/CQ2-205) | Báo cáo Chương 3: thiết kế giao diện và xử lý (mục 3.3, 3.4) | 2 |
-| [CQ2-206](https://hutech-team-zrrxvogn.atlassian.net/browse/CQ2-206) | Báo cáo Chương 4: cài đặt và thử nghiệm (mục 4.1, 4.2) | 3 |
 | [CQ2-207](https://hutech-team-zrrxvogn.atlassian.net/browse/CQ2-207) | [QA] Test khóa hành vi và thử đột biến | 3 |
-| [CQ2-208](https://hutech-team-zrrxvogn.atlassian.net/browse/CQ2-208) | Báo cáo Chương 4: phát hành và bảo trì (mục 4.3) | 4 |
-| [CQ2-209](https://hutech-team-zrrxvogn.atlassian.net/browse/CQ2-209) | Báo cáo Chương 5, tài liệu tham khảo và phụ lục | 4 |
-| [CQ2-210](https://hutech-team-zrrxvogn.atlassian.net/browse/CQ2-210) | Video demo sản phẩm và video hướng dẫn cài đặt | 4 |
-| [CQ2-211](https://hutech-team-zrrxvogn.atlassian.net/browse/CQ2-211) | Đóng gói bài nộp và tập vấn đáp | 4 |
 
 ## 4. Tổng theo sprint
 
 | Sprint | Story | Task | Điểm story |
 |---|---|---|---|
-| 1 | 7 | 25 | 34 |
-| 2 | 13 | 35 | 55 |
-| 3 | 12 | 30 | 43 |
-| 4 | 9 | 30 | 40 |
+| 1 | 7 | 23 | 34 |
+| 2 | 13 | 30 | 55 |
+| 3 | 12 | 29 | 43 |
+| 4 | 9 | 25 | 40 |
 
-Sprint 1 còn 8 điểm đặt ở ba Task khung (`CQ2-173`, `CQ2-174`, `CQ2-175`). `CQ2-198` đến `CQ2-211`, các ticket nghiệm thu, phát hành và hai ticket bổ sung của Sprint 4 chưa có điểm. Điểm là ước lượng ban đầu, chưa đối chiếu với tốc độ thật.
+Sprint 1 còn 8 điểm đặt ở ba Task khung (`CQ2-173`, `CQ2-174`, `CQ2-175`). `CQ2-198`, `CQ2-207`, các ticket nghiệm thu, phát hành và hai ticket bổ sung của Sprint 4 chưa có điểm. Điểm là ước lượng ban đầu, chưa đối chiếu với tốc độ thật.
