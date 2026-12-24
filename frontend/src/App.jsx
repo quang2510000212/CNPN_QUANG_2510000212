@@ -6,6 +6,7 @@ import { ApiFeedbackBridge } from './components/ApiFeedbackBridge';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { AppLayout } from './layout/AppLayout';
 import { AccountPage } from './pages/AccountPage';
+import { BookDetailPage } from './pages/BookDetailPage';
 import { CatalogPage } from './pages/CatalogPage';
 import { ForbiddenPage } from './pages/ForbiddenPage';
 import { HomePage } from './pages/HomePage';
@@ -19,6 +20,7 @@ export function AppRoutes() {
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/tra-cuu" element={<CatalogPage />} />
+        <Route path="/sach/:id" element={<BookDetailPage />} />
         <Route
           path="/tai-khoan"
           element={
