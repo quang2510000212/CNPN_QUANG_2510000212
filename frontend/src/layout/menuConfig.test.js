@@ -180,6 +180,27 @@ describe('menuConfig và filterMenuItems', () => {
     expect(userOnlyGroup.children.map((child) => child.path)).toEqual(['/quan-tri/nguoi-dung']);
   });
 
+  // FR-05, FR-32, SCR-06: mục Sách của tôi đã triển khai chỉ hiện cho người đã đăng nhập có quyền LOAN_VIEW_OWN.
+  it('hiển thị mục Sách của tôi theo quyền LOAN_VIEW_OWN ở cấu hình mặc định', () => {
+    const withLoanViewOwn = filterMenuItems(MENU_ITEMS, {
+      isAuthenticated: true,
+      permissions: ['LOAN_VIEW_OWN'],
+    });
+    expect(withLoanViewOwn.map((item) => item.path)).toContain('/sach-cua-toi');
+
+    const withoutLoanViewOwn = filterMenuItems(MENU_ITEMS, {
+      isAuthenticated: true,
+      permissions: ['BOOK_VIEW'],
+    });
+    expect(withoutLoanViewOwn.map((item) => item.path)).not.toContain('/sach-cua-toi');
+
+    const guestWithLoanViewOwn = filterMenuItems(MENU_ITEMS, {
+      isAuthenticated: false,
+      permissions: ['LOAN_VIEW_OWN'],
+    });
+    expect(guestWithLoanViewOwn.map((item) => item.path)).not.toContain('/sach-cua-toi');
+  });
+
   // FR-05, FR-28, SCR-11: mục Trả sách trong nhóm Mượn trả chỉ hiện cho người có quyền LOAN_RETURN.
   it('hiển thị mục Trả sách theo quyền LOAN_RETURN ở cấu hình mặc định (FR-28)', () => {
     const withLoanReturn = filterMenuItems(MENU_ITEMS, {
