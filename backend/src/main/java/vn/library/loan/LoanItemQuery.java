@@ -8,8 +8,10 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.List;
+import org.springframework.data.domain.Pageable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import vn.library.common.PageResponse;
 
 /** Đọc lượt mượn thành dạng trả ra API; phần SELECT và ánh xạ dùng chung cho mọi danh sách. */
 @Repository
@@ -38,6 +40,39 @@ public class LoanItemQuery {
                 .param("ids", ids.toArray(Long[]::new))
                 .query((rs, row) -> map(rs, today))
                 .list();
+    }
+
+    /**
+     * Lượt mượn của một độc giả. Đang mượn: đến hạn sớm đứng trước; còn lại: mới trả đứng trước.
+     *
+     * @param status null là tất cả
+     */
+    PageResponse<LoanItemResponse> findByReader(long readerId, LoanStatus status, Pageable page) {
+        LocalDate today = LocalDate.now(clock);
+        String where = " WHERE l.reader_id = :readerId";
+        String order = " ORDER BY li.returned_at DESC, li.id DESC";
+        if (status == LoanStatus.OPEN) {
+            where += " AND li.returned_at IS NULL";
+            order = " ORDER BY li.due_date, li.id";
+        } else if (status == LoanStatus.RETURNED) {
+            where += " AND li.returned_at IS NOT NULL";
+        }
+        long total =
+                jdbc.sql(
+                                "SELECT count(*) FROM loan_item li"
+                                        + " JOIN loan l ON l.id = li.loan_id"
+                                        + where)
+                        .param("readerId", readerId)
+                        .query(Long.class)
+                        .single();
+        List<LoanItemResponse> items =
+                jdbc.sql(SELECT + where + order + " LIMIT :limit OFFSET :offset")
+                        .param("readerId", readerId)
+                        .param("limit", page.getPageSize())
+                        .param("offset", page.getOffset())
+                        .query((rs, row) -> map(rs, today))
+                        .list();
+        return PageResponse.of(items, page.getPageNumber(), page.getPageSize(), total);
     }
 
     List<LoanItemResponse> findByLoan(long loanId) {

@@ -72,6 +72,17 @@ public class FineRepository {
                 .list();
     }
 
+    /** Tổng tiền các khoản chưa thu của một độc giả (FR-32). */
+    public long totalUnpaid(long readerId) {
+        return jdbc.sql(
+                        "SELECT COALESCE(sum(f.amount), 0)"
+                                + FROM
+                                + " WHERE r.id = :readerId AND f.status = 'UNPAID'")
+                .param("readerId", readerId)
+                .query(Long.class)
+                .single();
+    }
+
     /** Mới nhất trước; cùng thời điểm thì id lớn hơn trước để dòng không nhảy giữa các trang. */
     public PageResponse<FineResponse> search(FineFilter filter, Pageable page) {
         StringBuilder where = new StringBuilder(" WHERE 1 = 1");
