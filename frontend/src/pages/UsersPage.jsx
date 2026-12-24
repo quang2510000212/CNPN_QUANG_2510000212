@@ -1,10 +1,23 @@
-import { useCallback, useMemo, useState } from 'react';
-import { Button, Input, Select, Space, Table, Tag, Typography } from 'antd';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import {
+  App as AntdApp,
+  Button,
+  Input,
+  Popconfirm,
+  Select,
+  Space,
+  Switch,
+  Table,
+  Tag,
+  Typography,
+} from 'antd';
 import { PlusOutlined, SearchOutlined } from '@ant-design/icons';
+import { useAuth } from '../auth/authContext';
 import { ApiErrorState } from '../components/ApiErrorState';
 import { EmptyState } from '../components/EmptyState';
 import { LoadingState } from '../components/LoadingState';
 import { UserFormModal } from '../components/users/UserFormModal';
+import { UserRolesModal } from '../components/users/UserRolesModal';
 import { useRoles } from '../hooks/useRoles';
 import { DEFAULT_USERS_PAGE_SIZE, useUsers } from '../hooks/useUsers';
 import { getRoleLabel } from '../utils/accountFormatters';
@@ -37,9 +50,16 @@ function formatRoleOptionLabel(roleName) {
 }
 
 export function UsersPage() {
+  const { message } = AntdApp.useApp();
+  const { account, refreshPermissions } = useAuth();
   const [keywordDraft, setKeywordDraft] = useState('');
   const [query, setQuery] = useState(INITIAL_QUERY);
   const [modalState, setModalState] = useState({ open: false, user: null });
+  const [rolesModalUser, setRolesModalUser] = useState(null);
+  const [updatingEnabledId, setUpdatingEnabledId] = useState(null);
+  const [resettingPasswordId, setResettingPasswordId] = useState(null);
+  const isUpdatingEnabledRef = useRef(false);
+  const isResettingPasswordRef = useRef(false);
 
   const handleStepBackPage = useCallback(() => {
     setQuery((prev) => ({
@@ -49,10 +69,19 @@ export function UsersPage() {
   }, []);
 
   const { roles, isLoading: isRolesLoading } = useRoles();
-  const { items, totalItems, hasLoaded, isLoading, error, reload, addUser, editUser } = useUsers(
-    query,
-    { onStepBackPage: handleStepBackPage },
-  );
+  const {
+    items,
+    totalItems,
+    hasLoaded,
+    isLoading,
+    error,
+    reload,
+    addUser,
+    editUser,
+    changeUserEnabled,
+    changeUserRoles,
+    sendResetPasswordEmail,
+  } = useUsers(query, { onStepBackPage: handleStepBackPage });
 
   const roleOptions = useMemo(
     () =>
@@ -114,6 +143,59 @@ export function UsersPage() {
     }
   }
 
+  async function handleRolesSubmit(targetUser, nextRoles) {
+    await changeUserRoles(targetUser.id, nextRoles);
+    if (account?.id && targetUser.id === account.id) {
+      await refreshPermissions?.();
+    }
+  }
+
+  async function handleToggleEnabled(targetUser, nextEnabled) {
+    if (isUpdatingEnabledRef.current) {
+      return;
+    }
+    isUpdatingEnabledRef.current = true;
+    setUpdatingEnabledId(targetUser.id);
+
+    try {
+      await changeUserEnabled(targetUser.id, nextEnabled);
+      const successText = nextEnabled
+        ? `Đã mở khóa tài khoản ${targetUser.username}.`
+        : `Đã khóa tài khoản ${targetUser.username}.`;
+      message.success(successText);
+    } catch (err) {
+      if (err?.status !== 403) {
+        message.error(err?.message || 'Không cập nhật được trạng thái tài khoản.');
+      }
+      if (err?.status === 404) {
+        reload();
+      }
+    } finally {
+      isUpdatingEnabledRef.current = false;
+      setUpdatingEnabledId(null);
+    }
+  }
+
+  async function handleResetPassword(targetUser) {
+    if (isResettingPasswordRef.current) {
+      return;
+    }
+    isResettingPasswordRef.current = true;
+    setResettingPasswordId(targetUser.id);
+
+    try {
+      await sendResetPasswordEmail(targetUser.id);
+      message.success(`Đã gửi email đặt lại mật khẩu cho ${targetUser.username}.`);
+    } catch (err) {
+      if (err?.status !== 403) {
+        message.error(err?.message || 'Không gửi được email đặt lại mật khẩu.');
+      }
+    } finally {
+      isResettingPasswordRef.current = false;
+      setResettingPasswordId(null);
+    }
+  }
+
   const columns = [
     {
       title: 'Tên đăng nhập',
@@ -150,8 +232,60 @@ export function UsersPage() {
       title: 'Hoạt động',
       dataIndex: 'enabled',
       key: 'enabled',
-      render: (isEnabled) =>
-        isEnabled ? <Tag color="success">Đang hoạt động</Tag> : <Tag color="error">Đã khóa</Tag>,
+      render: (isEnabled, user) => {
+        const isCurrentUser = Boolean(account?.id) && user.id === account.id;
+        const isUpdating = updatingEnabledId === user.id;
+        const statusLabel = isEnabled ? 'Đang hoạt động' : 'Đã khóa';
+
+        if (isCurrentUser) {
+          return (
+            <Space direction="vertical" size={2}>
+              <Space size="small">
+                <Switch
+                  checked={Boolean(isEnabled)}
+                  disabled
+                  aria-label={`Trạng thái hoạt động của ${user.username}`}
+                />
+                <span>{statusLabel}</span>
+              </Space>
+              <Typography.Text type="secondary">
+                Không thể tự khóa tài khoản của chính mình
+              </Typography.Text>
+            </Space>
+          );
+        }
+
+        const popconfirmTitle = isEnabled
+          ? `Khóa tài khoản ${user.username}?`
+          : `Mở khóa tài khoản ${user.username}?`;
+        const popconfirmDescription = isEnabled
+          ? 'Người dùng sẽ bị đăng xuất khỏi các phiên hiện tại và không thể đăng nhập.'
+          : 'Tài khoản sẽ có thể đăng nhập trở lại.';
+        const switchLabel = isEnabled
+          ? `Khóa tài khoản ${user.username}`
+          : `Mở khóa tài khoản ${user.username}`;
+
+        return (
+          <Space size="small">
+            <Popconfirm
+              title={popconfirmTitle}
+              description={popconfirmDescription}
+              okText={isEnabled ? 'Khóa' : 'Mở khóa'}
+              cancelText="Hủy"
+              okButtonProps={isEnabled ? { danger: true } : undefined}
+              onConfirm={() => handleToggleEnabled(user, !isEnabled)}
+            >
+              <Switch
+                checked={Boolean(isEnabled)}
+                loading={isUpdating}
+                disabled={isUpdating}
+                aria-label={switchLabel}
+              />
+            </Popconfirm>
+            <span>{statusLabel}</span>
+          </Space>
+        );
+      },
     },
     {
       title: 'Ngày tạo',
@@ -164,15 +298,43 @@ export function UsersPage() {
     {
       title: 'Thao tác',
       key: 'actions',
-      render: (_value, user) => (
-        <Button
-          size="small"
-          aria-label={`Sửa người dùng ${user.username}`}
-          onClick={() => setModalState({ open: true, user })}
-        >
-          Sửa
-        </Button>
-      ),
+      render: (_value, user) => {
+        const isResetting = resettingPasswordId === user.id;
+        return (
+          <Space size="small" wrap>
+            <Button
+              size="small"
+              aria-label={`Sửa người dùng ${user.username}`}
+              onClick={() => setModalState({ open: true, user })}
+            >
+              Sửa
+            </Button>
+            <Button
+              size="small"
+              aria-label={`Đổi vai trò người dùng ${user.username}`}
+              onClick={() => setRolesModalUser(user)}
+            >
+              Đổi vai trò
+            </Button>
+            <Popconfirm
+              title={`Gửi email đặt lại mật khẩu cho ${user.username}?`}
+              description={`Hệ thống sẽ gửi liên kết đặt lại mật khẩu tới ${user.email}.`}
+              okText="Gửi email"
+              cancelText="Hủy"
+              onConfirm={() => handleResetPassword(user)}
+            >
+              <Button
+                size="small"
+                loading={isResetting}
+                disabled={isResetting}
+                aria-label={`Đặt lại mật khẩu cho ${user.username}`}
+              >
+                Đặt lại mật khẩu
+              </Button>
+            </Popconfirm>
+          </Space>
+        );
+      },
     },
   ];
 
@@ -269,6 +431,16 @@ export function UsersPage() {
           isRolesLoading={isRolesLoading}
           onSubmit={handleModalSubmit}
           onCancel={() => setModalState({ open: false, user: null })}
+        />
+      ) : null}
+
+      {rolesModalUser ? (
+        <UserRolesModal
+          user={rolesModalUser}
+          roleOptions={roleOptions}
+          isRolesLoading={isRolesLoading}
+          onSubmit={handleRolesSubmit}
+          onCancel={() => setRolesModalUser(null)}
         />
       ) : null}
     </section>

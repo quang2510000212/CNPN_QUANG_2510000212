@@ -13,3 +13,15 @@ export function createUser(payload) {
 export function updateUser(id, payload) {
   return apiClient.put(`/users/${encodeURIComponent(id)}`, payload);
 }
+
+export function updateUserEnabled(id, payload) {
+  return apiClient.put(`/users/${encodeURIComponent(id)}/enabled`, payload);
+}
+
+export function updateUserRoles(id, payload) {
+  return apiClient.put(`/users/${encodeURIComponent(id)}/roles`, payload);
+}
+
+export function resetUserPassword(id) {
+  return apiClient.post(`/users/${encodeURIComponent(id)}/reset-password`);
+}

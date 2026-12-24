@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { createUser, fetchUsers, updateUser } from '../api/usersApi';
+import {
+  createUser,
+  fetchUsers,
+  resetUserPassword,
+  updateUser,
+  updateUserEnabled,
+  updateUserRoles,
+} from '../api/usersApi';
 
 export const DEFAULT_USERS_PAGE_SIZE = 20;
 
@@ -11,7 +18,7 @@ const EMPTY_PAGE = {
   totalPages: 0,
 };
 
-/** Tải và cập nhật danh sách người dùng phân trang phía server; bỏ qua phản hồi cũ về muộn (FR-08). */
+/** Tải và cập nhật danh sách người dùng phân trang phía server; bỏ qua phản hồi cũ về muộn (FR-08, FR-09). */
 export function useUsers(params = {}, { onStepBackPage = null } = {}) {
   const { q, role, enabled, page = 0, size = DEFAULT_USERS_PAGE_SIZE } = params;
 
@@ -102,6 +109,28 @@ export function useUsers(params = {}, { onStepBackPage = null } = {}) {
     [reload],
   );
 
+  const changeUserEnabled = useCallback(
+    async (id, nextEnabled) => {
+      const updated = await updateUserEnabled(id, { enabled: nextEnabled });
+      reload();
+      return updated;
+    },
+    [reload],
+  );
+
+  const changeUserRoles = useCallback(
+    async (id, nextRoles) => {
+      const updated = await updateUserRoles(id, { roles: nextRoles });
+      reload();
+      return updated;
+    },
+    [reload],
+  );
+
+  const sendResetPasswordEmail = useCallback(async (id) => {
+    await resetUserPassword(id);
+  }, []);
+
   return {
     items: data.items,
     page: data.page,
@@ -114,5 +143,8 @@ export function useUsers(params = {}, { onStepBackPage = null } = {}) {
     reload,
     addUser,
     editUser,
+    changeUserEnabled,
+    changeUserRoles,
+    sendResetPasswordEmail,
   };
 }

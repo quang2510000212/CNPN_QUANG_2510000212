@@ -17,11 +17,11 @@ function createJsonResponse(data, status = 200) {
     ok: status >= 200 && status < 300,
     status,
     headers: new Headers({ 'content-type': 'application/json' }),
-    text: async () => JSON.stringify(data),
+    text: async () => (status === 204 ? '' : JSON.stringify(data)),
   };
 }
 
-function renderUsersRoute(permissions = ['USER_MANAGE']) {
+function renderUsersRoute(permissions = ['USER_MANAGE'], { refreshPermissions = null } = {}) {
   return render(
     <ConfigProvider
       locale={viVN}
@@ -34,6 +34,7 @@ function renderUsersRoute(permissions = ['USER_MANAGE']) {
             ...GUEST_AUTH_STATE,
             isAuthenticated: true,
             permissions,
+            refreshPermissions,
             account: {
               id: 'u-admin',
               username: 'admin',
@@ -156,9 +157,9 @@ describe('UsersPage (FR-08, TC-08-01, SCR-15)', () => {
     expect(screen.getByText('Đã khóa')).toBeInTheDocument();
 
     expect(screen.getByRole('button', { name: 'Sửa người dùng thuthu01' })).toBeEnabled();
-    expect(screen.queryByRole('switch')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Đổi vai trò/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Đặt lại mật khẩu/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: 'Khóa tài khoản thuthu01' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Đổi vai trò người dùng thuthu01' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Đặt lại mật khẩu cho thuthu01' })).toBeEnabled();
   });
 
   // FR-08, TC-08-01, SCR-15: ô từ khóa không gọi API theo từng phím; phân trang server và đổi bộ lọc từ trang 2 về trang 1; danh sách vai trò lấy từ GET /api/roles.
@@ -470,5 +471,294 @@ describe('UsersPage (FR-08, TC-08-01, SCR-15)', () => {
     await waitFor(() => {
       expect(screen.getByText('403')).toBeInTheDocument();
     });
+  });
+
+  // FR-09, TC-09-03, SCR-15: công tắc của chính mình (so bằng account.id) bị vô hiệu kèm lời giải thích nhìn thấy được; khóa/mở khóa người khác có Popconfirm, 403 không trùng, 502 hiện nguyên văn câu server, hết dòng trang cuối tự lùi trang.
+  it('vô hiệu công tắc của chính mình kèm giải thích, xác nhận khóa/mở khóa và lùi trang khi hết dòng (TC-09-03)', async () => {
+    const user = userEvent.setup();
+    const currentUserRow = {
+      id: 'u-admin',
+      username: 'admin_other_label',
+      email: 'admin@example.com',
+      firstName: 'Hệ thống',
+      lastName: 'Quản trị',
+      enabled: true,
+      roles: ['ADMIN'],
+      createdAt: '2027-01-10T08:00:00+07:00',
+    };
+    const forbiddenError = {
+      status: 403,
+      code: 'FORBIDDEN',
+      message: 'Bạn không có quyền khóa tài khoản này.',
+    };
+    const keycloakError = {
+      status: 502,
+      code: 'KEYCLOAK_UNAVAILABLE',
+      message: 'Keycloak không phản hồi, chưa có thay đổi nào được lưu.',
+    };
+
+    let toggleAttempt = 0;
+    let isUnlockedOnPageTwo = false;
+    const fetchMock = createUsersFetchMock((url, options) => {
+      if (options.method === 'PUT' && url === `/api/users/${USER_LOCKED.id}/enabled`) {
+        toggleAttempt += 1;
+        if (toggleAttempt === 1) {
+          return Promise.resolve(createJsonResponse(forbiddenError, 403));
+        }
+        if (toggleAttempt === 2) {
+          return Promise.resolve(createJsonResponse(keycloakError, 502));
+        }
+        isUnlockedOnPageTwo = true;
+        return Promise.resolve(createJsonResponse({ ...USER_LOCKED, enabled: true }));
+      }
+
+      const parsed = new URL(url, 'http://localhost');
+      const page = Number(parsed.searchParams.get('page') || 0);
+      if (page === 1) {
+        return Promise.resolve(
+          createJsonResponse({
+            items: isUnlockedOnPageTwo ? [] : [USER_LOCKED],
+            page: 1,
+            size: 20,
+            totalItems: isUnlockedOnPageTwo ? 20 : 21,
+            totalPages: isUnlockedOnPageTwo ? 1 : 2,
+          }),
+        );
+      }
+      return Promise.resolve(
+        createJsonResponse({
+          items: [currentUserRow, USER_ACTIVE],
+          page: 0,
+          size: 20,
+          totalItems: isUnlockedOnPageTwo ? 20 : 21,
+          totalPages: isUnlockedOnPageTwo ? 1 : 2,
+        }),
+      );
+    });
+    globalThis.fetch = fetchMock;
+
+    renderUsersRoute(['USER_MANAGE']);
+
+    await waitFor(() => {
+      expect(screen.getByText('admin_other_label')).toBeInTheDocument();
+    });
+
+    const selfSwitch = screen.getByRole('switch', {
+      name: 'Trạng thái hoạt động của admin_other_label',
+    });
+    expect(selfSwitch).toBeDisabled();
+    expect(screen.getByText('Không thể tự khóa tài khoản của chính mình')).toBeInTheDocument();
+
+    await user.click(screen.getByTitle('2'));
+    await waitFor(() => {
+      expect(screen.getByText('docgia01')).toBeInTheDocument();
+    });
+
+    const unlockSwitch = screen.getByRole('switch', { name: 'Mở khóa tài khoản docgia01' });
+    await user.click(unlockSwitch);
+    expect(toggleAttempt).toBe(0);
+    await user.click(await screen.findByRole('button', { name: 'Mở khóa' }));
+
+    await waitFor(() => {
+      expect(screen.getAllByText('Bạn không có quyền khóa tài khoản này.')).toHaveLength(1);
+    });
+
+    await user.click(unlockSwitch);
+    await user.click(await screen.findByRole('button', { name: 'Mở khóa' }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText('Keycloak không phản hồi, chưa có thay đổi nào được lưu.'),
+      ).toBeInTheDocument();
+    });
+
+    await user.click(unlockSwitch);
+    await user.click(await screen.findByRole('button', { name: 'Mở khóa' }));
+
+    await waitFor(() => {
+      expect(screen.getByText('admin_other_label')).toBeInTheDocument();
+    });
+
+    const putCall = fetchMock.mock.calls.find(([, opts]) => opts?.method === 'PUT');
+    expect(JSON.parse(putCall[1].body)).toEqual({ enabled: true });
+
+    const userGetPages = fetchMock.mock.calls
+      .filter(([url, opts]) => {
+        const method = opts?.method || 'GET';
+        return url.startsWith('/api/users') && method === 'GET';
+      })
+      .map(([url]) => new URL(url, 'http://localhost').searchParams.get('page'));
+    expect(userGetPages[userGetPages.length - 1]).toBe('0');
+  });
+
+  // FR-09, CH-08, TC-09-03, SCR-15: đổi vai trò yêu cầu ít nhất một vai trò, hiện nguyên văn lỗi tự bỏ ADMIN (400) / vượt quyền (403 không trùng) / 502 và gọi refreshPermissions khi đổi vai trò của chính mình.
+  it('đổi vai trò xử lý lỗi tự bỏ ADMIN, vượt quyền 403, 502 và gọi refreshPermissions cho chính mình (TC-09-03)', async () => {
+    const user = userEvent.setup();
+    const refreshPermissions = vi.fn().mockResolvedValue(undefined);
+    const currentUserRow = {
+      id: 'u-admin',
+      username: 'admin',
+      email: 'admin@example.com',
+      firstName: 'Hệ thống',
+      lastName: 'Quản trị',
+      enabled: true,
+      roles: ['ADMIN'],
+      createdAt: '2027-01-10T08:00:00+07:00',
+    };
+    const removeOwnAdminError = {
+      status: 400,
+      code: 'CANNOT_REMOVE_OWN_ADMIN',
+      message: 'Không thể tự thu hồi vai trò ADMIN của chính mình.',
+      errors: [],
+    };
+    const escalationError = {
+      status: 403,
+      code: 'FORBIDDEN',
+      message: 'Không được gán vai trò có quyền mà bạn không có.',
+      errors: [],
+    };
+    const keycloakError = {
+      status: 502,
+      code: 'KEYCLOAK_UNAVAILABLE',
+      message: 'Máy chủ Keycloak tạm thời không phản hồi.',
+      errors: [],
+    };
+
+    let selfRolePutCount = 0;
+    const fetchMock = createUsersFetchMock((url, options) => {
+      if (options.method === 'PUT' && url === '/api/users/u-admin/roles') {
+        selfRolePutCount += 1;
+        if (selfRolePutCount === 1) {
+          return Promise.resolve(createJsonResponse(removeOwnAdminError, 400));
+        }
+        if (selfRolePutCount === 2) {
+          return Promise.resolve(createJsonResponse(escalationError, 403));
+        }
+        if (selfRolePutCount === 3) {
+          return Promise.resolve(createJsonResponse(keycloakError, 502));
+        }
+        return Promise.resolve(
+          createJsonResponse({ ...currentUserRow, roles: ['ADMIN', 'LIBRARIAN'] }),
+        );
+      }
+      if (options.method === 'PUT' && url === `/api/users/${USER_ACTIVE.id}/roles`) {
+        return Promise.resolve(createJsonResponse({ ...USER_ACTIVE, roles: ['READER'] }));
+      }
+      return Promise.resolve(
+        createJsonResponse({
+          items: [currentUserRow, USER_ACTIVE],
+          page: 0,
+          size: 20,
+          totalItems: 2,
+          totalPages: 1,
+        }),
+      );
+    });
+    globalThis.fetch = fetchMock;
+
+    renderUsersRoute(['USER_MANAGE'], { refreshPermissions });
+
+    await waitFor(() => {
+      expect(screen.getByText('admin')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Đổi vai trò người dùng admin' }));
+    const dialog = await screen.findByRole('dialog');
+    const rolesCombobox = within(dialog).getByRole('combobox', { name: 'Vai trò' });
+    const saveButton = within(dialog).getByRole('button', { name: 'Lưu' });
+
+    await user.click(rolesCombobox);
+    await user.keyboard('{Backspace}');
+    await user.click(saveButton);
+    await waitFor(() => {
+      expect(within(dialog).getByText('Vui lòng chọn ít nhất một vai trò.')).toBeInTheDocument();
+    });
+    expect(selfRolePutCount).toBe(0);
+
+    await user.click(rolesCombobox);
+    await user.click(await screen.findByTitle('LIBRARIAN (Thủ thư)'));
+    await user.click(saveButton);
+
+    await waitFor(() => {
+      expect(
+        screen.getByText('Không thể tự thu hồi vai trò ADMIN của chính mình.'),
+      ).toBeInTheDocument();
+    });
+
+    await user.click(saveButton);
+    await waitFor(() => {
+      expect(screen.getAllByText('Không được gán vai trò có quyền mà bạn không có.')).toHaveLength(
+        1,
+      );
+    });
+
+    await user.click(saveButton);
+    await waitFor(() => {
+      expect(screen.getByText('Máy chủ Keycloak tạm thời không phản hồi.')).toBeInTheDocument();
+    });
+
+    await user.click(rolesCombobox);
+    await user.click(await screen.findByTitle('ADMIN (Quản trị viên)'));
+    await user.click(saveButton);
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    expect(refreshPermissions).toHaveBeenCalledTimes(1);
+
+    await user.click(screen.getByRole('button', { name: 'Đổi vai trò người dùng thuthu01' }));
+    const otherDialog = await screen.findByRole('dialog');
+    await user.click(within(otherDialog).getByRole('button', { name: 'Lưu' }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    expect(refreshPermissions).toHaveBeenCalledTimes(1);
+  });
+
+  // FR-09, SCR-15: đặt lại mật khẩu có Popconfirm xác nhận, gọi POST /api/users/{id}/reset-password (204) và hiện câu lỗi 502 từ server.
+  it('xác nhận trước khi đặt lại mật khẩu, hiện lỗi 502 và gửi POST reset-password 204', async () => {
+    const user = userEvent.setup();
+    const keycloakError = {
+      status: 502,
+      code: 'KEYCLOAK_UNAVAILABLE',
+      message: 'Không thể gửi email vì Keycloak không phản hồi.',
+    };
+    let resetCalls = 0;
+    globalThis.fetch = createUsersFetchMock((url, options) => {
+      if (options.method === 'POST' && url === `/api/users/${USER_ACTIVE.id}/reset-password`) {
+        resetCalls += 1;
+        if (resetCalls === 1) {
+          return Promise.resolve(createJsonResponse(keycloakError, 502));
+        }
+        return Promise.resolve(createJsonResponse(undefined, 204));
+      }
+      return Promise.resolve(createJsonResponse(SAMPLE_USERS_PAGE));
+    });
+
+    renderUsersRoute(['USER_MANAGE']);
+
+    await waitFor(() => {
+      expect(screen.getByText('thuthu01')).toBeInTheDocument();
+    });
+
+    const resetButton = screen.getByRole('button', { name: 'Đặt lại mật khẩu cho thuthu01' });
+    await user.click(resetButton);
+    expect(resetCalls).toBe(0);
+    await user.click(await screen.findByRole('button', { name: 'Gửi email' }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText('Không thể gửi email vì Keycloak không phản hồi.'),
+      ).toBeInTheDocument();
+    });
+
+    await user.click(resetButton);
+    await user.click(await screen.findByRole('button', { name: 'Gửi email' }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Đã gửi email đặt lại mật khẩu cho thuthu01.')).toBeInTheDocument();
+    });
+    expect(resetCalls).toBe(2);
   });
 });
