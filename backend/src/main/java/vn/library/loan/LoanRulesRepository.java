@@ -13,11 +13,40 @@ public class LoanRulesRepository {
         this.jdbc = jdbc;
     }
 
+    private static final String SELECT =
+            "SELECT loan_days, max_books_student, max_books_lecturer, fine_per_day,"
+                    + " damage_fine_rate, lost_fine_rate, hold_days, max_renewals"
+                    + " FROM loan_rules WHERE id = 1";
+
     public LoanRules current() {
-        return jdbc.sql(
-                        "SELECT loan_days, max_books_student, max_books_lecturer, fine_per_day,"
-                                + " damage_fine_rate, lost_fine_rate, hold_days, max_renewals"
-                                + " FROM loan_rules WHERE id = 1")
+        return select(SELECT);
+    }
+
+    /** Đọc và khóa dòng quy định tới hết giao dịch, để hai lần lưu nối tiếp nhau (NFR-10). */
+    LoanRules currentForUpdate() {
+        return select(SELECT + " FOR UPDATE");
+    }
+
+    void update(LoanRules rules) {
+        jdbc.sql(
+                        "UPDATE loan_rules SET loan_days = ?, max_books_student = ?,"
+                                + " max_books_lecturer = ?, fine_per_day = ?, damage_fine_rate = ?,"
+                                + " lost_fine_rate = ?, hold_days = ?, max_renewals = ?,"
+                                + " updated_at = now() WHERE id = 1")
+                .params(
+                        rules.loanDays(),
+                        rules.maxBooksStudent(),
+                        rules.maxBooksLecturer(),
+                        rules.finePerDay(),
+                        rules.damageFineRate(),
+                        rules.lostFineRate(),
+                        rules.holdDays(),
+                        rules.maxRenewals())
+                .update();
+    }
+
+    private LoanRules select(String sql) {
+        return jdbc.sql(sql)
                 .query(
                         (rs, row) ->
                                 new LoanRules(

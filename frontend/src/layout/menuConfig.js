@@ -34,7 +34,7 @@ export const MENU_ITEMS = [
     path: '/sach-cua-toi',
     iconKey: 'read',
     permission: 'LOAN_VIEW_OWN',
-    isImplemented: false,
+    isImplemented: true,
   },
   {
     key: 'books',
@@ -70,21 +70,21 @@ export const MENU_ITEMS = [
         label: 'Lập phiếu mượn',
         path: '/muon-tra/muon',
         permission: 'LOAN_CREATE',
-        isImplemented: false,
+        isImplemented: true,
       },
       {
         key: 'loan-return',
         label: 'Trả sách',
         path: '/muon-tra/tra',
         permission: 'LOAN_RETURN',
-        isImplemented: false,
+        isImplemented: true,
       },
       {
         key: 'loans-reservations',
         label: 'Phiếu mượn và đặt trước',
         path: '/muon-tra/phieu',
         permission: 'LOAN_CREATE',
-        isImplemented: false,
+        isImplemented: true,
       },
       {
         key: 'fines',
