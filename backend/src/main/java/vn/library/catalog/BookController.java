@@ -1,6 +1,7 @@
 package vn.library.catalog;
 
 import jakarta.validation.Valid;
+import java.util.List;
 import java.util.Set;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -40,6 +41,16 @@ class BookController {
             @RequestParam(required = false) String sort) {
         return queries.search(
                 filter, PageQuery.of(page, size, sort, SORTABLE_FIELDS, "createdAt,desc"));
+    }
+
+    @GetMapping("/{id}")
+    BookDetail detail(@PathVariable long id) {
+        return queries.detail(id).orElseThrow(CatalogErrors::notFound);
+    }
+
+    @GetMapping("/{id}/similar")
+    List<BookCard> similar(@PathVariable long id, @RequestParam(required = false) Integer limit) {
+        return queries.similar(id, limit);
     }
 
     @PostMapping

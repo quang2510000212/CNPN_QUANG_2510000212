@@ -7,6 +7,7 @@ import java.util.Objects;
 import java.util.Optional;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import vn.library.common.ErrorResponse;
 import vn.library.common.PageResponse;
 
 /** Phần đọc sách: dựng thẻ sách và chi tiết sách bằng vài câu truy vấn theo lô, không N+1. */
@@ -21,6 +22,8 @@ class BookQueryService {
                     "createdAt", "b.created_at",
                     "id", "b.id");
 
+    private static final int DEFAULT_SIMILAR = 8;
+    private static final int MAX_SIMILAR = 20;
     private static final BookRepository.CopyCount NO_COPIES = new BookRepository.CopyCount(0, 0);
 
     private final BookRepository books;
@@ -52,6 +55,23 @@ class BookQueryService {
                 .filter(Objects::nonNull)
                 .map(row -> toCard(row, authors, copies))
                 .toList();
+    }
+
+    /**
+     * Sách tương tự (FR-16): {@code limit} mặc định 8, lớn hơn 20 thì cắt về 20, nhỏ hơn 1 là 400.
+     */
+    List<BookCard> similar(long id, Integer limit) {
+        int count = limit == null ? DEFAULT_SIMILAR : Math.min(limit, MAX_SIMILAR);
+        if (count < 1) {
+            throw CatalogErrors.invalid(
+                    List.of(
+                            new ErrorResponse.FieldDetail(
+                                    "limit", "Min", "Số sách tối thiểu là 1")));
+        }
+        if (books.findRow(id).isEmpty()) {
+            throw CatalogErrors.notFound();
+        }
+        return cards(books.findSimilarIds(id, count));
     }
 
     Optional<BookDetail> detail(long id) {

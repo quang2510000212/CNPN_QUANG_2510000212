@@ -131,6 +131,29 @@ class BookRepository {
                 .single();
     }
 
+    /**
+     * Sách cùng thể loại hoặc chung ít nhất một tác giả, không gồm chính nó. Sách khớp cả hai điều
+     * kiện đứng trước, rồi mới nhất trước.
+     */
+    List<Long> findSimilarIds(long id, int limit) {
+        return jdbc.sql(
+                        "WITH shared AS (SELECT DISTINCT x.book_id FROM book_author x"
+                                + " JOIN book_author y ON y.author_id = x.author_id"
+                                + " WHERE y.book_id = :id AND x.book_id <> :id),"
+                                + " same AS (SELECT b.id, b.created_at,"
+                                + " (b.category_id = (SELECT category_id FROM book WHERE id = :id))"
+                                + " AS same_category,"
+                                + " (b.id IN (SELECT book_id FROM shared)) AS same_author"
+                                + " FROM book b WHERE b.id <> :id)"
+                                + " SELECT id FROM same WHERE same_category OR same_author"
+                                + " ORDER BY (same_category::int + same_author::int) DESC,"
+                                + " created_at DESC, id DESC LIMIT :limit")
+                .param("id", id)
+                .param("limit", limit)
+                .query(Long.class)
+                .list();
+    }
+
     Optional<BookRow> findRow(long id) {
         return findRows(List.of(id)).stream().findFirst();
     }
