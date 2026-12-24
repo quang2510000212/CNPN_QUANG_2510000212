@@ -146,13 +146,13 @@ describe('booksApi (FR-12, FR-13)', () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(
-        new Response(new Blob(['xlsx']), {
+        new Response('xlsx', {
           status: 200,
           headers: { 'content-disposition': 'attachment; filename="books.xlsx"' },
         }),
       )
       .mockResolvedValueOnce(
-        new Response(new Blob(['tpl']), {
+        new Response('tpl', {
           status: 200,
           headers: { 'content-disposition': 'attachment; filename="template.xlsx"' },
         }),
