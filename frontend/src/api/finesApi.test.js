@@ -45,7 +45,9 @@ describe('finesApi.downloadFineReceipt (FR-36)', () => {
     expect(init.signal).toBe(controller.signal);
 
     expect(result.filename).toBe('bien-nhan-102.pdf');
-    expect(result.blob).toBeInstanceOf(Blob);
+    // Không so lớp Blob: Response của Node và jsdom có thể dùng hai lớp Blob khác nhau.
+    expect(result.blob.type).toBe('application/pdf');
+    expect(result.blob.size).toBe('%PDF-1.4'.length);
     expect(createObjectUrlMock).toHaveBeenCalledTimes(1);
     expect(clickSpy).toHaveBeenCalledTimes(1);
     expect(revokeObjectUrlMock).toHaveBeenCalledTimes(1);

@@ -1,25 +1,74 @@
-import { useState } from 'react';
-import { Card, Grid, Pagination, Spin, Table, Tag, Typography } from 'antd';
+import { useCallback, useState } from 'react';
+import { Alert, App as AntdApp, Card, Grid, Pagination, Spin, Table, Tag, Typography } from 'antd';
+import { usePermission } from '../../auth/authContext';
 import { DEFAULT_MY_BOOKS_PAGE_SIZE, useMyLoanItems } from '../../hooks/useMyLoanItems';
 import { formatDateVn } from '../../utils/accountFormatters';
 import { ApiErrorState } from '../ApiErrorState';
 import { BookCover } from '../BookCover';
 import { EmptyState } from '../EmptyState';
 import { LoadingState } from '../LoadingState';
+import { LoanRenewAction } from './LoanRenewAction';
 import { getLoanItemStatusMeta } from './myBooksHelpers';
 import './MyBooks.css';
 
 export function OpenLoansTab() {
   const [page, setPage] = useState(0);
+  const { message } = AntdApp.useApp();
+  const canRenewOwn = usePermission('LOAN_RENEW_OWN');
   const screens = Grid.useBreakpoint();
   const hasBreakpointInfo = Object.keys(screens).length > 0;
   const isDesktop = hasBreakpointInfo ? Boolean(screens.lg) : true;
 
-  const { items, size, totalItems, hasLoaded, isLoading, error, reload } = useMyLoanItems({
+  const {
+    items,
+    size,
+    totalItems,
+    hasLoaded,
+    isLoading,
+    error,
+    reload,
+    renewingItemId,
+    renewError,
+    clearRenewError,
+    renewLoanItem,
+  } = useMyLoanItems({
     status: 'OPEN',
     page,
     size: DEFAULT_MY_BOOKS_PAGE_SIZE,
   });
+
+  const handleRenew = useCallback(
+    (item) =>
+      renewLoanItem(item.id, {
+        onSuccess: (updatedItem) => {
+          message.success(`Đã gia hạn, hạn trả mới ${formatDateVn(updatedItem.dueDate)}`);
+        },
+      }),
+    [message, renewLoanItem],
+  );
+
+  const isRenewBusy = renewingItemId !== null || isLoading;
+
+  const renewErrorAlert =
+    canRenewOwn && renewError ? (
+      <Alert
+        className="my-books-renew-error"
+        type="error"
+        showIcon
+        closable
+        message={renewError.message}
+        description={
+          renewError.details.length > 0 ? (
+            <ul className="my-books-renew-error-list">
+              {renewError.details.map((detail, index) => (
+                <li key={`${index}-${detail}`}>{detail}</li>
+              ))}
+            </ul>
+          ) : null
+        }
+        onClose={clearRenewError}
+      />
+    ) : null;
 
   if (error) {
     return (
@@ -36,7 +85,12 @@ export function OpenLoansTab() {
   }
 
   if (!isLoading && items.length === 0) {
-    return <EmptyState description="Bạn chưa mượn cuốn sách nào" />;
+    return (
+      <>
+        {renewErrorAlert}
+        <EmptyState description="Bạn chưa mượn cuốn sách nào" />
+      </>
+    );
   }
 
   const columns = [
@@ -91,90 +145,122 @@ export function OpenLoansTab() {
       align: 'right',
       render: (renewalCount) => renewalCount ?? 0,
     },
+    ...(canRenewOwn
+      ? [
+          {
+            title: 'Thao tác',
+            key: 'actions',
+            render: (_, item) => (
+              <LoanRenewAction
+                item={item}
+                isRenewing={renewingItemId === item.id}
+                isBusy={isRenewBusy}
+                layout="table"
+                onRenew={handleRenew}
+              />
+            ),
+          },
+        ]
+      : []),
   ];
 
   if (isDesktop) {
     return (
-      <Table
-        rowKey="id"
-        columns={columns}
-        dataSource={items}
-        loading={isLoading}
-        scroll={{ x: 'max-content' }}
-        pagination={{
-          current: page + 1,
-          pageSize: size,
-          total: totalItems,
-          showSizeChanger: false,
-          showTotal: (total) => `Tổng ${total} cuốn đang mượn`,
-          onChange: (nextCurrent) => setPage(Math.max(0, nextCurrent - 1)),
-        }}
-      />
+      <>
+        {renewErrorAlert}
+        <Table
+          rowKey="id"
+          columns={columns}
+          dataSource={items}
+          loading={isLoading}
+          scroll={{ x: 'max-content' }}
+          pagination={{
+            current: page + 1,
+            pageSize: size,
+            total: totalItems,
+            showSizeChanger: false,
+            showTotal: (total) => `Tổng ${total} cuốn đang mượn`,
+            onChange: (nextCurrent) => setPage(Math.max(0, nextCurrent - 1)),
+          }}
+        />
+      </>
     );
   }
 
   return (
-    <Spin spinning={isLoading}>
-      <div className="my-books-card-list">
-        {items.map((item) => {
-          const statusMeta = getLoanItemStatusMeta(item.daysRemaining);
-          const bookTitle = item.book?.title || '—';
-          return (
-            <Card key={item.id} size="small" className="my-books-card">
-              <div className="my-books-card-top">
-                <div className="my-books-card-cover">
-                  <BookCover
-                    coverUrl={item.book?.coverUrl}
-                    title={item.book?.title || ''}
-                    width={52}
-                  />
-                </div>
-                <div className="my-books-card-heading">
-                  <Typography.Text strong className="my-books-card-title">
-                    {bookTitle}
-                  </Typography.Text>
-                  <Typography.Text type="secondary">
-                    {`Mã bản sao: ${item.barcode || '—'}`}
-                  </Typography.Text>
-                  <div>
-                    <Tag color={statusMeta.color}>{statusMeta.label}</Tag>
+    <>
+      {renewErrorAlert}
+      <Spin spinning={isLoading}>
+        <div className="my-books-card-list">
+          {items.map((item) => {
+            const statusMeta = getLoanItemStatusMeta(item.daysRemaining);
+            const bookTitle = item.book?.title || '—';
+            return (
+              <Card key={item.id} size="small" className="my-books-card">
+                <div className="my-books-card-top">
+                  <div className="my-books-card-cover">
+                    <BookCover
+                      coverUrl={item.book?.coverUrl}
+                      title={item.book?.title || ''}
+                      width={52}
+                    />
+                  </div>
+                  <div className="my-books-card-heading">
+                    <Typography.Text strong className="my-books-card-title">
+                      {bookTitle}
+                    </Typography.Text>
+                    <Typography.Text type="secondary">
+                      {`Mã bản sao: ${item.barcode || '—'}`}
+                    </Typography.Text>
+                    <div>
+                      <Tag color={statusMeta.color}>{statusMeta.label}</Tag>
+                    </div>
                   </div>
                 </div>
-              </div>
-              <div className="my-books-card-meta">
-                <div className="my-books-card-field">
-                  <span className="my-books-card-label">Ngày mượn</span>
-                  <span className="my-books-card-value">
-                    {item.borrowedDate ? formatDateVn(item.borrowedDate) : '—'}
-                  </span>
+                <div className="my-books-card-meta">
+                  <div className="my-books-card-field">
+                    <span className="my-books-card-label">Ngày mượn</span>
+                    <span className="my-books-card-value">
+                      {item.borrowedDate ? formatDateVn(item.borrowedDate) : '—'}
+                    </span>
+                  </div>
+                  <div className="my-books-card-field">
+                    <span className="my-books-card-label">Hạn trả</span>
+                    <span className="my-books-card-value">
+                      {item.dueDate ? formatDateVn(item.dueDate) : '—'}
+                    </span>
+                  </div>
+                  <div className="my-books-card-field">
+                    <span className="my-books-card-label">Số lần gia hạn</span>
+                    <span className="my-books-card-value">{item.renewalCount ?? 0}</span>
+                  </div>
                 </div>
-                <div className="my-books-card-field">
-                  <span className="my-books-card-label">Hạn trả</span>
-                  <span className="my-books-card-value">
-                    {item.dueDate ? formatDateVn(item.dueDate) : '—'}
-                  </span>
-                </div>
-                <div className="my-books-card-field">
-                  <span className="my-books-card-label">Số lần gia hạn</span>
-                  <span className="my-books-card-value">{item.renewalCount ?? 0}</span>
-                </div>
-              </div>
-            </Card>
-          );
-        })}
-      </div>
-      {totalItems > size ? (
-        <div className="my-books-pagination">
-          <Pagination
-            current={page + 1}
-            pageSize={size}
-            total={totalItems}
-            showSizeChanger={false}
-            size="small"
-            onChange={(nextCurrent) => setPage(Math.max(0, nextCurrent - 1))}
-          />
+                {canRenewOwn ? (
+                  <LoanRenewAction
+                    item={item}
+                    isRenewing={renewingItemId === item.id}
+                    isBusy={isRenewBusy}
+                    layout="card"
+                    onRenew={handleRenew}
+                  />
+                ) : null}
+              </Card>
+            );
+          })}
         </div>
-      ) : null}
-    </Spin>
+        {totalItems > size ? (
+          <div className="my-books-pagination">
+            <Pagination
+              current={page + 1}
+              pageSize={size}
+              total={totalItems}
+              showSizeChanger={false}
+              size="small"
+              onChange={(nextCurrent) => setPage(Math.max(0, nextCurrent - 1))}
+            />
+          </div>
+        ) : null}
+      </Spin>
+    </>
   );
 }
