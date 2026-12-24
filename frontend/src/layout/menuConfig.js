@@ -134,7 +134,7 @@ export const MENU_ITEMS = [
         label: 'Nhật ký',
         path: '/quan-tri/nhat-ky',
         permission: 'AUDIT_VIEW',
-        isImplemented: false,
+        isImplemented: true,
       },
     ],
   },

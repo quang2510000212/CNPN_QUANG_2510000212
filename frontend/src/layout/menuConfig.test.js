@@ -125,4 +125,21 @@ describe('menuConfig và filterMenuItems', () => {
     const roleOnlyGroup = withoutUserManage.find((item) => item.key === 'admin');
     expect(roleOnlyGroup.children.map((child) => child.path)).toEqual(['/quan-tri/vai-tro']);
   });
+
+  // FR-05, FR-10, TC-10-01: mục Nhật ký trong nhóm Quản trị chỉ hiện cho người có quyền AUDIT_VIEW.
+  it('hiển thị mục Nhật ký theo quyền AUDIT_VIEW ở cấu hình mặc định (TC-10-01)', () => {
+    const withAuditView = filterMenuItems(MENU_ITEMS, {
+      isAuthenticated: true,
+      permissions: ['AUDIT_VIEW'],
+    });
+    const adminGroup = withAuditView.find((item) => item.key === 'admin');
+    expect(adminGroup.children.map((child) => child.path)).toEqual(['/quan-tri/nhat-ky']);
+
+    const withoutAuditView = filterMenuItems(MENU_ITEMS, {
+      isAuthenticated: true,
+      permissions: ['USER_MANAGE'],
+    });
+    const userOnlyGroup = withoutAuditView.find((item) => item.key === 'admin');
+    expect(userOnlyGroup.children.map((child) => child.path)).toEqual(['/quan-tri/nguoi-dung']);
+  });
 });

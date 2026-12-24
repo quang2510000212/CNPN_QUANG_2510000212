@@ -6,6 +6,7 @@ import { ApiFeedbackBridge } from './components/ApiFeedbackBridge';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { AppLayout } from './layout/AppLayout';
 import { AccountPage } from './pages/AccountPage';
+import { AuditLogsPage } from './pages/AuditLogsPage';
 import { BookDetailPage } from './pages/BookDetailPage';
 import { CatalogPage } from './pages/CatalogPage';
 import { ForbiddenPage } from './pages/ForbiddenPage';
@@ -52,6 +53,14 @@ export function AppRoutes() {
           element={
             <ProtectedRoute permission="ROLE_MANAGE">
               <RolesPermissionsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/quan-tri/nhat-ky"
+          element={
+            <ProtectedRoute permission="AUDIT_VIEW">
+              <AuditLogsPage />
             </ProtectedRoute>
           }
         />
