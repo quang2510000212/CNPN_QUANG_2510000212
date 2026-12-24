@@ -70,7 +70,7 @@ export const MENU_ITEMS = [
         label: 'Lập phiếu mượn',
         path: '/muon-tra/muon',
         permission: 'LOAN_CREATE',
-        isImplemented: false,
+        isImplemented: true,
       },
       {
         key: 'loan-return',

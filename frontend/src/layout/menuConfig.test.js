@@ -31,12 +31,19 @@ describe('menuConfig và filterMenuItems', () => {
       isAuthenticated: true,
       permissions: ['BOOK_VIEW', 'LOAN_CREATE'],
     });
-    expect(readerItems.map((item) => ({ label: item.label, path: item.path }))).toEqual([
-      { label: 'Trang chủ', path: '/' },
-      { label: 'Tra cứu sách', path: '/tra-cuu' },
-      { label: 'Tài khoản và thông báo', path: '/tai-khoan' },
-      { label: 'Quản lý sách', path: '/quan-ly/sach' },
+    expect(readerItems.map((item) => item.key)).toEqual([
+      'home',
+      'catalog',
+      'account',
+      'books',
+      'circulation',
     ]);
+    const circulationGroup = readerItems.find((item) => item.key === 'circulation');
+    const circulationItems = circulationGroup.children.map((child) => ({
+      label: child.label,
+      path: child.path,
+    }));
+    expect(circulationItems).toEqual([{ label: 'Lập phiếu mượn', path: '/muon-tra/muon' }]);
 
     const adminItems = filterMenuItems(MENU_ITEMS, {
       isAuthenticated: true,
@@ -169,5 +176,21 @@ describe('menuConfig và filterMenuItems', () => {
     });
     const userOnlyGroup = withoutAuditView.find((item) => item.key === 'admin');
     expect(userOnlyGroup.children.map((child) => child.path)).toEqual(['/quan-tri/nguoi-dung']);
+  });
+
+  // FR-05, FR-25, SCR-10: mục Lập phiếu mượn trong nhóm Mượn trả chỉ hiện cho người đã đăng nhập có quyền LOAN_CREATE.
+  it('hiển thị mục Lập phiếu mượn theo quyền LOAN_CREATE ở cấu hình mặc định', () => {
+    const withLoanCreate = filterMenuItems(MENU_ITEMS, {
+      isAuthenticated: true,
+      permissions: ['LOAN_CREATE'],
+    });
+    const circulationGroup = withLoanCreate.find((item) => item.key === 'circulation');
+    expect(circulationGroup.children.map((child) => child.path)).toEqual(['/muon-tra/muon']);
+
+    const withoutLoanCreate = filterMenuItems(MENU_ITEMS, {
+      isAuthenticated: true,
+      permissions: ['BOOK_VIEW'],
+    });
+    expect(withoutLoanCreate.map((item) => item.key)).not.toContain('circulation');
   });
 });
