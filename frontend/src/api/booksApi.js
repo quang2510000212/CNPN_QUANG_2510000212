@@ -27,3 +27,25 @@ export function uploadBookCover(id, file) {
   formData.append('file', file);
   return apiClient.put(`/books/${encodeURIComponent(id)}/cover`, formData);
 }
+
+export function fetchBookCopies(bookId, { signal } = {}) {
+  return apiClient.get(`/books/${encodeURIComponent(bookId)}/copies`, { signal });
+}
+
+export function createBookCopy(bookId, { barcode, shelfLocation }) {
+  return apiClient.post(`/books/${encodeURIComponent(bookId)}/copies`, {
+    barcode,
+    shelfLocation,
+  });
+}
+
+export function updateBookCopy(copyId, { shelfLocation, status }) {
+  return apiClient.put(`/copies/${encodeURIComponent(copyId)}`, {
+    shelfLocation,
+    status,
+  });
+}
+
+export function deleteBookCopy(copyId) {
+  return apiClient.del(`/copies/${encodeURIComponent(copyId)}`);
+}

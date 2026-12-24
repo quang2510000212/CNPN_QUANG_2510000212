@@ -1,10 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   createBook,
+  createBookCopy,
   deleteBook,
+  deleteBookCopy,
   fetchBook,
+  fetchBookCopies,
   fetchBooks,
   updateBook,
+  updateBookCopy,
   uploadBookCover,
 } from './booksApi';
 
@@ -76,5 +80,55 @@ describe('booksApi (FR-12, FR-13)', () => {
     const body = fetchMock.mock.calls[0][1].body;
     expect(body).toBeInstanceOf(FormData);
     expect(body.get('file')).toBe(file);
+  });
+
+  // FR-14, Hợp đồng API mục 4: gọi đúng GET/POST /api/books/{id}/copies và PUT/DELETE /api/copies/{id}.
+  it('gọi đúng GET, POST, PUT, DELETE cho bản sao sách', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify([])))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            id: 3,
+            barcode: 'BC001',
+            shelfLocation: 'Kệ A1',
+            status: 'AVAILABLE',
+          }),
+          { status: 201 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ id: 3, barcode: 'BC001', shelfLocation: null, status: 'RESERVED' }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await fetchBookCopies(12);
+    await createBookCopy(12, { barcode: 'BC001', shelfLocation: 'Kệ A1' });
+    await updateBookCopy(3, { shelfLocation: null, status: 'AVAILABLE' });
+    await deleteBookCopy(3);
+
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/books/12/copies');
+
+    expect(fetchMock.mock.calls[1][0]).toBe('/api/books/12/copies');
+    expect(fetchMock.mock.calls[1][1].method).toBe('POST');
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({
+      barcode: 'BC001',
+      shelfLocation: 'Kệ A1',
+    });
+
+    expect(fetchMock.mock.calls[2][0]).toBe('/api/copies/3');
+    expect(fetchMock.mock.calls[2][1].method).toBe('PUT');
+    expect(JSON.parse(fetchMock.mock.calls[2][1].body)).toEqual({
+      shelfLocation: null,
+      status: 'AVAILABLE',
+    });
+
+    expect(fetchMock.mock.calls[3][0]).toBe('/api/copies/3');
+    expect(fetchMock.mock.calls[3][1].method).toBe('DELETE');
   });
 });

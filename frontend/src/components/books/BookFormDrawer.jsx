@@ -15,6 +15,7 @@ import { createBook, fetchBook, updateBook, uploadBookCover } from '../../api/bo
 import { ApiErrorState } from '../ApiErrorState';
 import { BookCover } from '../BookCover';
 import { LoadingState } from '../LoadingState';
+import { CatalogOptionsErrorAlert } from './CatalogOptionsErrorAlert';
 import {
   createPreviewObjectUrl,
   EMPTY_BOOK_FORM_VALUES,
@@ -283,6 +284,12 @@ export function BookFormDrawer({
 
     body = (
       <Space direction="vertical" size="middle" style={{ width: '100%' }}>
+        <CatalogOptionsErrorAlert
+          categoryOptions={categoryOptions}
+          authorOptions={authorOptions}
+          publisherOptions={publisherOptions}
+        />
+
         {coverUploadWarning ? (
           <Alert
             type="warning"

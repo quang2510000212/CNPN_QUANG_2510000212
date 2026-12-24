@@ -5,8 +5,10 @@ import { CATALOG_KINDS } from '../api/catalogApi';
 import { usePermission } from '../auth/authContext';
 import { ApiErrorState } from '../components/ApiErrorState';
 import { BookCover } from '../components/BookCover';
+import { BookCopiesDrawer } from '../components/books/BookCopiesDrawer';
 import { BookFilterBar } from '../components/books/BookFilterBar';
 import { BookFormDrawer } from '../components/books/BookFormDrawer';
+import { CatalogOptionsErrorAlert } from '../components/books/CatalogOptionsErrorAlert';
 import { EmptyState } from '../components/EmptyState';
 import { LoadingState } from '../components/LoadingState';
 import { useBooks } from '../hooks/useBooks';
@@ -47,6 +49,7 @@ export function BooksManagementPage() {
   const publisherOptions = useCatalogOptions(CATALOG_KINDS.PUBLISHERS);
 
   const [drawerState, setDrawerState] = useState({ open: false, bookId: null });
+  const [copiesDrawerBook, setCopiesDrawerBook] = useState(null);
   const [deletingBookId, setDeletingBookId] = useState(null);
   const isDeletingRef = useRef(false);
 
@@ -60,6 +63,14 @@ export function BooksManagementPage() {
 
   function closeDrawer() {
     setDrawerState({ open: false, bookId: null });
+  }
+
+  function openCopiesDrawer(book) {
+    setCopiesDrawerBook(book);
+  }
+
+  function closeCopiesDrawer() {
+    setCopiesDrawerBook(null);
   }
 
   async function handleDelete(book) {
@@ -137,43 +148,51 @@ export function BooksManagementPage() {
         </span>
       ),
     },
-  ];
-
-  if (canManage) {
-    columns.push({
+    {
       title: 'Thao tác',
       key: 'actions',
       render: (_, book) => (
         <Space size="small" wrap>
           <Button
             size="small"
-            aria-label={`Sửa sách ${book.title}`}
-            onClick={() => openEditDrawer(book)}
+            aria-label={`Bản sao sách ${book.title}`}
+            onClick={() => openCopiesDrawer(book)}
           >
-            Sửa
+            Bản sao
           </Button>
-          <Popconfirm
-            title={`Xóa sách ${book.title}?`}
-            description="Thao tác này không thể hoàn tác."
-            okText="Xóa"
-            cancelText="Hủy"
-            okButtonProps={{ danger: true }}
-            onConfirm={() => handleDelete(book)}
-          >
-            <Button
-              size="small"
-              danger
-              loading={deletingBookId === book.id}
-              disabled={deletingBookId === book.id}
-              aria-label={`Xóa sách ${book.title}`}
-            >
-              Xóa
-            </Button>
-          </Popconfirm>
+          {canManage ? (
+            <>
+              <Button
+                size="small"
+                aria-label={`Sửa sách ${book.title}`}
+                onClick={() => openEditDrawer(book)}
+              >
+                Sửa
+              </Button>
+              <Popconfirm
+                title={`Xóa sách ${book.title}?`}
+                description="Thao tác này không thể hoàn tác."
+                okText="Xóa"
+                cancelText="Hủy"
+                okButtonProps={{ danger: true }}
+                onConfirm={() => handleDelete(book)}
+              >
+                <Button
+                  size="small"
+                  danger
+                  loading={deletingBookId === book.id}
+                  disabled={deletingBookId === book.id}
+                  aria-label={`Xóa sách ${book.title}`}
+                >
+                  Xóa
+                </Button>
+              </Popconfirm>
+            </>
+          ) : null}
         </Space>
       ),
-    });
-  }
+    },
+  ];
 
   if (error?.status === 403) {
     return <ApiErrorState error={error} title="Không thể tải danh sách sách" onRetry={reload} />;
@@ -225,6 +244,12 @@ export function BooksManagementPage() {
           ) : null}
         </Space>
 
+        <CatalogOptionsErrorAlert
+          categoryOptions={categoryOptions}
+          authorOptions={authorOptions}
+          publisherOptions={publisherOptions}
+        />
+
         <BookFilterBar
           filters={filters}
           categoryOptions={categoryOptions}
@@ -245,6 +270,14 @@ export function BooksManagementPage() {
           publisherOptions={publisherOptions}
           onSaved={reload}
           onClose={closeDrawer}
+        />
+      ) : null}
+
+      {copiesDrawerBook ? (
+        <BookCopiesDrawer
+          book={copiesDrawerBook}
+          onCopiesChanged={reload}
+          onClose={closeCopiesDrawer}
         />
       ) : null}
     </section>

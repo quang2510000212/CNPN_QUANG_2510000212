@@ -184,6 +184,7 @@ describe('BooksManagementPage và BookFormDrawer (FR-12, FR-13, SCR-07, CQ2-72, 
     expect(screen.getByText('3/5')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Chưa có ảnh bìa sách Số đỏ' })).toBeInTheDocument();
 
+    expect(screen.getByRole('button', { name: 'Bản sao sách Số đỏ' })).toBeEnabled();
     expect(screen.queryByRole('button', { name: /Thêm sách/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Sửa sách Số đỏ' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Xóa sách Số đỏ' })).not.toBeInTheDocument();
@@ -724,5 +725,108 @@ describe('BooksManagementPage và BookFormDrawer (FR-12, FR-13, SCR-07, CQ2-72, 
     });
     expect(bookRequests).toContain('DELETE /api/books/21');
     expect(bookRequests[bookRequests.length - 1]).toBe('GET /api/books?page=0&size=20');
+  });
+
+  // FR-14, SCR-07, CQ2-77: thêm bản sao trong Drawer bản sao phải tải lại bảng sách để cập nhật cột Còn/Tổng.
+  it('tải lại bảng sách để cập nhật Còn/Tổng sau khi thêm bản sao', async () => {
+    let bookLoadCount = 0;
+    globalThis.fetch = createCatalogAwareFetchMock(async (url, options = {}) => {
+      if (url.startsWith('/api/books/1/copies') && options.method === 'POST') {
+        return createJsonResponse(
+          { id: 101, barcode: 'BC-NEW', shelfLocation: 'Kệ B2', status: 'AVAILABLE' },
+          201,
+        );
+      }
+      if (url === '/api/books/1/copies') {
+        return createJsonResponse([]);
+      }
+      bookLoadCount += 1;
+      const updatedBook =
+        bookLoadCount > 1 ? { ...SAMPLE_BOOK, availableCopies: 4, totalCopies: 6 } : SAMPLE_BOOK;
+      return createPageResponse([updatedBook]);
+    });
+
+    renderWithProviders(<BooksManagementPage />);
+
+    await waitFor(() => {
+      expect(screen.getByText('3/5')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Bản sao sách Số đỏ' }));
+    await waitFor(() => {
+      expect(screen.getByText('Chưa có bản sao nào.')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Thêm bản sao/i }));
+    fireEvent.change(screen.getByLabelText('Mã vạch'), { target: { value: 'BC-NEW' } });
+    fireEvent.change(screen.getByLabelText('Vị trí kệ'), { target: { value: 'Kệ B2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu' }));
+
+    await waitFor(() => {
+      expect(screen.getByText('4/6')).toBeInTheDocument();
+    });
+  });
+
+  // FR-12, NFR-09: khi useCatalogOptions tải danh mục lỗi thì trang sách hiện cảnh báo kèm nút Thử lại.
+  it('hiển thị lỗi kèm nút Thử lại trên trang sách khi tải danh mục thất bại', async () => {
+    let categoryAttempt = 0;
+    globalThis.fetch = vi.fn(async (url) => {
+      if (url.startsWith('/api/categories')) {
+        categoryAttempt += 1;
+        if (categoryAttempt === 1) {
+          return createJsonResponse(
+            { status: 500, code: 'INTERNAL_ERROR', message: 'Lỗi tải thể loại' },
+            500,
+          );
+        }
+        return createPageResponse([{ id: 1, name: 'Thể loại Văn học' }]);
+      }
+      if (url.startsWith('/api/authors')) {
+        return createPageResponse([{ id: 10, name: 'Tác giả Vũ Trọng Phụng' }]);
+      }
+      if (url.startsWith('/api/publishers')) {
+        return createPageResponse([{ id: 20, name: 'NXB Văn Học' }]);
+      }
+      return createPageResponse([SAMPLE_BOOK]);
+    });
+
+    renderWithProviders(<BooksManagementPage />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Không thể tải danh mục (thể loại)')).toBeInTheDocument();
+    });
+    expect(screen.getByText('Lỗi tải thể loại')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
+
+    await waitFor(() => {
+      expect(screen.queryByText('Không thể tải danh mục (thể loại)')).not.toBeInTheDocument();
+    });
+    expect(categoryAttempt).toBe(2);
+  });
+
+  // FR-12, NFR-09: trong Drawer đầu sách, nếu tải danh mục lỗi phải hiện cảnh báo và gọi reload khi bấm Thử lại.
+  it('hiển thị lỗi tải danh mục kèm nút Thử lại trong Drawer đầu sách', () => {
+    const reloadAuthors = vi.fn();
+    renderWithProviders(
+      <BookFormDrawer
+        categoryOptions={{ ...CATALOG_OPTIONS.categoryOptions, reload: vi.fn() }}
+        authorOptions={{
+          options: [],
+          isLoading: false,
+          error: { message: 'Không tải được tác giả' },
+          reload: reloadAuthors,
+        }}
+        publisherOptions={{ ...CATALOG_OPTIONS.publisherOptions, reload: vi.fn() }}
+        onSaved={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText('Không thể tải danh mục (tác giả)')).toBeInTheDocument();
+    expect(screen.getByText('Không tải được tác giả')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
+    expect(reloadAuthors).toHaveBeenCalledTimes(1);
   });
 });
