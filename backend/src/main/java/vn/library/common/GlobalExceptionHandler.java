@@ -16,6 +16,9 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 @RestControllerAdvice
@@ -40,6 +43,31 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         log.error("Lỗi không lường trước", exception);
         ErrorResponse body = ErrorResponses.forStatus(HttpStatus.INTERNAL_SERVER_ERROR);
         return ResponseEntity.status(body.status()).body(body);
+    }
+
+    // Quá giới hạn multipart của máy chủ: vẫn là lỗi file của người dùng (400), không phải 413.
+    @Override
+    protected ResponseEntity<Object> handleMaxUploadSizeExceededException(
+            MaxUploadSizeExceededException exception,
+            HttpHeaders headers,
+            HttpStatusCode status,
+            WebRequest request) {
+        return invalidFile("File quá lớn, tối đa 5 MB", headers);
+    }
+
+    // Yêu cầu không phải multipart hoặc không đọc được phần file.
+    @ExceptionHandler(MultipartException.class)
+    ResponseEntity<Object> handleMultipart(MultipartException exception) {
+        return invalidFile("File tải lên không hợp lệ", new HttpHeaders());
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleMissingServletRequestPart(
+            MissingServletRequestPartException exception,
+            HttpHeaders headers,
+            HttpStatusCode status,
+            WebRequest request) {
+        return invalidFile("Thiếu file tải lên", headers);
     }
 
     @Override
@@ -106,6 +134,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         String[] codes = error.getCodes();
         String code = codes == null || codes.length == 0 ? null : codes[codes.length - 1];
         return new ErrorResponse.FieldDetail(field, code, error.getDefaultMessage());
+    }
+
+    private static ResponseEntity<Object> invalidFile(String message, HttpHeaders headers) {
+        return ResponseEntity.badRequest()
+                .headers(headers)
+                .body(BusinessException.invalidFile(message).toResponse());
     }
 
     private static ResponseEntity<Object> validationError(
