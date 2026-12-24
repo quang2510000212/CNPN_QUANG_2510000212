@@ -44,6 +44,7 @@ describe('menuConfig và filterMenuItems', () => {
       path: child.path,
     }));
     expect(circulationItems).toEqual([
+      { label: 'Lập phiếu mượn', path: '/muon-tra/muon' },
       { label: 'Phiếu mượn và đặt trước', path: '/muon-tra/phieu' },
     ]);
 
@@ -253,5 +254,21 @@ describe('menuConfig và filterMenuItems', () => {
       permissions: ['FINE_MANAGE'],
     });
     expect(guestWithFineManage.find((item) => item.key === 'circulation')).toBeUndefined();
+  });
+
+  // FR-05, FR-25, SCR-10: mục Lập phiếu mượn trong nhóm Mượn trả chỉ hiện cho người đã đăng nhập có quyền LOAN_CREATE.
+  it('hiển thị mục Lập phiếu mượn theo quyền LOAN_CREATE ở cấu hình mặc định', () => {
+    const withLoanCreate = filterMenuItems(MENU_ITEMS, {
+      isAuthenticated: true,
+      permissions: ['LOAN_CREATE'],
+    });
+    const circulationGroup = withLoanCreate.find((item) => item.key === 'circulation');
+    expect(circulationGroup.children.map((child) => child.path)).toContain('/muon-tra/muon');
+
+    const withoutLoanCreate = filterMenuItems(MENU_ITEMS, {
+      isAuthenticated: true,
+      permissions: ['BOOK_VIEW'],
+    });
+    expect(withoutLoanCreate.map((item) => item.key)).not.toContain('circulation');
   });
 });
