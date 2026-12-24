@@ -70,3 +70,17 @@ export function exportBooks(filters, { signal } = {}) {
     signal,
   });
 }
+
+export function downloadBooksImportTemplate({ signal } = {}) {
+  return apiClient.download('/books/import-template', {
+    fallbackFilename: 'mau-import-sach.xlsx',
+    signal,
+  });
+}
+
+export function importBooks(file, { skipInvalidRows = false, signal } = {}) {
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('skipInvalidRows', String(Boolean(skipInvalidRows)));
+  return apiClient.post('/books/import', formData, { signal });
+}

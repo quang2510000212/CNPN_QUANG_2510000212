@@ -830,8 +830,8 @@ describe('BooksManagementPage và BookFormDrawer (FR-12, FR-13, SCR-07, CQ2-72, 
     expect(reloadAuthors).toHaveBeenCalledTimes(1);
   });
 
-  // FR-05, FR-19, SCR-07: nút Xuất Excel chỉ hiện theo quyền BOOK_IMPORT, độc lập với BOOK_MANAGE.
-  it('ẩn nút Xuất Excel khi chỉ có BOOK_MANAGE và hiện khi có BOOK_IMPORT', async () => {
+  // FR-05, FR-18, FR-19, SCR-07: nút Import Excel, Tải file mẫu, Xuất Excel chỉ hiện theo quyền BOOK_IMPORT, độc lập với BOOK_MANAGE.
+  it('ẩn các nút Excel khi chỉ có BOOK_MANAGE và hiện đủ khi có BOOK_IMPORT', async () => {
     globalThis.fetch = createCatalogAwareFetchMock(async () => createPageResponse([SAMPLE_BOOK]));
 
     const { unmount } = renderWithProviders(<BooksManagementPage />, {
@@ -840,6 +840,8 @@ describe('BooksManagementPage và BookFormDrawer (FR-12, FR-13, SCR-07, CQ2-72, 
     await waitFor(() => {
       expect(screen.getByText('Số đỏ')).toBeInTheDocument();
     });
+    expect(screen.queryByRole('button', { name: /Import Excel/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Tải file mẫu/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Xuất Excel/i })).not.toBeInTheDocument();
     unmount();
 
@@ -849,6 +851,8 @@ describe('BooksManagementPage và BookFormDrawer (FR-12, FR-13, SCR-07, CQ2-72, 
     await waitFor(() => {
       expect(screen.getByText('Số đỏ')).toBeInTheDocument();
     });
+    expect(screen.getByRole('button', { name: /Import Excel/i })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /Tải file mẫu/i })).toBeEnabled();
     expect(screen.getByRole('button', { name: /Xuất Excel/i })).toBeEnabled();
     expect(screen.queryByRole('button', { name: /Thêm sách/i })).not.toBeInTheDocument();
   });
@@ -913,5 +917,57 @@ describe('BooksManagementPage và BookFormDrawer (FR-12, FR-13, SCR-07, CQ2-72, 
       expect(exportedUrl).not.toBeNull();
     });
     expect(exportedUrl).toBe('/api/books/export?available=true');
+  });
+
+  // FR-18, SCR-07: Tải file mẫu gọi GET /api/books/import-template và Import thành công tải lại bảng sách.
+  it('tải file mẫu đúng API và tải lại bảng sách sau khi import thành công', async () => {
+    URL.createObjectURL = vi.fn().mockReturnValue('blob:tpl');
+    URL.revokeObjectURL = vi.fn();
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+    let templateCalled = false;
+    let bookLoads = 0;
+    globalThis.fetch = createCatalogAwareFetchMock(async (url, options = {}) => {
+      if (url === '/api/books/import-template') {
+        templateCalled = true;
+        return {
+          ok: true,
+          status: 200,
+          headers: new Headers({ 'content-disposition': 'attachment; filename="template.xlsx"' }),
+          blob: async () => new Blob(['tpl']),
+          text: async () => '',
+        };
+      }
+      if (url === '/api/books/import' && options.method === 'POST') {
+        return createJsonResponse({ importedRows: 1, skippedRows: 0, errors: [] });
+      }
+      bookLoads += 1;
+      const importedBook = { ...SAMPLE_BOOK, id: 2, title: 'Sách mới import' };
+      const items = bookLoads > 1 ? [SAMPLE_BOOK, importedBook] : [SAMPLE_BOOK];
+      return createPageResponse(items);
+    });
+
+    renderWithProviders(<BooksManagementPage />, {
+      permissions: ['BOOK_VIEW', 'BOOK_IMPORT'],
+    });
+    await waitFor(() => {
+      expect(screen.getByText('Số đỏ')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Tải file mẫu/i }));
+    await waitFor(() => {
+      expect(templateCalled).toBe(true);
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Import Excel/i }));
+    const file = new File(['xlsx'], 'books.xlsx', {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    });
+    fireEvent.change(screen.getByLabelText(/^File Excel/), { target: { files: [file] } });
+    fireEvent.click(screen.getByRole('button', { name: 'Import' }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Sách mới import')).toBeInTheDocument();
+    });
   });
 });

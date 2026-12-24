@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { App as AntdApp, Button, Popconfirm, Space, Table, Typography } from 'antd';
-import { PlusOutlined } from '@ant-design/icons';
-import { exportBooks } from '../api/booksApi';
+import { FileExcelOutlined, PlusOutlined, UploadOutlined } from '@ant-design/icons';
+import { downloadBooksImportTemplate, exportBooks } from '../api/booksApi';
 import { CATALOG_KINDS } from '../api/catalogApi';
 import { usePermission } from '../auth/authContext';
 import { ApiErrorState } from '../components/ApiErrorState';
@@ -9,6 +9,7 @@ import { BookCover } from '../components/BookCover';
 import { BookCopiesDrawer } from '../components/books/BookCopiesDrawer';
 import { BookFilterBar } from '../components/books/BookFilterBar';
 import { BookFormDrawer } from '../components/books/BookFormDrawer';
+import { BookImportModal } from '../components/books/BookImportModal';
 import { CatalogOptionsErrorAlert } from '../components/books/CatalogOptionsErrorAlert';
 import { EmptyState } from '../components/EmptyState';
 import { ExportExcelButton } from '../components/ExportExcelButton';
@@ -53,6 +54,9 @@ export function BooksManagementPage() {
 
   const [drawerState, setDrawerState] = useState({ open: false, bookId: null });
   const [copiesDrawerBook, setCopiesDrawerBook] = useState(null);
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+  const [isDownloadingTemplate, setIsDownloadingTemplate] = useState(false);
+  const isDownloadingTemplateRef = useRef(false);
   const [deletingBookId, setDeletingBookId] = useState(null);
   const isDeletingRef = useRef(false);
 
@@ -74,6 +78,25 @@ export function BooksManagementPage() {
 
   function closeCopiesDrawer() {
     setCopiesDrawerBook(null);
+  }
+
+  async function handleDownloadTemplate() {
+    if (isDownloadingTemplateRef.current) {
+      return;
+    }
+    isDownloadingTemplateRef.current = true;
+    setIsDownloadingTemplate(true);
+
+    try {
+      await downloadBooksImportTemplate();
+    } catch (err) {
+      if (err?.name !== 'AbortError') {
+        message.error(err?.message || 'Không tải được file mẫu.');
+      }
+    } finally {
+      isDownloadingTemplateRef.current = false;
+      setIsDownloadingTemplate(false);
+    }
   }
 
   function handleExportBooks() {
@@ -245,7 +268,22 @@ export function BooksManagementPage() {
             Quản lý sách
           </Typography.Title>
           <Space size="small" wrap>
-            {canImport ? <ExportExcelButton onExport={handleExportBooks} /> : null}
+            {canImport ? (
+              <>
+                <Button
+                  icon={<FileExcelOutlined />}
+                  loading={isDownloadingTemplate}
+                  disabled={isDownloadingTemplate}
+                  onClick={handleDownloadTemplate}
+                >
+                  Tải file mẫu
+                </Button>
+                <Button icon={<UploadOutlined />} onClick={() => setIsImportModalOpen(true)}>
+                  Import Excel
+                </Button>
+                <ExportExcelButton onExport={handleExportBooks} />
+              </>
+            ) : null}
             {canManage ? (
               <Button type="primary" icon={<PlusOutlined />} onClick={openCreateDrawer}>
                 Thêm sách
@@ -289,6 +327,10 @@ export function BooksManagementPage() {
           onCopiesChanged={reload}
           onClose={closeCopiesDrawer}
         />
+      ) : null}
+
+      {isImportModalOpen ? (
+        <BookImportModal onImported={reload} onClose={() => setIsImportModalOpen(false)} />
       ) : null}
     </section>
   );

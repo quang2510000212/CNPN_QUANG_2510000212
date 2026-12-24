@@ -4,10 +4,12 @@ import {
   createBookCopy,
   deleteBook,
   deleteBookCopy,
+  downloadBooksImportTemplate,
   exportBooks,
   fetchBook,
   fetchBookCopies,
   fetchBooks,
+  importBooks,
   updateBook,
   updateBookCopy,
   uploadBookCover,
@@ -133,28 +135,53 @@ describe('booksApi (FR-12, FR-13)', () => {
     expect(fetchMock.mock.calls[3][1].method).toBe('DELETE');
   });
 
-  // FR-19, Hợp đồng API mục 4: xuất Excel giữ bộ lọc, bỏ phân trang.
-  it('gọi đúng export theo bộ lọc không phân trang', async () => {
+  // FR-18, FR-19, Hợp đồng API mục 4: xuất Excel giữ bộ lọc bỏ phân trang, tải file mẫu và import gửi FormData đúng trường.
+  it('gọi đúng export theo bộ lọc không phân trang, tải file mẫu và POST import', async () => {
     const originalCreateObjectURL = URL.createObjectURL;
     const originalRevokeObjectURL = URL.revokeObjectURL;
     URL.createObjectURL = vi.fn().mockReturnValue('blob:file');
     URL.revokeObjectURL = vi.fn();
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
 
-    const fetchMock = vi.fn().mockResolvedValueOnce(
-      new Response(new Blob(['xlsx']), {
-        status: 200,
-        headers: { 'content-disposition': 'attachment; filename="books.xlsx"' },
-      }),
-    );
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(new Blob(['xlsx']), {
+          status: 200,
+          headers: { 'content-disposition': 'attachment; filename="books.xlsx"' },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(new Blob(['tpl']), {
+          status: 200,
+          headers: { 'content-disposition': 'attachment; filename="template.xlsx"' },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ importedRows: 2, skippedRows: 0, errors: [] }), {
+          status: 200,
+        }),
+      );
     vi.stubGlobal('fetch', fetchMock);
 
     try {
       await exportBooks({ q: 'số đỏ', categoryId: 1, availableOnly: true, page: 2, size: 20 });
+      await downloadBooksImportTemplate();
+      const file = new File(['xlsx'], 'books.xlsx', {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      });
+      await importBooks(file, { skipInvalidRows: true });
 
       expect(fetchMock.mock.calls[0][0]).toBe(
         '/api/books/export?q=s%E1%BB%91+%C4%91%E1%BB%8F&categoryId=1&available=true',
       );
+      expect(fetchMock.mock.calls[1][0]).toBe('/api/books/import-template');
+      expect(fetchMock.mock.calls[2][0]).toBe('/api/books/import');
+      expect(fetchMock.mock.calls[2][1].method).toBe('POST');
+      const body = fetchMock.mock.calls[2][1].body;
+      expect(body).toBeInstanceOf(FormData);
+      expect(body.get('file')).toBe(file);
+      expect(body.get('skipInvalidRows')).toBe('true');
     } finally {
       URL.createObjectURL = originalCreateObjectURL;
       URL.revokeObjectURL = originalRevokeObjectURL;

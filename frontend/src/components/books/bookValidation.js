@@ -1,8 +1,10 @@
 export const MAX_COVER_FILE_SIZE_BYTES = 2 * 1024 * 1024;
+export const MAX_IMPORT_FILE_SIZE_BYTES = 5 * 1024 * 1024;
 export const PRICE_POSITIVE_MESSAGE = 'Giá sách phải lớn hơn 0';
 
 const ALLOWED_COVER_MIME_TYPES = new Set(['image/jpeg', 'image/png']);
 const ALLOWED_COVER_EXTENSION_PATTERN = /\.(jpe?g|png)$/i;
+const XLSX_EXTENSION_PATTERN = /\.xlsx$/i;
 
 export const EMPTY_BOOK_FORM_VALUES = {
   isbn: '',
@@ -80,4 +82,18 @@ export function revokePreviewObjectUrl(url) {
   if (url && typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
     URL.revokeObjectURL(url);
   }
+}
+
+export function validateImportExcelFile(file) {
+  if (!file) {
+    return null;
+  }
+  const hasXlsxExtension = typeof file.name === 'string' && XLSX_EXTENSION_PATTERN.test(file.name);
+  if (!hasXlsxExtension) {
+    return 'Chỉ chấp nhận file Excel định dạng .xlsx.';
+  }
+  if (file.size > MAX_IMPORT_FILE_SIZE_BYTES) {
+    return 'Kích thước file import tối đa 5 MB.';
+  }
+  return null;
 }
