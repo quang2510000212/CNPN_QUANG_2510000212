@@ -48,4 +48,4 @@ Khả năng và ảnh hưởng là đánh giá định tính tại ngày 2026-12
 | 2026-12-23 | CH-08: chống tự nâng quyền khi gán vai trò; không tự bỏ vai trò `ADMIN` | Người chỉ có `USER_MANAGE` có thể tự gán `ADMIN` cho mình | FR-08, FR-09, SCR-15 | Người dùng |
 | 2026-12-24 | Dùng CI/CD bằng GitHub Actions; thêm các phần nộp vào kế hoạch sprint | Yêu cầu đồ án CMP101 của giảng viên; thay quyết định "không CI/CD" | NFR, kế hoạch sprint | Người dùng |
 | 2026-12-24 | Gỡ phần nộp bài khỏi kế hoạch sprint và bản đồ ticket | Repo chỉ chứa code và tài liệu kỹ thuật; Jira chỉ chứa story và task chức năng | Kế hoạch sprint, bản đồ ticket | Người dùng |
-| 2026-12-25 | Mở rộng CH-08: không có `ROLE_MANAGE` thì không sửa, khóa, đặt lại mật khẩu người có quyền cao hơn | Người chỉ có `USER_MANAGE` có thể đổi email của `ADMIN` rồi đặt lại mật khẩu để chiếm tài khoản | FR-08, FR-09, UC-07 | Trưởng nhóm, chờ người dùng xác nhận |
+| 2026-12-25 | Mở rộng CH-08: không có `ROLE_MANAGE` thì không sửa, khóa, đặt lại mật khẩu người có quyền cao hơn | Người chỉ có `USER_MANAGE` có thể đổi email của `ADMIN` rồi đặt lại mật khẩu để chiếm tài khoản | FR-08, FR-09, UC-07 | Người dùng |
