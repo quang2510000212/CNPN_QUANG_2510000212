@@ -9,3 +9,15 @@ export function fetchBooks(params, { signal } = {}) {
 export function fetchBook(id, { signal } = {}) {
   return apiClient.get(`/books/${encodeURIComponent(id)}`, { signal });
 }
+
+export function createBook(payload) {
+  return apiClient.post('/books', payload);
+}
+
+export function updateBook(id, payload) {
+  return apiClient.put(`/books/${encodeURIComponent(id)}`, payload);
+}
+
+export function deleteBook(id) {
+  return apiClient.del(`/books/${encodeURIComponent(id)}`);
+}

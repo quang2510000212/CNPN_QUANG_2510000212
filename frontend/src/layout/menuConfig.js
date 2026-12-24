@@ -42,7 +42,7 @@ export const MENU_ITEMS = [
     path: '/quan-ly/sach',
     iconKey: 'book',
     permission: 'BOOK_VIEW',
-    isImplemented: false,
+    isImplemented: true,
   },
   {
     key: 'categories',
