@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import dayjs from 'dayjs';
 import { App as AntdApp, DatePicker, Form, Input, Modal, Select } from 'antd';
+import { READER_FULL_NAME_RULES, READER_PHONE_RULES } from '../../utils/readerRules';
 
 const READER_TYPE_OPTIONS = [
   { value: 'STUDENT', label: 'Sinh viên' },
@@ -129,14 +130,7 @@ export function ReaderFormModal({ editingReader = null, onSubmit, onCancel }) {
           type: editingReader?.type || 'STUDENT',
         }}
       >
-        <Form.Item
-          name="fullName"
-          label="Họ tên"
-          rules={[
-            { required: true, whitespace: true, message: 'Vui lòng nhập họ tên.' },
-            { max: 255, message: 'Họ tên không được vượt quá 255 ký tự.' },
-          ]}
-        >
+        <Form.Item name="fullName" label="Họ tên" rules={READER_FULL_NAME_RULES}>
           <Input placeholder="Nhập họ tên độc giả" />
         </Form.Item>
 
@@ -151,11 +145,7 @@ export function ReaderFormModal({ editingReader = null, onSubmit, onCancel }) {
           <Input placeholder="docgia@example.com" />
         </Form.Item>
 
-        <Form.Item
-          name="phone"
-          label="Số điện thoại"
-          rules={[{ max: 30, message: 'Số điện thoại không được vượt quá 30 ký tự.' }]}
-        >
+        <Form.Item name="phone" label="Số điện thoại" rules={READER_PHONE_RULES}>
           <Input placeholder="Nhập số điện thoại (không bắt buộc)" />
         </Form.Item>
 
