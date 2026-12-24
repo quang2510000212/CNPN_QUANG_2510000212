@@ -1,8 +1,9 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   ApiError,
   createApiClient,
   NETWORK_ERROR_MESSAGE,
+  parseContentDispositionFilename,
   SERVICE_UNAVAILABLE_MESSAGE,
 } from './apiClient';
 
@@ -288,5 +289,133 @@ describe('apiClient', () => {
 
     await expect(client.get('/users')).rejects.toMatchObject({ status: 403 });
     expect(onForbiddenMutation).not.toHaveBeenCalled();
+  });
+});
+
+describe('apiClient.download (FR-18, FR-19)', () => {
+  const originalCreateObjectURL = URL.createObjectURL;
+  const originalRevokeObjectURL = URL.revokeObjectURL;
+
+  afterEach(() => {
+    URL.createObjectURL = originalCreateObjectURL;
+    URL.revokeObjectURL = originalRevokeObjectURL;
+    vi.restoreAllMocks();
+  });
+
+  function createBlobResponse({ status = 200, content = 'excel-data', contentDisposition = '' }) {
+    const headers = new Headers();
+    if (contentDisposition) {
+      headers.set('content-disposition', contentDisposition);
+    }
+    return {
+      ok: status >= 200 && status < 300,
+      status,
+      headers,
+      blob: async () => new Blob([content]),
+      text: async () => content,
+    };
+  }
+
+  // Hợp đồng API mục 1, FR-19: đọc đúng tên file từ Content-Disposition dạng filename*=UTF-8''... và filename="...".
+  it('đọc đúng tên file từ Content-Disposition cả dạng filename* UTF-8 và filename thường', () => {
+    expect(
+      parseContentDispositionFilename(
+        "attachment; filename=fallback.xlsx; filename*=UTF-8''danh-s%C3%A1ch-s%C3%A1ch.xlsx",
+      ),
+    ).toBe('danh-sách-sách.xlsx');
+    expect(parseContentDispositionFilename('attachment; filename="mau-import-sach.xlsx"')).toBe(
+      'mau-import-sach.xlsx',
+    );
+    expect(parseContentDispositionFilename('attachment')).toBeNull();
+  });
+
+  // Hợp đồng API mục 1, FR-19: tải file nhị phân dùng tên từ Content-Disposition hoặc tên dự phòng, lưu qua object URL và thu hồi ngay.
+  it('tải file nhị phân, lưu bằng object URL rồi thu hồi và dùng tên dự phòng khi thiếu header', async () => {
+    const createObjectUrlMock = vi.fn().mockReturnValue('blob:download-1');
+    const revokeObjectUrlMock = vi.fn();
+    URL.createObjectURL = createObjectUrlMock;
+    URL.revokeObjectURL = revokeObjectUrlMock;
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(
+        createBlobResponse({
+          contentDisposition: "attachment; filename*=UTF-8''s%C3%A1ch-2026.xlsx",
+        }),
+      )
+      .mockResolvedValueOnce(createBlobResponse({ contentDisposition: '' }));
+    const client = createApiClient({ fetchImpl });
+
+    const first = await client.download('/books/export', { fallbackFilename: 'du-phong.xlsx' });
+    expect(first.filename).toBe('sách-2026.xlsx');
+    expect(first.blob).toBeInstanceOf(Blob);
+    expect(createObjectUrlMock).toHaveBeenCalledTimes(1);
+    expect(revokeObjectUrlMock).toHaveBeenCalledWith('blob:download-1');
+    expect(clickSpy).toHaveBeenCalledTimes(1);
+
+    const second = await client.download('/books/export', { fallbackFilename: 'du-phong.xlsx' });
+    expect(second.filename).toBe('du-phong.xlsx');
+  });
+
+  // Hợp đồng API mục 1, FR-19: khi API tải file trả lỗi JSON (như 403/400) phải đọc và ném ApiError có message tiếng Việt.
+  it('đọc lỗi JSON thành ApiError khi yêu cầu tải file thất bại', async () => {
+    const fetchImpl = vi.fn().mockResolvedValueOnce(
+      createMockResponse({
+        status: 403,
+        body: JSON.stringify({
+          status: 403,
+          code: 'FORBIDDEN',
+          message: 'Bạn không có quyền xuất danh sách sách.',
+          errors: [],
+        }),
+      }),
+    );
+    const client = createApiClient({ fetchImpl });
+
+    await expect(
+      client.download('/books/export', { fallbackFilename: 'sach.xlsx' }),
+    ).rejects.toMatchObject({
+      name: 'ApiError',
+      status: 403,
+      code: 'FORBIDDEN',
+      message: 'Bạn không có quyền xuất danh sách sách.',
+    });
+  });
+
+  // FR-04, FR-19: tải file gặp 401 phải dùng lại luồng làm mới token và thử lại đúng một lần.
+  it('làm mới token và thử tải lại một lần khi gặp 401', async () => {
+    URL.createObjectURL = vi.fn().mockReturnValue('blob:retry-ok');
+    URL.revokeObjectURL = vi.fn();
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(
+        createMockResponse({
+          status: 401,
+          body: JSON.stringify({ status: 401, code: 'UNAUTHENTICATED', message: 'Hết hạn' }),
+        }),
+      )
+      .mockResolvedValueOnce(
+        createBlobResponse({ contentDisposition: 'attachment; filename="books.xlsx"' }),
+      );
+    const refreshAccessToken = vi.fn().mockResolvedValue('new-token');
+    const onAuthorizedResponse = vi.fn();
+    const client = createApiClient({
+      getAccessToken: () => 'expired-token',
+      refreshAccessToken,
+      onAuthorizedResponse,
+      fetchImpl,
+    });
+
+    const result = await client.download('/books/export', { fallbackFilename: 'sach.xlsx' });
+
+    expect(result.filename).toBe('books.xlsx');
+    expect(refreshAccessToken).toHaveBeenCalledTimes(1);
+    expect(refreshAccessToken).toHaveBeenCalledWith('expired-token');
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(fetchImpl.mock.calls[1][1].headers.get('Authorization')).toBe('Bearer new-token');
+    expect(onAuthorizedResponse).toHaveBeenCalledTimes(1);
   });
 });

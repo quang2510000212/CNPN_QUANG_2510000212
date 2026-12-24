@@ -35,18 +35,46 @@ describe('menuConfig và filterMenuItems', () => {
       { label: 'Trang chủ', path: '/' },
       { label: 'Tra cứu sách', path: '/tra-cuu' },
       { label: 'Tài khoản và thông báo', path: '/tai-khoan' },
+      { label: 'Quản lý sách', path: '/quan-ly/sach' },
     ]);
 
     const adminItems = filterMenuItems(MENU_ITEMS, {
       isAuthenticated: true,
       permissions: ['BOOK_VIEW', 'ROLE_MANAGE', 'USER_MANAGE'],
     });
-    expect(adminItems.map((item) => item.key)).toEqual(['home', 'catalog', 'account', 'admin']);
+    expect(adminItems.map((item) => item.key)).toEqual([
+      'home',
+      'catalog',
+      'account',
+      'books',
+      'admin',
+    ]);
     const adminGroup = adminItems.find((item) => item.key === 'admin');
     expect(adminGroup.children.map((child) => ({ label: child.label, path: child.path }))).toEqual([
       { label: 'Người dùng', path: '/quan-tri/nguoi-dung' },
       { label: 'Vai trò và quyền', path: '/quan-tri/vai-tro' },
     ]);
+  });
+
+  // FR-05, FR-11, FR-12, SCR-07, SCR-08: mục Quản lý sách (BOOK_VIEW) và Danh mục (BOOK_MANAGE) đã triển khai và ẩn khi thiếu quyền hoặc chưa đăng nhập.
+  it('hiển thị mục Danh mục khi có BOOK_MANAGE, Quản lý sách khi có BOOK_VIEW và ẩn khi chưa đăng nhập', () => {
+    const librarianItems = filterMenuItems(MENU_ITEMS, {
+      isAuthenticated: true,
+      permissions: ['BOOK_MANAGE'],
+    });
+    expect(librarianItems.map((item) => ({ label: item.label, path: item.path }))).toEqual([
+      { label: 'Trang chủ', path: '/' },
+      { label: 'Tra cứu sách', path: '/tra-cuu' },
+      { label: 'Tài khoản và thông báo', path: '/tai-khoan' },
+      { label: 'Danh mục', path: '/quan-ly/danh-muc' },
+    ]);
+
+    const guestWithPermissions = filterMenuItems(MENU_ITEMS, {
+      isAuthenticated: false,
+      permissions: ['BOOK_VIEW', 'BOOK_MANAGE'],
+    });
+    expect(guestWithPermissions.map((item) => item.key)).not.toContain('books');
+    expect(guestWithPermissions.map((item) => item.key)).not.toContain('categories');
   });
 
   // FR-05: lọc đúng mục và mục con theo mã quyền (không phụ thuộc tên vai trò) khi các mục đã sẵn sàng.
