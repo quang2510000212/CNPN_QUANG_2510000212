@@ -1,16 +1,40 @@
-import { Button, Spin, Table, Tag, Typography } from 'antd';
+import { Button, Popconfirm, Select, Spin, Table, Tag, Typography } from 'antd';
 import { EmptyState } from '../EmptyState';
 import { formatDateVn } from '../../utils/accountFormatters';
 import { formatCurrencyVn } from '../../utils/formatters';
+import { RETURN_CONDITION_META, toLabelOptions } from '../../utils/loanLabels';
 
-export function ReturnItemsTable({ items, pendingCount, totalEstimatedLateFee, onRemove }) {
+const CONDITION_OPTIONS = toLabelOptions(RETURN_CONDITION_META);
+
+export function ReturnItemsTable({
+  items,
+  pendingCount,
+  totalEstimatedLateFee,
+  rowErrorsByKey,
+  isSubmitting,
+  onConditionChange,
+  onRemove,
+  onConfirmReturn,
+}) {
+  const isConfirmDisabled = pendingCount > 0 || isSubmitting;
+
   const columns = [
     {
       title: 'Sách',
       key: 'book',
-      render: (_value, record) => (
-        <Typography.Text strong>{record.item?.book?.title || '—'}</Typography.Text>
-      ),
+      render: (_value, record) => {
+        const rowError = rowErrorsByKey[record.key];
+        return (
+          <div>
+            <Typography.Text strong>{record.item?.book?.title || '—'}</Typography.Text>
+            {rowError ? (
+              <div className="return-row-error" role="alert">
+                <Typography.Text type="danger">{rowError}</Typography.Text>
+              </div>
+            ) : null}
+          </div>
+        );
+      },
     },
     {
       title: 'Mã bản sao',
@@ -61,6 +85,24 @@ export function ReturnItemsTable({ items, pendingCount, totalEstimatedLateFee, o
       ),
     },
     {
+      title: 'Tình trạng',
+      key: 'condition',
+      render: (_value, record) => {
+        const barcode = record.item?.barcode || '';
+        return (
+          <Select
+            size="small"
+            className="return-condition-select"
+            aria-label={`Tình trạng sách ${barcode}`}
+            options={CONDITION_OPTIONS}
+            value={record.condition}
+            disabled={isSubmitting}
+            onChange={(value) => onConditionChange(record.key, value)}
+          />
+        );
+      },
+    },
+    {
       title: 'Thao tác',
       key: 'actions',
       render: (_value, record) => {
@@ -70,6 +112,7 @@ export function ReturnItemsTable({ items, pendingCount, totalEstimatedLateFee, o
           <Button
             size="small"
             danger
+            disabled={isSubmitting}
             aria-label={`Xóa ${barcode} - ${bookTitle}`}
             onClick={() => onRemove(record.key)}
           >
@@ -103,9 +146,32 @@ export function ReturnItemsTable({ items, pendingCount, totalEstimatedLateFee, o
             scroll={{ x: 'max-content' }}
           />
           <div className="return-summary-bar">
+            <Typography.Text type="secondary">
+              Phạt hư hỏng hoặc mất được tính khi xác nhận trả sách.
+            </Typography.Text>
             <Typography.Text strong className="return-total-fee">
               Tổng phạt dự kiến: {formatCurrencyVn(totalEstimatedLateFee)}
             </Typography.Text>
+          </div>
+          <div className="return-confirm-bar">
+            {pendingCount > 0 ? (
+              <Typography.Text type="secondary">
+                Đang tra cứu mã vạch, chưa thể xác nhận trả.
+              </Typography.Text>
+            ) : null}
+            <Popconfirm
+              title={`Xác nhận trả ${items.length} cuốn sách?`}
+              description="Hệ thống sẽ cập nhật lượt mượn và tính các khoản phạt phát sinh."
+              okText="Xác nhận"
+              cancelText="Hủy"
+              disabled={isConfirmDisabled}
+              okButtonProps={{ disabled: isConfirmDisabled, loading: isSubmitting }}
+              onConfirm={onConfirmReturn}
+            >
+              <Button type="primary" loading={isSubmitting} disabled={isConfirmDisabled}>
+                Xác nhận trả
+              </Button>
+            </Popconfirm>
           </div>
         </>
       ) : null}
