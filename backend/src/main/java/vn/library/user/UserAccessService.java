@@ -48,38 +48,32 @@ class UserAccessService {
                     "CANNOT_LOCK_SELF",
                     "Không thể tự khóa tài khoản của chính mình");
         }
-        KeycloakUser user = users.require(id);
-        List<String> roles = users.applicationRoles(user.id()).stream().toList();
+        KeycloakUser user = users.requireLocked(id);
+        Set<String> roleSet = users.applicationRoles(user.id());
+        roleGuard.checkCanActOn(caller, user.id(), roleSet);
+        List<String> roles = List.copyOf(roleSet);
         auditLog.record(
                 AuditAction.UPDATE,
                 UserService.ENTITY,
                 user.username(),
                 enabled ? "Mở khóa tài khoản" : "Khóa tài khoản");
         KeycloakUser changed = user.withEnabled(enabled);
-        users.write(changed);
+        users.writeRestoringOnTimeout(changed, user);
         if (!enabled) {
             try {
                 keycloak.logout(user.id());
             } catch (RuntimeException failure) {
                 // Lỗi thì giao dịch (cả nhật ký) bị hủy: trả tài khoản về như cũ cho khớp.
-                restore(user);
+                users.restore(user);
                 throw failure;
             }
         }
         return UserResponse.from(changed, roles);
     }
 
-    private void restore(KeycloakUser original) {
-        try {
-            users.write(original);
-        } catch (RuntimeException undoFailure) {
-            log.error("Không hoàn tác được việc khóa tài khoản {}", original.id(), undoFailure);
-        }
-    }
-
     @Transactional
     public UserResponse setRoles(Caller caller, String id, List<String> requestedRoles) {
-        KeycloakUser user = users.require(id);
+        KeycloakUser user = users.requireLocked(id);
         Set<String> current = users.applicationRoles(user.id());
         Set<String> requested = new TreeSet<>(requestedRoles);
         List<KeycloakRoleRef> wanted = roleGuard.check(caller, user.id(), current, requested);
@@ -98,8 +92,19 @@ class UserAccessService {
 
     /** Keycloak gửi email đặt lại mật khẩu; ứng dụng không biết hay ghi mật khẩu mới. */
     @Transactional
-    public void resetPassword(String id) {
-        KeycloakUser user = users.require(id);
+    public void resetPassword(Caller caller, String id) {
+        KeycloakUser user = users.requireLocked(id);
+        roleGuard.checkCanActOn(caller, user.id(), users.applicationRoles(user.id()));
+        // Keycloak từ chối cả hai trường hợp này bằng 400 như nhau: kiểm trước để báo đúng lý do.
+        if (!user.enabled()) {
+            throw new BusinessException(
+                    HttpStatus.BAD_REQUEST,
+                    "USER_DISABLED",
+                    "Tài khoản đang bị khóa, hãy mở khóa trước khi đặt lại mật khẩu");
+        }
+        if (user.email() == null || user.email().isBlank()) {
+            throw emailMissing();
+        }
         auditLog.record(
                 AuditAction.RESET_PASSWORD,
                 UserService.ENTITY,
@@ -110,11 +115,15 @@ class UserAccessService {
         } catch (HttpClientErrorException.NotFound e) {
             throw UserService.notFound();
         } catch (HttpClientErrorException.BadRequest e) {
-            throw new BusinessException(
-                    HttpStatus.BAD_REQUEST,
-                    "USER_EMAIL_MISSING",
-                    "Người dùng chưa có email để nhận liên kết đặt lại mật khẩu");
+            throw emailMissing();
         }
+    }
+
+    private static BusinessException emailMissing() {
+        return new BusinessException(
+                HttpStatus.BAD_REQUEST,
+                "USER_EMAIL_MISSING",
+                "Người dùng chưa có email để nhận liên kết đặt lại mật khẩu");
     }
 
     // Gán thêm trước rồi mới gỡ: lỗi giữa chừng thì người dùng không bị mất vai trò đang có.

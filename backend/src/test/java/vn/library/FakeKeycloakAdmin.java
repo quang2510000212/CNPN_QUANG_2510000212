@@ -57,6 +57,9 @@ public final class FakeKeycloakAdmin {
     private volatile String failingMethod;
     private volatile String failingPath;
     private volatile boolean readsFailAfterWrite;
+    private volatile String failAfterMethod;
+    private volatile String failAfterPath;
+    private static final ThreadLocal<Boolean> REPLY_FAILS = new ThreadLocal<>();
     private volatile long delayMillis;
     private volatile boolean tokenMissing;
     private volatile boolean eventsHaveIds = true;
@@ -93,6 +96,8 @@ public final class FakeKeycloakAdmin {
         failingMethod = null;
         failingPath = null;
         readsFailAfterWrite = false;
+        failAfterMethod = null;
+        failAfterPath = null;
         delayMillis = 0;
         tokenMissing = false;
         eventsHaveIds = true;
@@ -285,6 +290,15 @@ public final class FakeKeycloakAdmin {
         readsFailAfterWrite = true;
     }
 
+    /**
+     * Yêu cầu dùng phương thức này tới đường dẫn có chứa {@code pathPart} được làm xong thật rồi
+     * mới trả 503: như khi hết giờ chờ mà Keycloak đã xử lý.
+     */
+    public void failAfterApplying(String method, String pathPart) {
+        failAfterMethod = method;
+        failAfterPath = pathPart;
+    }
+
     public void delay(long millis) {
         delayMillis = millis;
     }
@@ -332,6 +346,9 @@ public final class FakeKeycloakAdmin {
             if (!method.equals("GET")) {
                 writes.add(method + " " + path);
             }
+            if (method.equals(failAfterMethod) && path.contains(failAfterPath)) {
+                REPLY_FAILS.set(true);
+            }
             Object body = request.length == 0 ? null : JSON.readValue(request, Object.class);
             Map<String, List<String>> query = query(exchange.getRequestURI().getRawQuery());
             if (path.equals(ROLES) || path.startsWith(ROLES + "/")) {
@@ -350,6 +367,8 @@ public final class FakeKeycloakAdmin {
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
+        } finally {
+            REPLY_FAILS.remove();
         }
     }
 
@@ -455,7 +474,9 @@ public final class FakeKeycloakAdmin {
                 reply(exchange, 204, null);
             }
             case "/execute-actions-email" -> {
-                if (user.get("email") == null) {
+                if (!Boolean.TRUE.equals(user.get("enabled"))) {
+                    reply(exchange, 400, Map.of("errorMessage", "User is disabled"));
+                } else if (user.get("email") == null) {
                     reply(exchange, 400, Map.of("errorMessage", "User email missing"));
                 } else {
                     passwordEmails.add(id);
@@ -581,25 +602,39 @@ public final class FakeKeycloakAdmin {
                                 enabled == null
                                         || user.get("enabled").equals(Boolean.valueOf(enabled)))
                 .filter(user -> search == null || matches(user, search))
+                .filter(
+                        user ->
+                                first(query, "username") == null
+                                        || user.get("username")
+                                                .toString()
+                                                .equalsIgnoreCase(first(query, "username")))
                 .sorted(Comparator.comparing(user -> (String) user.get("username")))
                 .toList();
     }
 
-    // Không có dấu * ở đầu là tìm theo tiền tố; *x* là tìm chứa. Đúng như Keycloak thật.
+    // Như Keycloak: tách từ theo dấu cách, mọi từ phải khớp ít nhất một trường. Từ không có * là
+    // khớp tiền tố; *x* là khớp chứa.
     private static boolean matches(Map<String, Object> user, String search) {
-        String text = search.toLowerCase().replace("*", "");
-        boolean infix = search.startsWith("*");
-        for (String field : new String[] {"username", "email", "firstName", "lastName"}) {
-            Object value = user.get(field);
-            if (value == null) {
-                continue;
+        for (String word : search.toLowerCase().trim().split("\\s+")) {
+            boolean infix = word.startsWith("*");
+            String text = word.replace("*", "");
+            boolean found = false;
+            for (String field : new String[] {"username", "email", "firstName", "lastName"}) {
+                Object value = user.get(field);
+                if (value == null) {
+                    continue;
+                }
+                String candidate = value.toString().toLowerCase();
+                if (infix ? candidate.contains(text) : candidate.startsWith(text)) {
+                    found = true;
+                    break;
+                }
             }
-            String candidate = value.toString().toLowerCase();
-            if (infix ? candidate.contains(text) : candidate.startsWith(text)) {
-                return true;
+            if (!found) {
+                return false;
             }
         }
-        return false;
+        return true;
     }
 
     private void handleEvents(HttpExchange exchange, Map<String, List<String>> query)
@@ -696,7 +731,11 @@ public final class FakeKeycloakAdmin {
         return result;
     }
 
-    private static void reply(HttpExchange exchange, int status, Object body) throws IOException {
+    private static void reply(HttpExchange exchange, int requestedStatus, Object requestedBody)
+            throws IOException {
+        boolean failing = REPLY_FAILS.get() != null && requestedStatus < 300;
+        int status = failing ? 503 : requestedStatus;
+        Object body = failing ? null : requestedBody;
         if (body == null) {
             exchange.sendResponseHeaders(status, -1);
             return;

@@ -1,5 +1,7 @@
 package vn.library.user;
 
+import static java.util.stream.Collectors.joining;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.Comparator;
@@ -42,11 +44,17 @@ class UserService {
     private final KeycloakUserClient keycloak;
     private final RoleChangeGuard roleGuard;
     private final AuditLogService auditLog;
+    private final UserLocks locks;
 
-    UserService(KeycloakUserClient keycloak, RoleChangeGuard roleGuard, AuditLogService auditLog) {
+    UserService(
+            KeycloakUserClient keycloak,
+            RoleChangeGuard roleGuard,
+            AuditLogService auditLog,
+            UserLocks locks) {
         this.keycloak = keycloak;
         this.roleGuard = roleGuard;
         this.auditLog = auditLog;
+        this.locks = locks;
     }
 
     PageResponse<UserResponse> search(String keyword, String role, Boolean enabled, Pageable page) {
@@ -60,7 +68,7 @@ class UserService {
     // Keycloak tự lọc và phân trang; tìm chứa từ khóa thì viết *từ khóa*.
     private PageResponse<UserResponse> searchWithoutRole(
             String text, Boolean enabled, Pageable page) {
-        String search = text == null ? null : "*" + text + "*";
+        String search = text == null ? null : infixSearch(text);
         List<UserResponse> items =
                 keycloak
                         .search(search, enabled, (int) page.getOffset(), page.getPageSize())
@@ -98,11 +106,21 @@ class UserService {
         return PageResponse.of(items, page.getPageNumber(), page.getPageSize(), matching.size());
     }
 
+    // Keycloak tách từ khóa theo dấu cách và đòi mọi từ khớp; từ không có * chỉ khớp tiền tố.
+    // Bọc * quanh từng từ để "Minh Anh" tìm được cả "Anh Minh" lẫn tên và họ ở hai trường.
+    private static String infixSearch(String text) {
+        return Stream.of(text.split("\\s+")).map(word -> "*" + word + "*").collect(joining(" "));
+    }
+
+    // Mọi từ phải có trong ít nhất một trường, như Keycloak.
     private static boolean containsText(KeycloakUser user, String text) {
-        String needle = text.toLowerCase(Locale.ROOT);
-        return Stream.of(user.username(), user.email(), user.firstName(), user.lastName())
-                .anyMatch(
-                        field -> field != null && field.toLowerCase(Locale.ROOT).contains(needle));
+        List<String> fields =
+                Stream.of(user.username(), user.email(), user.firstName(), user.lastName())
+                        .filter(field -> field != null)
+                        .map(field -> field.toLowerCase(Locale.ROOT))
+                        .toList();
+        return Stream.of(text.toLowerCase(Locale.ROOT).split("\\s+"))
+                .allMatch(word -> fields.stream().anyMatch(field -> field.contains(word)));
     }
 
     UserResponse get(String id) {
@@ -117,6 +135,12 @@ class UserService {
         }
         Set<String> roles = new TreeSet<>(request.roles());
         List<KeycloakRoleRef> wanted = roleGuard.check(caller, null, Set.of(), roles);
+        // Khóa theo tên đăng nhập và kiểm chưa có: nhờ vậy, nếu Keycloak làm xong mà trả lỗi (hết
+        // giờ), tài khoản mang tên này chắc chắn là do lệnh này tạo và được phép xóa.
+        locks.lockUsername(username);
+        if (keycloak.findByUsername(username).isPresent()) {
+            throw conflict("username", "Tên đăng nhập đã được sử dụng");
+        }
         auditLog.record(
                 AuditAction.CREATE,
                 ENTITY,
@@ -142,7 +166,7 @@ class UserService {
                                 request.temporaryPassword(),
                                 "temporary",
                                 true)));
-        String id = createInKeycloak(body);
+        String id = createInKeycloak(body, username);
         // Mọi lần gọi Keycloak còn lại, kể cả đọc lại kết quả, nằm trong khối này: lỗi ở đâu cũng
         // xóa tài khoản vừa tạo và hoàn tác nhật ký, nên hai bên luôn khớp nhau.
         try {
@@ -158,8 +182,12 @@ class UserService {
     }
 
     @Transactional
-    public UserResponse update(String id, UpdateUserRequest request) {
-        KeycloakUser current = require(id);
+    public UserResponse update(Caller caller, String id, UpdateUserRequest request) {
+        KeycloakUser current = requireLocked(id);
+        // Đọc vai trò trước khi ghi: sau lệnh ghi không còn lần gọi Keycloak nào có thể làm hỏng
+        // giao dịch trong khi thay đổi đã nằm ở Keycloak.
+        List<String> roles = applicationRoles(current.id()).stream().toList();
+        roleGuard.checkCanActOn(caller, current.id(), new TreeSet<>(roles));
         // Keycloak lưu email chữ thường; chuẩn hóa ở đây để kết quả trả về khớp với đã lưu.
         String email = request.email().strip().toLowerCase(Locale.ROOT);
         // Email đổi thì chưa ai xác nhận email mới: không thể coi là đã xác minh (CH-07).
@@ -167,12 +195,32 @@ class UserService {
         KeycloakUser changed =
                 current.withProfile(
                         email, request.firstName().strip(), request.lastName().strip(), verified);
-        // Đọc vai trò trước khi ghi: sau lệnh ghi không còn lần gọi Keycloak nào có thể làm hỏng
-        // giao dịch trong khi thay đổi đã nằm ở Keycloak.
-        List<String> roles = applicationRoles(current.id()).stream().toList();
         auditLog.record(AuditAction.UPDATE, ENTITY, current.username(), "Sửa thông tin tài khoản");
-        write(changed);
+        writeRestoringOnTimeout(changed, current);
         return UserResponse.from(changed, roles);
+    }
+
+    /**
+     * Ghi lại người dùng. Keycloak không trả lời (502) thì chưa chắc lệnh chưa được làm: ghi lại
+     * bản cũ để trạng thái khớp với việc nhật ký bị hủy.
+     */
+    void writeRestoringOnTimeout(KeycloakUser changed, KeycloakUser original) {
+        try {
+            write(changed);
+        } catch (BusinessException unavailable) {
+            if ("KEYCLOAK_UNAVAILABLE".equals(unavailable.toResponse().code())) {
+                restore(original);
+            }
+            throw unavailable;
+        }
+    }
+
+    void restore(KeycloakUser original) {
+        try {
+            write(original);
+        } catch (RuntimeException undoFailure) {
+            log.error("Không hoàn tác được thay đổi người dùng {}", original.id(), undoFailure);
+        }
     }
 
     /** Ghi lại người dùng; email trùng là 409 ở trường {@code email}. */
@@ -186,6 +234,13 @@ class UserService {
         } catch (HttpClientErrorException.BadRequest e) {
             throw rejected(e, null);
         }
+    }
+
+    /** Như {@link #require}, nhưng khóa người dùng trước khi đọc Keycloak (trong giao dịch). */
+    KeycloakUser requireLocked(String id) {
+        String normalized = normalize(id);
+        locks.lockUser(normalized);
+        return require(normalized);
     }
 
     /** Người dùng của ứng dụng, 404 nếu id sai dạng, không có, hoặc là tài khoản dịch vụ. */
@@ -224,9 +279,14 @@ class UserService {
                 .toList();
     }
 
-    private String createInKeycloak(Map<String, Object> body) {
+    private String createInKeycloak(Map<String, Object> body, String username) {
         try {
             return keycloak.create(body);
+        } catch (BusinessException unavailable) {
+            // Hết giờ không có nghĩa là Keycloak chưa tạo: hợp đồng nói 502 là không có gì thay
+            // đổi.
+            removeIfCreated(username);
+            throw unavailable;
         } catch (HttpClientErrorException.Conflict e) {
             String reason = errorText(e, "errorMessage").toLowerCase(Locale.ROOT);
             if (reason.contains("username")) {
@@ -238,6 +298,14 @@ class UserService {
             throw conflict(null, "Tên đăng nhập hoặc email đã được sử dụng");
         } catch (HttpClientErrorException.BadRequest e) {
             throw rejected(e, "temporaryPassword");
+        }
+    }
+
+    private void removeIfCreated(String username) {
+        try {
+            keycloak.findByUsername(username).ifPresent(user -> keycloak.delete(user.id()));
+        } catch (RuntimeException cleanupFailure) {
+            log.error("Không dọn được tài khoản có thể đã tạo dở {}", username, cleanupFailure);
         }
     }
 

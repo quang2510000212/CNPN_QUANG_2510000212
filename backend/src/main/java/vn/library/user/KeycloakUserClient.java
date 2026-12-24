@@ -50,6 +50,24 @@ class KeycloakUserClient {
                                 .body(new ParameterizedTypeReference<List<KeycloakUser>>() {}));
     }
 
+    /** Người dùng có đúng tên đăng nhập này (không phân biệt hoa thường, như Keycloak). */
+    Optional<KeycloakUser> findByUsername(String username) {
+        List<KeycloakUser> found =
+                admin.call(
+                        () ->
+                                admin.http()
+                                        .get()
+                                        .uri(
+                                                USERS + "?username={username}&exact=true",
+                                                admin.realm(),
+                                                username)
+                                        .retrieve()
+                                        .body(
+                                                new ParameterizedTypeReference<
+                                                        List<KeycloakUser>>() {}));
+        return found.stream().findFirst();
+    }
+
     long count(String search, Boolean enabled) {
         return admin.call(
                 () ->

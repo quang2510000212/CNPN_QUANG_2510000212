@@ -52,9 +52,7 @@ class RoleChangeGuard {
             changed.removeAll(unchanged);
             for (String role : changed) {
                 if (!caller.permissions().containsAll(rolePermissions.findCodes(role))) {
-                    throw new BusinessException(
-                            HttpStatus.FORBIDDEN,
-                            ErrorResponses.forStatus(HttpStatus.FORBIDDEN).code(),
+                    throw forbidden(
                             "Bạn không được gán hoặc thu hồi vai trò "
                                     + role
                                     + " vì vai trò này có quyền bạn không có");
@@ -62,6 +60,32 @@ class RoleChangeGuard {
             }
         }
         return wanted;
+    }
+
+    /**
+     * Sửa hồ sơ, khóa, đặt lại mật khẩu: người không có ROLE_MANAGE không được làm với người có vai
+     * trò chứa quyền mà họ không có, nếu không sửa email rồi đặt lại mật khẩu là chiếm được tài
+     * khoản quyền cao hơn (mở rộng CH-08). Tự sửa mình thì quyền bằng nhau nên luôn được.
+     */
+    void checkCanActOn(Caller caller, String targetId, Set<String> targetRoles) {
+        if (caller.canManageRoles() || caller.is(targetId)) {
+            return;
+        }
+        for (String role : targetRoles) {
+            if (!caller.permissions().containsAll(rolePermissions.findCodes(role))) {
+                throw forbidden(
+                        "Bạn không được thao tác trên người dùng có vai trò "
+                                + role
+                                + " vì vai trò này có quyền bạn không có");
+            }
+        }
+    }
+
+    private static BusinessException forbidden(String message) {
+        return new BusinessException(
+                HttpStatus.FORBIDDEN,
+                ErrorResponses.forStatus(HttpStatus.FORBIDDEN).code(),
+                message);
     }
 
     private List<KeycloakRoleRef> requireExisting(Set<String> requested) {

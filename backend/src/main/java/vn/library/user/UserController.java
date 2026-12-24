@@ -54,8 +54,11 @@ class UserController {
     }
 
     @PutMapping("/{id}")
-    UserResponse update(@PathVariable String id, @Valid @RequestBody UpdateUserRequest request) {
-        return userService.update(id, request);
+    UserResponse update(
+            JwtAuthenticationToken authentication,
+            @PathVariable String id,
+            @Valid @RequestBody UpdateUserRequest request) {
+        return userService.update(Caller.of(authentication), id, request);
     }
 
     @PutMapping("/{id}/enabled")
@@ -76,7 +79,7 @@ class UserController {
 
     @PostMapping("/{id}/reset-password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void resetPassword(@PathVariable String id) {
-        accessService.resetPassword(id);
+    void resetPassword(JwtAuthenticationToken authentication, @PathVariable String id) {
+        accessService.resetPassword(Caller.of(authentication), id);
     }
 }
