@@ -28,6 +28,8 @@ abstract class CatalogTestSupport extends RealTokenTest {
     @BeforeEach
     @AfterEach
     void removeCatalogData() {
+        jdbc.update("DELETE FROM book_copy");
+        jdbc.update("DELETE FROM book");
         jdbc.update("DELETE FROM category");
         jdbc.update("DELETE FROM author");
         jdbc.update("DELETE FROM publisher");
@@ -61,6 +63,33 @@ abstract class CatalogTestSupport extends RealTokenTest {
     protected long insertCatalogEntry(String table, String name) {
         return jdbc.queryForObject(
                 "INSERT INTO " + table + " (name) VALUES (?) RETURNING id", Long.class, name);
+    }
+
+    /** Sách có sẵn một tác giả, thể loại, nhà xuất bản; trả mã sách. */
+    protected long insertBook(String isbn, String title) {
+        long categoryId = insertCatalogEntry("category", "Thể loại của " + isbn);
+        long publisherId = insertCatalogEntry("publisher", "NXB của " + isbn);
+        long authorId = insertCatalogEntry("author", "Tác giả của " + isbn);
+        long bookId =
+                jdbc.queryForObject(
+                        "INSERT INTO book (isbn, title, category_id, publisher_id, publish_year,"
+                                + " price) VALUES (?, ?, ?, ?, 2020, 50000) RETURNING id",
+                        Long.class,
+                        isbn,
+                        title,
+                        categoryId,
+                        publisherId);
+        jdbc.update("INSERT INTO book_author VALUES (?, ?)", bookId, authorId);
+        return bookId;
+    }
+
+    protected long insertCopy(long bookId, String barcode, String status) {
+        return jdbc.queryForObject(
+                "INSERT INTO book_copy (book_id, barcode, status) VALUES (?, ?, ?) RETURNING id",
+                Long.class,
+                bookId,
+                barcode,
+                status);
     }
 
     protected List<Map<String, Object>> auditEntries() {

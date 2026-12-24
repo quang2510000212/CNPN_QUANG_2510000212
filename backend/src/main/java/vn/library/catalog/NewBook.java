@@ -1,0 +1,14 @@
+package vn.library.catalog;
+
+import java.util.List;
+
+/** Đầu sách đã qua kiểm tra, sẵn sàng ghi: mọi mã tham chiếu đã tồn tại, tác giả không trùng. */
+record NewBook(
+        String isbn,
+        String title,
+        long categoryId,
+        long publisherId,
+        int publishYear,
+        String description,
+        long price,
+        List<Long> authorIds) {}

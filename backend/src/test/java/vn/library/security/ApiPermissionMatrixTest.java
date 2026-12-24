@@ -41,6 +41,10 @@ class ApiPermissionMatrixTest extends RealTokenTest {
 
     private static final String CATALOG_BODY = "{\"name\":\"TMP_MATRIX\"}";
 
+    private static final String BOOK_BODY =
+            "{\"isbn\":\"TMP\",\"title\":\"T\",\"authorIds\":[1],\"categoryId\":1,"
+                    + "\"publisherId\":1,\"publishYear\":2020,\"price\":1000}";
+
     private static final List<Api> API =
             List.of(
                     api(HttpMethod.GET, "/api/me", "401 OK OK OK"),
@@ -71,7 +75,10 @@ class ApiPermissionMatrixTest extends RealTokenTest {
                     api(HttpMethod.GET, "/api/publishers", "OK OK OK OK"),
                     api(HttpMethod.POST, "/api/publishers", "401 OK OK 403", CATALOG_BODY),
                     api(HttpMethod.PUT, "/api/publishers/{id}", "401 OK OK 403", CATALOG_BODY),
-                    api(HttpMethod.DELETE, "/api/publishers/{id}", "401 OK OK 403"));
+                    api(HttpMethod.DELETE, "/api/publishers/{id}", "401 OK OK 403"),
+                    api(HttpMethod.POST, "/api/books", "401 OK OK 403", BOOK_BODY),
+                    api(HttpMethod.PUT, "/api/books/{id}", "401 OK OK 403", BOOK_BODY),
+                    api(HttpMethod.DELETE, "/api/books/{id}", "401 OK OK 403"));
 
     private static Api api(HttpMethod method, String path, String expected) {
         return api(method, path, expected, null);

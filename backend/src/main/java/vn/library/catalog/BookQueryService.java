@@ -1,0 +1,66 @@
+package vn.library.catalog;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import org.springframework.stereotype.Service;
+
+/** Phần đọc sách: dựng thẻ sách và chi tiết sách bằng vài câu truy vấn theo lô, không N+1. */
+@Service
+class BookQueryService {
+
+    private static final BookRepository.CopyCount NO_COPIES = new BookRepository.CopyCount(0, 0);
+
+    private final BookRepository books;
+
+    BookQueryService(BookRepository books) {
+        this.books = books;
+    }
+
+    /** Thẻ sách theo đúng thứ tự {@code ids}; mã không có trong CSDL bị bỏ qua. */
+    List<BookCard> cards(List<Long> ids) {
+        List<BookRow> rows = books.findRows(ids);
+        Map<Long, BookRow> rowById = new HashMap<>();
+        rows.forEach(row -> rowById.put(row.id(), row));
+        Map<Long, List<Named>> authors = books.findAuthors(rowById.keySet());
+        Map<Long, BookRepository.CopyCount> copies = books.countCopies(rowById.keySet());
+        return ids.stream()
+                .map(rowById::get)
+                .filter(Objects::nonNull)
+                .map(row -> toCard(row, authors, copies))
+                .toList();
+    }
+
+    Optional<BookDetail> detail(long id) {
+        return books.findRow(id)
+                .map(
+                        row ->
+                                BookDetail.of(
+                                        toCard(
+                                                row,
+                                                books.findAuthors(List.of(id)),
+                                                books.countCopies(List.of(id))),
+                                        row.description(),
+                                        row.price()));
+    }
+
+    private static BookCard toCard(
+            BookRow row,
+            Map<Long, List<Named>> authors,
+            Map<Long, BookRepository.CopyCount> copies) {
+        BookRepository.CopyCount count = copies.getOrDefault(row.id(), NO_COPIES);
+        return new BookCard(
+                row.id(),
+                row.isbn(),
+                row.title(),
+                authors.getOrDefault(row.id(), List.of()),
+                row.category(),
+                row.publisher(),
+                row.publishYear(),
+                null,
+                count.total(),
+                count.available());
+    }
+}

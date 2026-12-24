@@ -20,6 +20,12 @@ final class CatalogErrors {
                 ErrorResponses.forStatus(HttpStatus.NOT_FOUND).message());
     }
 
+    /** 400 gắn lỗi vào từng trường, cùng dạng với lỗi kiểm tra dữ liệu của Spring. */
+    static BusinessException invalid(List<ErrorResponse.FieldDetail> errors) {
+        ErrorResponse base = ErrorResponses.forStatus(HttpStatus.BAD_REQUEST);
+        return new BusinessException(HttpStatus.BAD_REQUEST, base.code(), base.message(), errors);
+    }
+
     /** Giá trị trùng ở một trường (ràng buộc duy nhất của CSDL bị vi phạm). */
     static BusinessException duplicate(String field, String message) {
         return new BusinessException(
