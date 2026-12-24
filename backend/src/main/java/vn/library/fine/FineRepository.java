@@ -1,0 +1,71 @@
+package vn.library.fine;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.util.Collection;
+import java.util.List;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+import vn.library.reader.ReaderRef;
+
+/** Bảng {@code fine}. */
+@Repository
+public class FineRepository {
+
+    private static final String SELECT =
+            "SELECT f.id, f.type, f.amount, f.status, f.created_at, f.paid_at, f.paid_by,"
+                    + " r.id AS reader_id, r.card_number, r.full_name,"
+                    + " b.id AS book_id, b.title, c.barcode"
+                    + " FROM fine f JOIN loan_item li ON li.id = f.loan_item_id"
+                    + " JOIN loan l ON l.id = li.loan_id JOIN reader r ON r.id = l.reader_id"
+                    + " JOIN book_copy c ON c.id = li.copy_id JOIN book b ON b.id = c.book_id";
+
+    private final JdbcClient jdbc;
+
+    FineRepository(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    /** Khoản mới luôn chưa thu; trả mã khoản phạt. */
+    public long insert(long loanItemId, FineType type, long amount) {
+        return jdbc.sql(
+                        "INSERT INTO fine (loan_item_id, type, amount)"
+                                + " VALUES (:loanItemId, :type, :amount) RETURNING id")
+                .param("loanItemId", loanItemId)
+                .param("type", type.name())
+                .param("amount", amount)
+                .query(Long.class)
+                .single();
+    }
+
+    public List<FineResponse> findByIds(Collection<Long> ids) {
+        return jdbc.sql(SELECT + " WHERE f.id = ANY(CAST(:ids AS bigint[])) ORDER BY f.id")
+                .param("ids", ids.toArray(Long[]::new))
+                .query((rs, row) -> map(rs))
+                .list();
+    }
+
+    private static FineResponse map(ResultSet rs) throws SQLException {
+        return new FineResponse(
+                rs.getLong("id"),
+                new ReaderRef(
+                        rs.getLong("reader_id"),
+                        rs.getString("card_number"),
+                        rs.getString("full_name")),
+                new FineResponse.FinedBook(rs.getLong("book_id"), rs.getString("title")),
+                rs.getString("barcode"),
+                FineType.valueOf(rs.getString("type")),
+                rs.getLong("amount"),
+                FineStatus.valueOf(rs.getString("status")),
+                instant(rs, "created_at"),
+                instant(rs, "paid_at"),
+                rs.getString("paid_by"));
+    }
+
+    private static Instant instant(ResultSet rs, String column) throws SQLException {
+        OffsetDateTime value = rs.getObject(column, OffsetDateTime.class);
+        return value == null ? null : value.toInstant();
+    }
+}

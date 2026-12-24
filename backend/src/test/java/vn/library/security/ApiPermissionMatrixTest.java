@@ -164,7 +164,12 @@ class ApiPermissionMatrixTest extends RealTokenTest {
                             "{\"status\":\"AVAILABLE\"}"),
                     api(HttpMethod.DELETE, "/api/copies/{id}", "401 OK OK 403"),
                     // Sprint 3: mượn trả
-                    api(HttpMethod.GET, "/api/loan-items/open", "401 OK OK 403"));
+                    api(HttpMethod.GET, "/api/loan-items/open", "401 OK OK 403"),
+                    api(
+                            HttpMethod.POST,
+                            "/api/returns",
+                            "401 OK OK 403",
+                            "{\"items\":[{\"loanItemId\":1,\"condition\":\"GOOD\"}]}"));
 
     /**
      * Yêu cầu multipart có phần file (Spring đọc phần này trước khi kiểm quyền); nội dung sai nên
