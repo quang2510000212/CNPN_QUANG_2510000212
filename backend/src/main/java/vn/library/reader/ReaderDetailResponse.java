@@ -15,10 +15,7 @@ public record ReaderDetailResponse(
         int openLoanCount,
         int unpaidFineCount) {
 
-    // Chưa có bảng mượn và phạt (Sprint 3): cả hai số đếm là 0 cho tới khi có.
-    private static final int NO_LOANS_YET = 0;
-
-    static ReaderDetailResponse from(Reader reader) {
+    static ReaderDetailResponse from(Reader reader, ReaderCounts counts) {
         return new ReaderDetailResponse(
                 reader.getId(),
                 reader.getCardNumber(),
@@ -28,7 +25,7 @@ public record ReaderDetailResponse(
                 reader.getType(),
                 reader.getCardExpiryDate(),
                 reader.getStatus(),
-                NO_LOANS_YET,
-                NO_LOANS_YET);
+                counts.openLoanCount(),
+                counts.unpaidFineCount());
     }
 }
