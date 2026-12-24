@@ -91,7 +91,7 @@ export const MENU_ITEMS = [
         label: 'Thu tiền phạt',
         path: '/muon-tra/phat',
         permission: 'FINE_MANAGE',
-        isImplemented: false,
+        isImplemented: true,
       },
     ],
   },

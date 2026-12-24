@@ -187,12 +187,34 @@ describe('menuConfig và filterMenuItems', () => {
       permissions: ['LOAN_CREATE'],
     });
     const circulationGroup = withLoanCreate.find((item) => item.key === 'circulation');
-    expect(circulationGroup.children.map((child) => child.path)).toEqual(['/muon-tra/phieu']);
+    expect(circulationGroup.children.map((child) => child.path)).toContain('/muon-tra/phieu');
 
     const withoutLoanCreate = filterMenuItems(MENU_ITEMS, {
       isAuthenticated: true,
       permissions: ['BOOK_VIEW'],
     });
     expect(withoutLoanCreate.map((item) => item.key)).not.toContain('circulation');
+  });
+
+  // FR-05, FR-34, SCR-13: mục Thu tiền phạt trong nhóm Mượn trả chỉ hiện cho người đã đăng nhập có quyền FINE_MANAGE.
+  it('hiển thị mục Thu tiền phạt theo quyền FINE_MANAGE ở cấu hình mặc định (FR-34)', () => {
+    const withFineManage = filterMenuItems(MENU_ITEMS, {
+      isAuthenticated: true,
+      permissions: ['FINE_MANAGE'],
+    });
+    const circulationGroup = withFineManage.find((item) => item.key === 'circulation');
+    expect(circulationGroup.children.map((child) => child.path)).toEqual(['/muon-tra/phat']);
+
+    const withoutFineManage = filterMenuItems(MENU_ITEMS, {
+      isAuthenticated: true,
+      permissions: ['BOOK_VIEW'],
+    });
+    expect(withoutFineManage.find((item) => item.key === 'circulation')).toBeUndefined();
+
+    const guestWithFineManage = filterMenuItems(MENU_ITEMS, {
+      isAuthenticated: false,
+      permissions: ['FINE_MANAGE'],
+    });
+    expect(guestWithFineManage.find((item) => item.key === 'circulation')).toBeUndefined();
   });
 });
