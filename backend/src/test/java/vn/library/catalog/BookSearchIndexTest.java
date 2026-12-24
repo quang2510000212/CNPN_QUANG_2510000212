@@ -45,6 +45,8 @@ class BookSearchIndexTest extends CatalogTestSupport {
         try (Connection connection = dataSource.getConnection();
                 Statement statement = connection.createStatement()) {
             statement.execute("SET enable_seqscan = off");
+            // Bảng tác giả nhỏ: không cho quét theo khóa chính để chỉ còn chỉ mục GIN (bitmap).
+            statement.execute("SET enable_indexscan = off");
             try (ResultSet rows = statement.executeQuery(sql)) {
                 while (rows.next()) {
                     plan.add(rows.getString(1));
