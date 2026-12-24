@@ -78,7 +78,19 @@ class ApiPermissionMatrixTest extends RealTokenTest {
                     api(HttpMethod.DELETE, "/api/publishers/{id}", "401 OK OK 403"),
                     api(HttpMethod.POST, "/api/books", "401 OK OK 403", BOOK_BODY),
                     api(HttpMethod.PUT, "/api/books/{id}", "401 OK OK 403", BOOK_BODY),
-                    api(HttpMethod.DELETE, "/api/books/{id}", "401 OK OK 403"));
+                    api(HttpMethod.DELETE, "/api/books/{id}", "401 OK OK 403"),
+                    api(HttpMethod.GET, "/api/books/{id}/copies", "401 OK OK 403"),
+                    api(
+                            HttpMethod.POST,
+                            "/api/books/{id}/copies",
+                            "401 OK OK 403",
+                            "{\"barcode\":\"TMP\"}"),
+                    api(
+                            HttpMethod.PUT,
+                            "/api/copies/{id}",
+                            "401 OK OK 403",
+                            "{\"status\":\"AVAILABLE\"}"),
+                    api(HttpMethod.DELETE, "/api/copies/{id}", "401 OK OK 403"));
 
     private static Api api(HttpMethod method, String path, String expected) {
         return api(method, path, expected, null);
