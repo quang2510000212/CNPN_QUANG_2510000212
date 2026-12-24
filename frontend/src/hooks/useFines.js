@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { fetchFines } from '../api/finesApi';
+import { fetchFines, payFine } from '../api/finesApi';
 
 export const DEFAULT_FINES_PAGE_SIZE = 20;
 
@@ -11,7 +11,7 @@ const EMPTY_PAGE = {
   totalPages: 0,
 };
 
-/** Tải danh sách khoản phạt phân trang server; hủy và bỏ qua phản hồi cũ về muộn (FR-34). */
+/** Tải và thu khoản phạt phân trang server; hủy và bỏ qua phản hồi cũ về muộn (FR-34, FR-35). */
 export function useFines(params = {}, { onStepBackPage = null } = {}) {
   const { status, readerQuery, page = 0, size = DEFAULT_FINES_PAGE_SIZE } = params;
 
@@ -83,6 +83,15 @@ export function useFines(params = {}, { onStepBackPage = null } = {}) {
     setAttempt((value) => value + 1);
   }, []);
 
+  const collectFine = useCallback(
+    async (id) => {
+      const paid = await payFine(id);
+      reload();
+      return paid;
+    },
+    [reload],
+  );
+
   return {
     items: data.items,
     page: data.page,
@@ -93,5 +102,6 @@ export function useFines(params = {}, { onStepBackPage = null } = {}) {
     isLoading,
     error,
     reload,
+    collectFine,
   };
 }

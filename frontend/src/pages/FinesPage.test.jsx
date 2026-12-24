@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { App as AntdApp, ConfigProvider } from 'antd';
 import viVN from 'antd/locale/vi_VN';
 import { AppRoutes } from '../App';
 import { ApiError } from '../api/apiClient';
-import { fetchFines } from '../api/finesApi';
+import { fetchFines, payFine } from '../api/finesApi';
 import { GUEST_AUTH_STATE } from '../auth/authContext';
 import { AuthProvider } from '../auth/AuthProvider';
 import { appTheme } from '../theme/themeConfig';
@@ -14,6 +14,7 @@ import { FinesPage } from './FinesPage';
 
 vi.mock('../api/finesApi', () => ({
   fetchFines: vi.fn(),
+  payFine: vi.fn(),
 }));
 
 const FINE_LATE_UNPAID = {
@@ -117,7 +118,7 @@ function renderFinesAppRoute(permissions = ['FINE_MANAGE']) {
   );
 }
 
-describe('FinesPage (FR-34, SCR-13)', () => {
+describe('FinesPage (FR-34, FR-35, SCR-13)', () => {
   afterEach(() => {
     vi.resetAllMocks();
   });
@@ -149,8 +150,8 @@ describe('FinesPage (FR-34, SCR-13)', () => {
     });
   });
 
-  // FR-34, SCR-13: bảng khoản phạt phải đúng thứ tự 9 cột, định dạng tiền và giờ Việt Nam, đủ 3 lý do và chưa có nút thao tác.
-  it('FR-34: hiển thị đúng thứ tự 9 cột, định dạng tiền và giờ Việt Nam, đủ 3 lý do phạt và chưa có nút thao tác', async () => {
+  // FR-34, FR-35, SCR-13: bảng khoản phạt đúng thứ tự 9 cột, định dạng tiền và giờ Việt Nam, đủ 3 lý do, nút Thu tiền chỉ ở khoản chưa đóng và chưa có nút Biên nhận.
+  it('FR-34, FR-35: hiển thị đúng thứ tự 9 cột, định dạng tiền và giờ Việt Nam, nút Thu tiền chỉ ở khoản chưa đóng', async () => {
     fetchFines.mockResolvedValue(SAMPLE_FINES_PAGE);
 
     renderFinesPage();
@@ -187,7 +188,9 @@ describe('FinesPage (FR-34, SCR-13)', () => {
     // 2027-01-15T02:30:00Z phải đổi sang giờ Việt Nam (+07:00) thành 15/01/2027 09:30:00.
     expect(lateCells[6]).toHaveTextContent('15/01/2027 09:30:00');
     expect(lateCells[7]).toHaveTextContent('—');
-    expect(lateCells[8]).toHaveTextContent('—');
+    expect(
+      within(lateCells[8]).getByRole('button', { name: 'Thu tiền khoản phạt 101 của Nguyễn An' }),
+    ).toBeEnabled();
 
     const damagedRow = screen.getByText('DG000013').closest('tr');
     const damagedCells = within(damagedRow).getAllByRole('cell');
@@ -198,14 +201,16 @@ describe('FinesPage (FR-34, SCR-13)', () => {
     expect(damagedCells[6]).toHaveTextContent('16/01/2027 07:45:00');
     expect(damagedCells[7]).toHaveTextContent('17/01/2027 08:15:30');
     expect(damagedCells[8]).toHaveTextContent('—');
+    expect(within(damagedCells[8]).queryByRole('button')).not.toBeInTheDocument();
 
     const lostRow = screen.getByText('DG000014').closest('tr');
     const lostCells = within(lostRow).getAllByRole('cell');
     expect(lostCells[3]).toHaveTextContent('Làm mất');
     expect(lostCells[4]).toHaveTextContent('120.000 đ');
+    expect(
+      within(lostCells[8]).getByRole('button', { name: 'Thu tiền khoản phạt 103 của Lê Cúc' }),
+    ).toBeEnabled();
 
-    expect(within(screen.getByRole('table')).queryByRole('button')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Thu tiền/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Biên nhận/i })).not.toBeInTheDocument();
   });
 
@@ -424,5 +429,252 @@ describe('FinesPage (FR-34, SCR-13)', () => {
       expect(fetchFines.mock.calls.map(([callParams]) => callParams.page)).toEqual([0, 1, 0]);
     });
     expect(screen.getByText('Nguyễn An')).toBeInTheDocument();
+  });
+
+  // FR-35, SCR-13: thu tiền là thao tác không hoàn tác nên phải xác nhận kèm số tiền và tên độc giả, hủy không gọi API, chặn bấm đúp và hiện số tiền theo phản hồi server.
+  it('FR-35: xác nhận thu kèm số tiền và tên độc giả, hủy không gọi API, chặn bấm đúp và thông báo theo số tiền server trả về', async () => {
+    const user = userEvent.setup({ delay: null });
+    let resolvePay;
+    const payPromise = new Promise((resolve) => {
+      resolvePay = resolve;
+    });
+
+    fetchFines.mockResolvedValue({
+      items: [FINE_LATE_UNPAID, FINE_DAMAGED_PAID],
+      page: 0,
+      size: 20,
+      totalItems: 2,
+      totalPages: 1,
+    });
+    payFine.mockReturnValue(payPromise);
+
+    renderFinesPage();
+    await waitFor(() => {
+      expect(screen.getByText('DG000012')).toBeInTheDocument();
+    });
+
+    const payButton = screen.getByRole('button', { name: 'Thu tiền khoản phạt 101 của Nguyễn An' });
+    await user.click(payButton);
+
+    expect(payFine).not.toHaveBeenCalled();
+    expect(await screen.findByText('Thu 15.000 đ tiền phạt của Nguyễn An?')).toBeInTheDocument();
+    expect(screen.getByText('Thao tác này không thể hoàn tác.')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Hủy' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Xác nhận thu' })).not.toBeInTheDocument();
+    });
+    expect(payFine).not.toHaveBeenCalled();
+
+    await user.click(payButton);
+    const confirmButton = await screen.findByRole('button', { name: 'Xác nhận thu' });
+
+    await user.click(confirmButton);
+    fireEvent.click(confirmButton);
+
+    await waitFor(() => {
+      expect(payButton).toBeDisabled();
+    });
+    expect(payFine).toHaveBeenCalledTimes(1);
+    expect(payFine).toHaveBeenCalledWith(101);
+
+    resolvePay({
+      ...FINE_LATE_UNPAID,
+      amount: 25000,
+      status: 'PAID',
+      paidAt: '2027-01-19T10:00:00+07:00',
+      paidBy: 'thuthu01',
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText('Đã thu 25.000 đ')).toBeInTheDocument();
+    });
+    expect(screen.queryByText('Đã thu 15.000 đ')).not.toBeInTheDocument();
+    expect(fetchFines).toHaveBeenCalledTimes(2);
+  });
+
+  // FR-35, SCR-13: 409 FINE_ALREADY_PAID báo khoản đã thu (hoặc câu mặc định) và tải lại bảng; 404 tải lại; lỗi khác hiện đủ message và mọi errors[].message; 403 không báo thêm.
+  it('FR-35: xử lý lỗi 409 FINE_ALREADY_PAID, lỗi kèm danh sách errors, 404 tải lại và không báo trùng khi 403', async () => {
+    const user = userEvent.setup({ delay: null });
+    fetchFines.mockResolvedValue({
+      items: [FINE_LATE_UNPAID],
+      page: 0,
+      size: 20,
+      totalItems: 1,
+      totalPages: 1,
+    });
+
+    const alreadyPaidWithMsg = new ApiError({
+      status: 409,
+      code: 'FINE_ALREADY_PAID',
+      message: 'Khoản phạt đã được thủ thư khác thu',
+      errors: [],
+    });
+    const alreadyPaidNoMsg = new ApiError({
+      status: 409,
+      code: 'FINE_ALREADY_PAID',
+      message: '',
+      errors: [],
+    });
+    const validationError = new ApiError({
+      status: 400,
+      code: 'VALIDATION_ERROR',
+      message: 'Không thể thu tiền phạt',
+      errors: [
+        { field: null, code: 'AMOUNT_MISMATCH', message: 'Số tiền không hợp lệ' },
+        { field: null, code: 'INVALID_STATE', message: 'Trạng thái khoản phạt không hợp lệ' },
+      ],
+    });
+    const notFoundError = new ApiError({
+      status: 404,
+      code: 'NOT_FOUND',
+      message: 'Không tìm thấy khoản phạt',
+      errors: [],
+    });
+    const forbiddenError = new ApiError({
+      status: 403,
+      code: 'FORBIDDEN',
+      message: 'Thiếu quyền thu tiền phạt',
+      errors: [],
+    });
+
+    payFine
+      .mockRejectedValueOnce(alreadyPaidWithMsg)
+      .mockRejectedValueOnce(alreadyPaidNoMsg)
+      .mockRejectedValueOnce(validationError)
+      .mockRejectedValueOnce(notFoundError)
+      .mockRejectedValueOnce(forbiddenError);
+
+    renderFinesPage();
+    await waitFor(() => {
+      expect(screen.getByText('DG000012')).toBeInTheDocument();
+    });
+
+    const payButton = screen.getByRole('button', { name: 'Thu tiền khoản phạt 101 của Nguyễn An' });
+
+    await user.click(payButton);
+    await user.click(await screen.findByRole('button', { name: 'Xác nhận thu' }));
+    await waitFor(() => {
+      expect(screen.getByText('Khoản phạt đã được thủ thư khác thu')).toBeInTheDocument();
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Xác nhận thu' })).not.toBeInTheDocument();
+    });
+    expect(fetchFines).toHaveBeenCalledTimes(2);
+
+    await user.click(payButton);
+    await user.click(await screen.findByRole('button', { name: 'Xác nhận thu' }));
+    await waitFor(() => {
+      expect(screen.getByText('Khoản phạt này đã được thu.')).toBeInTheDocument();
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Xác nhận thu' })).not.toBeInTheDocument();
+    });
+    expect(fetchFines).toHaveBeenCalledTimes(3);
+
+    await user.click(payButton);
+    await user.click(await screen.findByRole('button', { name: 'Xác nhận thu' }));
+    await waitFor(() => {
+      expect(
+        screen.getByText(
+          'Không thể thu tiền phạt: Số tiền không hợp lệ; Trạng thái khoản phạt không hợp lệ',
+        ),
+      ).toBeInTheDocument();
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Xác nhận thu' })).not.toBeInTheDocument();
+    });
+    expect(fetchFines).toHaveBeenCalledTimes(3);
+
+    await user.click(payButton);
+    await user.click(await screen.findByRole('button', { name: 'Xác nhận thu' }));
+    await waitFor(() => {
+      expect(screen.getByText('Không tìm thấy khoản phạt')).toBeInTheDocument();
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Xác nhận thu' })).not.toBeInTheDocument();
+    });
+    expect(fetchFines).toHaveBeenCalledTimes(4);
+
+    await user.click(payButton);
+    await user.click(await screen.findByRole('button', { name: 'Xác nhận thu' }));
+    await waitFor(() => {
+      expect(payFine).toHaveBeenCalledTimes(5);
+    });
+    await waitFor(() => {
+      expect(payButton).toBeEnabled();
+    });
+    expect(screen.queryByText('Thiếu quyền thu tiền phạt')).not.toBeInTheDocument();
+    expect(screen.queryByText('Không thu được tiền phạt.')).not.toBeInTheDocument();
+    expect(fetchFines).toHaveBeenCalledTimes(4);
+  });
+
+  // FR-35, FR-34: khi đang lọc Chưa đóng và thu xong dòng cuối cùng ở trang 2, danh sách tự lùi về trang 1 và không bị kẹt trạng thái tải.
+  it('FR-35: đang lọc Chưa đóng và thu dòng cuối ở trang 2 thì tự lùi về trang 1 và kết thúc trạng thái tải', async () => {
+    const user = userEvent.setup({ delay: null });
+    let isPageTwoPaid = false;
+
+    fetchFines.mockImplementation((params) => {
+      if (params.status === 'UNPAID' && params.page === 1) {
+        return Promise.resolve({
+          items: isPageTwoPaid ? [] : [FINE_LOST_UNPAID],
+          page: 1,
+          size: 20,
+          totalItems: isPageTwoPaid ? 20 : 21,
+          totalPages: isPageTwoPaid ? 1 : 2,
+        });
+      }
+      return Promise.resolve({
+        items: [FINE_LATE_UNPAID],
+        page: 0,
+        size: 20,
+        totalItems: isPageTwoPaid ? 20 : 21,
+        totalPages: isPageTwoPaid ? 1 : 2,
+      });
+    });
+
+    payFine.mockImplementation(async () => {
+      isPageTwoPaid = true;
+      return {
+        ...FINE_LOST_UNPAID,
+        status: 'PAID',
+        paidAt: '2027-01-19T11:00:00+07:00',
+        paidBy: 'thuthu01',
+      };
+    });
+
+    renderFinesPage();
+    await waitFor(() => {
+      expect(screen.getByText('Nguyễn An')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('combobox', { name: 'Trạng thái khoản phạt' }));
+    await user.click(await screen.findByTitle('Chưa đóng'));
+    await waitFor(() => {
+      expect(fetchFines).toHaveBeenCalledTimes(2);
+    });
+
+    await user.click(screen.getByTitle('2'));
+    await waitFor(() => {
+      expect(screen.getByText('Lê Cúc')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Thu tiền khoản phạt 103 của Lê Cúc' }));
+    await user.click(await screen.findByRole('button', { name: 'Xác nhận thu' }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Đã thu 120.000 đ')).toBeInTheDocument();
+    });
+    await waitFor(() => {
+      expect(screen.getByText('Nguyễn An')).toBeInTheDocument();
+    });
+    await waitFor(() => {
+      expect(document.querySelector('.ant-spin-spinning')).not.toBeInTheDocument();
+    });
+
+    const unpaidCallPages = fetchFines.mock.calls
+      .filter(([callParams]) => callParams.status === 'UNPAID')
+      .map(([callParams]) => callParams.page);
+    expect(unpaidCallPages).toEqual([0, 1, 1, 0]);
   });
 });
