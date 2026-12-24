@@ -151,7 +151,7 @@ describe('ReadersPage (FR-20, TC-20-01, SCR-09)', () => {
 
   // FR-20, TC-20-01, SCR-09: ô từ khóa không gọi API theo từng phím; phân trang server gửi page từ 0; đổi bộ lọc hoặc sắp xếp từ trang 2 phải về trang 1.
   it('không gọi API theo từng phím, phân trang server và về trang 1 khi đổi bộ lọc hoặc sắp xếp (TC-20-01)', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const fetchMock = vi.fn((url) => {
       const parsed = new URL(url, 'http://localhost');
       const page = Number(parsed.searchParams.get('page') || 0);
@@ -223,7 +223,7 @@ describe('ReadersPage (FR-20, TC-20-01, SCR-09)', () => {
 
   // FR-20, TC-20-01, SCR-09: bấm Chi tiết mở Drawer gọi GET /api/readers/{id}, hiện số sách đang mượn và số phạt chưa đóng; đổi độc giả không hiện dữ liệu cũ.
   it('mở Drawer chi tiết từ GET /api/readers/{id} và không hiện dữ liệu độc giả cũ khi đổi dòng (TC-20-01)', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     let resolveReaderTwo;
     globalThis.fetch = vi.fn((url) => {
       if (url.startsWith('/api/readers?')) {
@@ -279,7 +279,7 @@ describe('ReadersPage (FR-20, TC-20-01, SCR-09)', () => {
 
   // FR-20, SPRINT-2-FE-chung: phản hồi cũ về muộn không được ghi đè kết quả lọc mới hơn.
   it('không để phản hồi cũ về muộn ghi đè kết quả lọc mới hơn', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     let resolveSlow;
     let resolveFast;
 
@@ -339,7 +339,7 @@ describe('ReadersPage (FR-20, TC-20-01, SCR-09)', () => {
 
   // FR-20, NFR-09, SCR-09: đủ trạng thái lỗi kèm Thử lại, rỗng đúng câu đặc tả và trang 403 khi API trả 403.
   it('hiển thị trạng thái lỗi kèm Thử lại, trạng thái rỗng và trang 403 khi API trả 403', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const serverError = { status: 500, code: 'INTERNAL_ERROR', message: 'Lỗi máy chủ' };
     const forbiddenError = { status: 403, code: 'FORBIDDEN', message: 'Thiếu quyền' };
 
@@ -399,7 +399,7 @@ describe('ReadersPage (FR-20, TC-20-01, SCR-09)', () => {
 
   // FR-21, TC-21-01, SCR-09: thêm độc giả chặn hạn thẻ quá khứ, hiện 409 trùng email và errors[].field dưới đúng trường, giữ dữ liệu, chặn bấm Lưu đúp.
   it('thêm độc giả kiểm tra hạn thẻ, hiện lỗi 409/field dưới đúng trường và chặn bấm Lưu đúp (TC-21-01)', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     let resolveCreate;
     const createPromise = new Promise((resolve) => {
       resolveCreate = resolve;
@@ -517,7 +517,7 @@ describe('ReadersPage (FR-20, TC-20-01, SCR-09)', () => {
 
   // FR-21, SCR-09: form sửa độc giả không có hạn thẻ và chỉ gửi họ tên, email, SĐT, loại.
   it('mở form sửa độc giả không có trường hạn thẻ và gửi PUT đúng payload', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const updatedReader = { ...READER_ACTIVE, fullName: 'Nguyễn An Mới' };
     const fetchMock = vi.fn((url, options = {}) => {
       if (options.method === 'PUT' && url === '/api/readers/1') {
@@ -560,7 +560,7 @@ describe('ReadersPage (FR-20, TC-20-01, SCR-09)', () => {
 
   // FR-21, SCR-09: gia hạn thẻ chỉ nhận số nguyên từ 1 đến 48 tháng và gọi POST /api/readers/{id}/extend-card.
   it('kiểm tra số tháng nguyên 1–48 khi gia hạn thẻ và gửi POST extend-card', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     let extendCalls = 0;
     const fetchMock = vi.fn((url, options = {}) => {
       if (options.method === 'POST' && url === '/api/readers/1/extend-card') {
@@ -616,7 +616,7 @@ describe('ReadersPage (FR-20, TC-20-01, SCR-09)', () => {
 
   // FR-21, FR-04, SPRINT-2-FE-chung: khóa/mở khóa đều có Popconfirm; 403 khi ghi không báo trùng; khóa dòng cuối của trang 2 tự lùi về trang 1.
   it('xác nhận khóa/mở khóa, không báo trùng khi 403 và tự lùi trang khi trang cuối hết dòng', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const forbiddenError = {
       status: 403,
       code: 'FORBIDDEN',

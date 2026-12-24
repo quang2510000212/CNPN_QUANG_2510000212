@@ -164,7 +164,7 @@ describe('UsersPage (FR-08, TC-08-01, SCR-15)', () => {
 
   // FR-08, TC-08-01, SCR-15: ô từ khóa không gọi API theo từng phím; phân trang server và đổi bộ lọc từ trang 2 về trang 1; danh sách vai trò lấy từ GET /api/roles.
   it('không gọi API theo từng phím, lọc theo vai trò từ /api/roles và về trang 1 khi đổi bộ lọc (TC-08-01)', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const userGetCalls = [];
     globalThis.fetch = createUsersFetchMock((url) => {
       userGetCalls.push(url);
@@ -227,7 +227,7 @@ describe('UsersPage (FR-08, TC-08-01, SCR-15)', () => {
 
   // FR-08, TC-08-01, CH-08, SCR-15: tạo người dùng che mật khẩu tạm với autoComplete="new-password", chặn mật khẩu < 8 ký tự, hiện nguyên văn lỗi 403 vượt quyền không trùng, hiện 409/errors[].field dưới đúng trường và chặn bấm Lưu đúp.
   it('tạo người dùng đúng kiểm tra mật khẩu tạm, hiện nguyên văn lỗi vượt quyền 403, lỗi 409 và chặn bấm Lưu đúp (TC-08-01)', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     let resolveCreate;
     const createPromise = new Promise((resolve) => {
       resolveCreate = resolve;
@@ -341,7 +341,7 @@ describe('UsersPage (FR-08, TC-08-01, SCR-15)', () => {
 
   // FR-08, SCR-15: sửa người dùng khóa ô tên đăng nhập, không có mật khẩu tạm hay vai trò và gửi PUT đúng payload.
   it('mở modal sửa khóa tên đăng nhập và gửi PUT cập nhật email, họ, tên', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const updatedUser = { ...USER_ACTIVE, firstName: 'Hoàng An' };
     const fetchMock = createUsersFetchMock((url, options) => {
       if (options.method === 'PUT' && url === `/api/users/${USER_ACTIVE.id}`) {
@@ -384,7 +384,7 @@ describe('UsersPage (FR-08, TC-08-01, SCR-15)', () => {
 
   // FR-08, SPRINT-2-FE-chung, NFR-09: chặn phản hồi cũ về muộn, hiển thị đủ lỗi kèm Thử lại, rỗng đúng câu đặc tả và trang 403.
   it('chặn phản hồi cũ về muộn và hiển thị trạng thái lỗi, rỗng, 403 đúng đặc tả', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     let resolveSlow;
     let resolveFast;
     globalThis.fetch = createUsersFetchMock((url) => {
@@ -475,7 +475,7 @@ describe('UsersPage (FR-08, TC-08-01, SCR-15)', () => {
 
   // FR-09, TC-09-03, SCR-15: công tắc của chính mình (so bằng account.id) bị vô hiệu kèm lời giải thích nhìn thấy được; khóa/mở khóa người khác có Popconfirm, 403 không trùng, 502 hiện nguyên văn câu server, hết dòng trang cuối tự lùi trang.
   it('vô hiệu công tắc của chính mình kèm giải thích, xác nhận khóa/mở khóa và lùi trang khi hết dòng (TC-09-03)', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const currentUserRow = {
       id: 'u-admin',
       username: 'admin_other_label',
@@ -593,7 +593,7 @@ describe('UsersPage (FR-08, TC-08-01, SCR-15)', () => {
 
   // FR-09, CH-08, TC-09-03, SCR-15: đổi vai trò yêu cầu ít nhất một vai trò, hiện nguyên văn lỗi tự bỏ ADMIN (400) / vượt quyền (403 không trùng) / 502 và gọi refreshPermissions khi đổi vai trò của chính mình.
   it('đổi vai trò xử lý lỗi tự bỏ ADMIN, vượt quyền 403, 502 và gọi refreshPermissions cho chính mình (TC-09-03)', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const refreshPermissions = vi.fn().mockResolvedValue(undefined);
     const currentUserRow = {
       id: 'u-admin',
@@ -718,7 +718,7 @@ describe('UsersPage (FR-08, TC-08-01, SCR-15)', () => {
 
   // FR-09, SCR-15: đặt lại mật khẩu có Popconfirm xác nhận, gọi POST /api/users/{id}/reset-password (204) và hiện câu lỗi 502 từ server.
   it('xác nhận trước khi đặt lại mật khẩu, hiện lỗi 502 và gửi POST reset-password 204', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const keycloakError = {
       status: 502,
       code: 'KEYCLOAK_UNAVAILABLE',
