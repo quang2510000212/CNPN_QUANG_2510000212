@@ -58,7 +58,29 @@ class ApiPermissionMatrixTest extends RealTokenTest {
                             "401 OK 403 403",
                             "{\"permissionCodes\":[]}"),
                     api(HttpMethod.GET, "/api/readers", "401 OK OK 403"),
-                    api(HttpMethod.GET, "/api/readers/{id}", "401 OK OK 403"));
+                    api(HttpMethod.GET, "/api/readers/{id}", "401 OK OK 403"),
+                    api(
+                            HttpMethod.POST,
+                            "/api/readers",
+                            "401 OK OK 403",
+                            "{\"fullName\":\"Ma Trận\",\"email\":\"ma-tran@readers.test\","
+                                    + "\"type\":\"STUDENT\",\"cardExpiryDate\":\"2999-01-01\"}"),
+                    api(
+                            HttpMethod.PUT,
+                            "/api/readers/{id}",
+                            "401 OK OK 403",
+                            "{\"fullName\":\"Ma Trận\",\"email\":\"ma-tran@readers.test\","
+                                    + "\"type\":\"STUDENT\"}"),
+                    api(
+                            HttpMethod.POST,
+                            "/api/readers/{id}/extend-card",
+                            "401 OK OK 403",
+                            "{\"months\":1}"),
+                    api(
+                            HttpMethod.PUT,
+                            "/api/readers/{id}/status",
+                            "401 OK OK 403",
+                            "{\"status\":\"ACTIVE\"}"));
 
     private static Api api(HttpMethod method, String path, String expected) {
         return api(method, path, expected, null);
