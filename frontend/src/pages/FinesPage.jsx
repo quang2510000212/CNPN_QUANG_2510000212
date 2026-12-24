@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { App as AntdApp, Button, Input, Popconfirm, Select, Table, Tag, Typography } from 'antd';
 import { SearchOutlined } from '@ant-design/icons';
 import { ApiErrorState } from '../components/ApiErrorState';
@@ -18,7 +18,7 @@ const INITIAL_QUERY = {
   size: DEFAULT_FINES_PAGE_SIZE,
 };
 
-function buildPayErrorContent(error, fallbackMessage) {
+function buildApiErrorContent(error, fallbackMessage) {
   const trimmedMessage = typeof error?.message === 'string' ? error.message.trim() : '';
   const mainMessage = trimmedMessage ? error.message : fallbackMessage;
   const detailMessages = Array.isArray(error?.errors)
@@ -30,8 +30,19 @@ function buildPayErrorContent(error, fallbackMessage) {
   if (detailMessages.length === 0) {
     return mainMessage;
   }
+  if (!mainMessage) {
+    return detailMessages.join('; ');
+  }
 
   return `${mainMessage}: ${detailMessages.join('; ')}`;
+}
+
+function buildReceiptErrorContent(error) {
+  const detail = buildApiErrorContent(error, '');
+  if (!detail || detail === 'Không tải được biên nhận') {
+    return 'Không tải được biên nhận';
+  }
+  return `Không tải được biên nhận: ${detail}`;
 }
 
 export function FinesPage() {
@@ -39,7 +50,19 @@ export function FinesPage() {
   const [readerQueryDraft, setReaderQueryDraft] = useState('');
   const [query, setQuery] = useState(INITIAL_QUERY);
   const [payingFineId, setPayingFineId] = useState(null);
+  const [downloadingReceiptIds, setDownloadingReceiptIds] = useState(() => new Set());
   const isPayingRef = useRef(false);
+  const downloadingReceiptControllersRef = useRef(new Map());
+
+  useEffect(() => {
+    const controllers = downloadingReceiptControllersRef.current;
+    return () => {
+      for (const controller of controllers.values()) {
+        controller.abort();
+      }
+      controllers.clear();
+    };
+  }, []);
 
   const handleStepBackPage = useCallback(() => {
     setQuery((prev) => ({
@@ -48,9 +71,8 @@ export function FinesPage() {
     }));
   }, []);
 
-  const { items, totalItems, hasLoaded, isLoading, error, reload, collectFine } = useFines(query, {
-    onStepBackPage: handleStepBackPage,
-  });
+  const { items, totalItems, hasLoaded, isLoading, error, reload, collectFine, downloadReceipt } =
+    useFines(query, { onStepBackPage: handleStepBackPage });
 
   const hasActiveFilters =
     Boolean(query.status) || Boolean(query.readerQuery) || readerQueryDraft.trim() !== '';
@@ -98,10 +120,10 @@ export function FinesPage() {
       message.success(`Đã thu ${formatCurrencyVn(paidFine.amount)}`);
     } catch (err) {
       if (err?.status === 409 && err?.code === 'FINE_ALREADY_PAID') {
-        message.error(buildPayErrorContent(err, 'Khoản phạt này đã được thu.'));
+        message.error(buildApiErrorContent(err, 'Khoản phạt này đã được thu.'));
         reload();
       } else if (err?.status !== 403) {
-        message.error(buildPayErrorContent(err, 'Không thu được tiền phạt.'));
+        message.error(buildApiErrorContent(err, 'Không thu được tiền phạt.'));
         if (err?.status === 404) {
           reload();
         }
@@ -109,6 +131,42 @@ export function FinesPage() {
     } finally {
       isPayingRef.current = false;
       setPayingFineId(null);
+    }
+  }
+
+  async function handleDownloadReceipt(fine) {
+    const controllers = downloadingReceiptControllersRef.current;
+    if (controllers.has(fine.id)) {
+      return;
+    }
+
+    const controller = new AbortController();
+    controllers.set(fine.id, controller);
+    setDownloadingReceiptIds((prev) => {
+      const next = new Set(prev);
+      next.add(fine.id);
+      return next;
+    });
+
+    try {
+      await downloadReceipt(fine.id, { signal: controller.signal });
+    } catch (err) {
+      if (controller.signal.aborted || err?.name === 'AbortError') {
+        return;
+      }
+      message.error(buildReceiptErrorContent(err));
+    } finally {
+      controllers.delete(fine.id);
+      if (!controller.signal.aborted) {
+        setDownloadingReceiptIds((prev) => {
+          if (!prev.has(fine.id)) {
+            return prev;
+          }
+          const next = new Set(prev);
+          next.delete(fine.id);
+          return next;
+        });
+      }
     }
   }
 
@@ -210,35 +268,52 @@ export function FinesPage() {
       title: 'Thao tác',
       key: 'actions',
       render: (_value, fine) => {
-        if (fine?.status !== 'UNPAID') {
-          return '—';
-        }
-        const readerName = fine.reader?.fullName || 'độc giả';
-        const hasAmount = fine.amount !== null && fine.amount !== undefined;
-        const amountLabel = hasAmount ? formatCurrencyVn(fine.amount) : '—';
-        const isPaying = payingFineId === fine.id;
+        const readerName = fine?.reader?.fullName || 'độc giả';
 
-        return (
-          <Popconfirm
-            title={`Thu ${amountLabel} tiền phạt của ${readerName}?`}
-            description="Thao tác này không thể hoàn tác."
-            okText="Xác nhận thu"
-            cancelText="Hủy"
-            disabled={payingFineId !== null}
-            okButtonProps={{ loading: isPaying, disabled: isPaying }}
-            onConfirm={() => handlePayFine(fine)}
-          >
+        if (fine?.status === 'UNPAID') {
+          const hasAmount = fine.amount !== null && fine.amount !== undefined;
+          const amountLabel = hasAmount ? formatCurrencyVn(fine.amount) : '—';
+          const isPaying = payingFineId === fine.id;
+
+          return (
+            <Popconfirm
+              title={`Thu ${amountLabel} tiền phạt của ${readerName}?`}
+              description="Thao tác này không thể hoàn tác."
+              okText="Xác nhận thu"
+              cancelText="Hủy"
+              disabled={payingFineId !== null}
+              okButtonProps={{ loading: isPaying, disabled: isPaying }}
+              onConfirm={() => handlePayFine(fine)}
+            >
+              <Button
+                size="small"
+                type="primary"
+                loading={isPaying}
+                disabled={payingFineId !== null}
+                aria-label={`Thu tiền khoản phạt ${fine.id} của ${readerName}`}
+              >
+                Thu tiền
+              </Button>
+            </Popconfirm>
+          );
+        }
+
+        if (fine?.status === 'PAID') {
+          const isDownloading = downloadingReceiptIds.has(fine.id);
+          return (
             <Button
               size="small"
-              type="primary"
-              loading={isPaying}
-              disabled={payingFineId !== null}
-              aria-label={`Thu tiền khoản phạt ${fine.id} của ${readerName}`}
+              loading={isDownloading}
+              disabled={isDownloading}
+              aria-label={`Tải biên nhận khoản phạt ${fine.id} của ${readerName}`}
+              onClick={() => handleDownloadReceipt(fine)}
             >
-              Thu tiền
+              Biên nhận
             </Button>
-          </Popconfirm>
-        );
+          );
+        }
+
+        return '—';
       },
     },
   ];
