@@ -144,6 +144,29 @@ public abstract class LoanTestSupport extends RealTokenTest {
         return mockMvc.perform(withToken(request, token));
     }
 
+    /**
+     * Chờ tới khi đủ số yêu cầu đang dừng ở khóa của CSDL, để test đồng thời chắc chắn chồng nhau.
+     * Gọi trong giao dịch đang giữ khóa.
+     */
+    protected void awaitBlocked(int expected) {
+        long deadline = System.nanoTime() + 20_000_000_000L;
+        while (System.nanoTime() < deadline) {
+            // Trong một giao dịch, pg_stat_activity giữ nguyên ảnh chụp đầu tiên nếu không xóa.
+            jdbc.execute("SELECT pg_stat_clear_snapshot()");
+            int blocked =
+                    jdbc.queryForObject(
+                            "SELECT count(*) FROM pg_stat_activity"
+                                    + " WHERE datname = current_database()"
+                                    + " AND wait_event_type = 'Lock'",
+                            Integer.class);
+            if (blocked >= expected) {
+                return;
+            }
+            Thread.onSpinWait();
+        }
+        throw new AssertionError("Các yêu cầu không dừng ở khóa như mong đợi");
+    }
+
     private long insertNamed(String table, String name) {
         return jdbc.queryForObject(
                 "INSERT INTO " + table + " (name) VALUES (?) RETURNING id", Long.class, name);

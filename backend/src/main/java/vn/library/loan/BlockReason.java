@@ -6,7 +6,10 @@ public enum BlockReason {
     CARD_EXPIRED("Thẻ đã hết hạn"),
     UNPAID_FINE("Còn khoản phạt chưa đóng"),
     HAS_OVERDUE_LOAN("Đang giữ sách quá hạn"),
-    MAX_BOOKS_REACHED("Đã đạt hoặc sẽ vượt số sách tối đa");
+    MAX_BOOKS_REACHED("Đã đạt hoặc sẽ vượt số sách tối đa"),
+    ITEM_RETURNED("Sách đã trả"),
+    ITEM_OVERDUE("Sách đã quá hạn"),
+    MAX_RENEWALS_REACHED("Đã hết số lần gia hạn");
 
     private final String message;
 

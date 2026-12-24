@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -34,6 +35,14 @@ public class BorrowerQuery {
     public Optional<Long> findIdByCardNumber(String cardNumber) {
         return jdbc.sql("SELECT id FROM reader WHERE card_number = ?")
                 .param(cardNumber.strip().toUpperCase(Locale.ROOT))
+                .query(Long.class)
+                .optional();
+    }
+
+    /** Hồ sơ độc giả của một tài khoản; tài khoản không có hồ sơ thì rỗng. */
+    public Optional<Long> findIdByAccount(UUID keycloakUserId) {
+        return jdbc.sql("SELECT id FROM reader WHERE keycloak_user_id = ?")
+                .param(keycloakUserId)
                 .query(Long.class)
                 .optional();
     }

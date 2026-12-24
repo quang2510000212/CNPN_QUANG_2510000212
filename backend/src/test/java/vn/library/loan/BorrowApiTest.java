@@ -222,25 +222,6 @@ class BorrowApiTest extends LoanTestSupport {
         }
     }
 
-    private void awaitBlocked(int expected) {
-        long deadline = System.nanoTime() + 20_000_000_000L;
-        while (System.nanoTime() < deadline) {
-            // Trong một giao dịch, pg_stat_activity giữ nguyên ảnh chụp đầu tiên nếu không xóa.
-            jdbc.execute("SELECT pg_stat_clear_snapshot()");
-            int blocked =
-                    jdbc.queryForObject(
-                            "SELECT count(*) FROM pg_stat_activity"
-                                    + " WHERE datname = current_database()"
-                                    + " AND wait_event_type = 'Lock'",
-                            Integer.class);
-            if (blocked >= expected) {
-                return;
-            }
-            Thread.onSpinWait();
-        }
-        throw new AssertionError("Các yêu cầu không dừng ở khóa như mong đợi");
-    }
-
     private static String outcome(ResultActions result) throws Exception {
         var response = result.andReturn().getResponse();
         if (response.getStatus() == 201) {
