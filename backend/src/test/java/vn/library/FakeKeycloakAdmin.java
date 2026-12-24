@@ -56,6 +56,7 @@ public final class FakeKeycloakAdmin {
     private volatile String brokenMethod;
     private volatile String failingMethod;
     private volatile String failingPath;
+    private volatile boolean readsFailAfterWrite;
     private volatile long delayMillis;
     private volatile boolean tokenMissing;
     private volatile boolean eventsHaveIds = true;
@@ -91,6 +92,7 @@ public final class FakeKeycloakAdmin {
         brokenMethod = null;
         failingMethod = null;
         failingPath = null;
+        readsFailAfterWrite = false;
         delayMillis = 0;
         tokenMissing = false;
         eventsHaveIds = true;
@@ -275,6 +277,14 @@ public final class FakeKeycloakAdmin {
         failingPath = pathPart;
     }
 
+    /**
+     * Từ lệnh ghi đầu tiên kể từ lúc này, mọi lần đọc GET trả 503: mô phỏng đọc lại sau khi ghi.
+     */
+    public void failReadsAfterFirstWrite() {
+        writes.clear();
+        readsFailAfterWrite = true;
+    }
+
     public void delay(long millis) {
         delayMillis = millis;
     }
@@ -314,7 +324,8 @@ public final class FakeKeycloakAdmin {
                 Thread.sleep(delayMillis);
             }
             if (method.equals(brokenMethod)
-                    || (method.equals(failingMethod) && path.contains(failingPath))) {
+                    || (method.equals(failingMethod) && path.contains(failingPath))
+                    || (readsFailAfterWrite && method.equals("GET") && !writes.isEmpty())) {
                 reply(exchange, 503, null);
                 return;
             }

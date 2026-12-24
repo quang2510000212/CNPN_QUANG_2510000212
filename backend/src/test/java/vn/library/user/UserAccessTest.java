@@ -95,6 +95,36 @@ class UserAccessTest extends UserApiTestSupport {
         setEnabled(admin, readerId, false).andExpect(status().isBadGateway());
 
         assertThat(auditEntries()).isEmpty();
+        // Khóa đã ghi ở Keycloak thì phải mở lại, để trạng thái khớp với nhật ký (không có gì).
+        assertThat(KEYCLOAK.user(readerId).get("enabled")).isEqualTo(true);
+    }
+
+    // Đọc lại Keycloak sau khi ghi lỗi cũng không được làm mất nhật ký của việc đã làm xong.
+    @Test
+    void readFailingAfterTheWriteDoesNotLoseTheLogOfALock() throws Exception {
+        KEYCLOAK.failReadsAfterFirstWrite();
+
+        setEnabled(admin, readerId, false)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.enabled").value(false))
+                .andExpect(jsonPath("$.roles").value(contains("READER")));
+
+        assertThat(KEYCLOAK.user(readerId).get("enabled")).isEqualTo(false);
+        assertThat(auditEntries()).hasSize(1);
+    }
+
+    @Test
+    void readFailingAfterTheWriteDoesNotLoseTheLogOfARoleChange() throws Exception {
+        KEYCLOAK.failReadsAfterFirstWrite();
+
+        setRoles(admin, readerId, "LIBRARIAN")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.roles").value(contains("LIBRARIAN")));
+
+        assertThat(KEYCLOAK.directRolesOf(readerId)).containsExactly("LIBRARIAN");
+        assertThat(auditEntries())
+                .singleElement()
+                .satisfies(entry -> assertThat(entry).containsEntry("action", "PERMISSION_CHANGE"));
     }
 
     // ---- TC-09-02: đổi vai trò và chống leo thang quyền (CH-08) ----

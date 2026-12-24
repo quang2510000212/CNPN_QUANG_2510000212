@@ -143,30 +143,36 @@ class UserService {
                                 "temporary",
                                 true)));
         String id = createInKeycloak(body);
+        // Mọi lần gọi Keycloak còn lại, kể cả đọc lại kết quả, nằm trong khối này: lỗi ở đâu cũng
+        // xóa tài khoản vừa tạo và hoàn tác nhật ký, nên hai bên luôn khớp nhau.
         try {
             // Keycloak tự gắn vai trò gộp mặc định (có READER); gỡ để chỉ còn đúng vai trò được
             // chọn.
             keycloak.addRoles(id, wanted);
             keycloak.removeRoles(id, directDefaultRole(id));
+            return describe(keycloak.find(id).orElseThrow());
         } catch (RuntimeException failure) {
             discard(id);
             throw failure;
         }
-        return describe(keycloak.find(id).orElseThrow());
     }
 
     @Transactional
     public UserResponse update(String id, UpdateUserRequest request) {
         KeycloakUser current = require(id);
-        String email = request.email().strip();
+        // Keycloak lưu email chữ thường; chuẩn hóa ở đây để kết quả trả về khớp với đã lưu.
+        String email = request.email().strip().toLowerCase(Locale.ROOT);
         // Email đổi thì chưa ai xác nhận email mới: không thể coi là đã xác minh (CH-07).
         boolean verified = current.emailVerified() && email.equalsIgnoreCase(current.email());
         KeycloakUser changed =
                 current.withProfile(
                         email, request.firstName().strip(), request.lastName().strip(), verified);
+        // Đọc vai trò trước khi ghi: sau lệnh ghi không còn lần gọi Keycloak nào có thể làm hỏng
+        // giao dịch trong khi thay đổi đã nằm ở Keycloak.
+        List<String> roles = applicationRoles(current.id()).stream().toList();
         auditLog.record(AuditAction.UPDATE, ENTITY, current.username(), "Sửa thông tin tài khoản");
         write(changed);
-        return describe(keycloak.find(id).orElseThrow());
+        return UserResponse.from(changed, roles);
     }
 
     /** Ghi lại người dùng; email trùng là 409 ở trường {@code email}. */

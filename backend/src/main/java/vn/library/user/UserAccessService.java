@@ -49,6 +49,7 @@ class UserAccessService {
                     "Không thể tự khóa tài khoản của chính mình");
         }
         KeycloakUser user = users.require(id);
+        List<String> roles = users.applicationRoles(user.id()).stream().toList();
         auditLog.record(
                 AuditAction.UPDATE,
                 UserService.ENTITY,
@@ -57,9 +58,23 @@ class UserAccessService {
         KeycloakUser changed = user.withEnabled(enabled);
         users.write(changed);
         if (!enabled) {
-            keycloak.logout(user.id());
+            try {
+                keycloak.logout(user.id());
+            } catch (RuntimeException failure) {
+                // Lỗi thì giao dịch (cả nhật ký) bị hủy: trả tài khoản về như cũ cho khớp.
+                restore(user);
+                throw failure;
+            }
         }
-        return users.describe(changed);
+        return UserResponse.from(changed, roles);
+    }
+
+    private void restore(KeycloakUser original) {
+        try {
+            users.write(original);
+        } catch (RuntimeException undoFailure) {
+            log.error("Không hoàn tác được việc khóa tài khoản {}", original.id(), undoFailure);
+        }
     }
 
     @Transactional
@@ -77,7 +92,8 @@ class UserAccessService {
                 user.username(),
                 "Vai trò: " + String.join(", ", current) + " → " + String.join(", ", requested));
         apply(user.id(), wanted);
-        return users.describe(user);
+        // Trả đúng tập vừa gán, không đọc lại Keycloak sau lệnh ghi cuối cùng.
+        return UserResponse.from(user, List.copyOf(requested));
     }
 
     /** Keycloak gửi email đặt lại mật khẩu; ứng dụng không biết hay ghi mật khẩu mới. */

@@ -156,6 +156,18 @@ class UserCreateTest extends UserApiTestSupport {
         assertThat(auditEntries()).isEmpty();
     }
 
+    // Đọc lại kết quả sau khi tạo lỗi: tài khoản phải bị xóa cùng nhật ký, không để lại một nửa.
+    @Test
+    void failureReadingBackTheNewAccountRemovesItAndTheLog() throws Exception {
+        KEYCLOAK.failReadsAfterFirstWrite();
+
+        createUser(admin, newUserJson("doclai1", "doclai1@example.com", "Mat-khau-1234", "READER"))
+                .andExpect(status().isBadGateway());
+
+        assertThat(KEYCLOAK.userNamed("doclai1")).isNull();
+        assertThat(auditEntries()).isEmpty();
+    }
+
     @Test
     void keycloakDownWhileCreatingIsBadGatewayAndWritesNothing() throws Exception {
         KEYCLOAK.breakMethod("POST");
@@ -220,6 +232,24 @@ class UserCreateTest extends UserApiTestSupport {
                                 assertThat(entry)
                                         .containsEntry("action", "UPDATE")
                                         .containsEntry("entity_id", "sua1"));
+    }
+
+    // Sửa xong ở Keycloak rồi mà đọc lại lỗi thì vẫn phải giữ nhật ký.
+    @Test
+    void readFailingAfterTheEditDoesNotLoseTheLog() throws Exception {
+        String id = KEYCLOAK.addUser("sua2", "sua2@example.com", "An", "Nguyễn", true, "READER");
+        KEYCLOAK.failReadsAfterFirstWrite();
+
+        updateUser(
+                        admin,
+                        id,
+                        "{\"email\":\"moi2@example.com\",\"firstName\":\"Bình\",\"lastName\":\"Trần\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("moi2@example.com"))
+                .andExpect(jsonPath("$.roles").value(contains("READER")));
+
+        assertThat(KEYCLOAK.user(id).get("email")).isEqualTo("moi2@example.com");
+        assertThat(auditEntries()).hasSize(1);
     }
 
     // Email chỉ đổi hoa thường không phải email mới: giữ trạng thái đã xác minh.
