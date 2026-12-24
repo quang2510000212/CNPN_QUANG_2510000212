@@ -23,6 +23,8 @@ Khả năng và ảnh hưởng là đánh giá định tính tại ngày 2026-12
 | R-13 | `gh` hết phiên đăng nhập, không tạo và merge PR bằng lệnh được (đã đăng nhập 2026-12-23) | Thấp | Vừa | Người dùng đăng nhập `gh`, hoặc tạo PR trên web | `gh auth status` báo chưa đăng nhập | GĐ 1, 1 |
 | R-14 | Antigravity hết hạn mức | Vừa | Vừa | Giao frontend cho subagent Sonnet | Lượt giao việc bị từ chối | 1 đến 4 |
 | R-15 | Bộ tài liệu gốc thất lạc, mã soạn lại có thể khác bản gốc | Vừa | Vừa | Lấy [00](analysis/00-ma-tran-truy-vet.md) làm nguồn mã duy nhất; chạy script truy vết | Mã trong tài liệu hay bài nộp cũ không khớp | GĐ 1, 1 đến 4 |
+| R-16 | Yêu cầu CMP101 thêm nhiều phần báo cáo và CI/CD trong khi Sprint 2 và tuần 7 đã nặng | Cao | Cao | Viết báo cáo theo từng sprint ([kế hoạch, mục 7](analysis/05-ke-hoach-sprint.md)); cắt FR-17, FR-22, FR-39 nếu người dùng duyệt | Hết sprint mà phần báo cáo đến hạn chưa xong | 2 đến 4 |
+| R-17 | Chưa chốt danh sách thành viên, phân công và rà soát chéo | Cao | Cao | Chốt danh sách và phân công; thành viên khác review PR | Bắt đầu Sprint 2 mà chưa có danh sách thành viên | 1, 2 |
 
 ## 2. Quy trình thay đổi yêu cầu
 
@@ -45,3 +47,4 @@ Khả năng và ảnh hưởng là đánh giá định tính tại ngày 2026-12
 | 2026-12-23 | Bỏ yêu cầu GitHub Actions và quy trình Jira cũ khỏi NFR | Dự án không dùng CI/CD | NFR | Người dùng |
 | 2026-12-23 | CH-07: gắn tài khoản mới vào hồ sơ độc giả có sẵn khi trùng email đã xác minh | Email độc giả là duy nhất nên không tạo được hồ sơ thứ hai | FR-02, FR-03, FR-21, SCR-05 | Người dùng |
 | 2026-12-23 | CH-08: chống tự nâng quyền khi gán vai trò; không tự bỏ vai trò `ADMIN` | Người chỉ có `USER_MANAGE` có thể tự gán `ADMIN` cho mình | FR-08, FR-09, SCR-15 | Người dùng |
+| 2026-12-24 | Dùng CI/CD bằng GitHub Actions; thêm các phần nộp vào kế hoạch sprint | Yêu cầu đồ án CMP101 của giảng viên; thay quyết định "không CI/CD" | NFR, kế hoạch sprint | Người dùng |

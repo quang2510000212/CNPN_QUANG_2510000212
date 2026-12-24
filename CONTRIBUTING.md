@@ -22,7 +22,7 @@
 4. Commit bắt đầu bằng mã Jira: `<MÃ-JIRA> Thêm API tra cứu sách`.
 5. Chạy kiểm tra trên máy (bảng dưới). Lỗi thì không tạo PR.
 6. Push nhánh, tạo PR vào `develop`, tiêu đề bắt đầu bằng mã Jira, điền đủ mẫu mô tả.
-7. Review xong thì merge bằng merge commit.
+7. Review xong thì merge bằng merge commit. Môn học cần ít nhất 4 PR do thành viên khác rà soát trên GitHub.
 8. Chuyển ticket sang Done. Không chuyển trước khi merge.
 
 | Phần | Lệnh |
@@ -43,4 +43,4 @@
 - Merge `develop` vào `main` khi người dùng chưa đồng ý.
 - Commit file quy tắc làm việc với AI (`CLAUDE.md`, `rule.md`, `memory.md`, `AGENTS.md`, `.claude/`). Các file này chỉ nằm trên máy.
 - Commit secret. Chỉ commit `.env.example`.
-- Thêm GitHub Actions hay CI/CD khác.
+- Merge khi pipeline của PR báo lỗi (áp dụng từ khi có pipeline, `CQ2-198`).

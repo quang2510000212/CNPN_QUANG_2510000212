@@ -2,7 +2,7 @@
 
 Tra số ticket ở đây, không suy đoán. Nguồn: đọc lại từ Jira `CQ2` ngày 2026-12-23. Trạng thái ticket xem trên Jira, file này không ghi.
 
-Tổng: 197 ticket, gồm 7 Epic, 41 Story, 109 Task, 40 Sub-task.
+Tổng: 198 ticket, gồm 7 Epic, 41 Story, 110 Task, 40 Sub-task.
 
 - Story và Task cùng nằm dưới Epic; Task nối với Story bằng liên kết "relates to".
 - Số trong ngoặc là Sub-task của Task đó, ví dụ (41, 42) là `CQ2-41`, `CQ2-42`.
@@ -88,14 +88,15 @@ Tổng: 197 ticket, gồm 7 Epic, 41 Story, 109 Task, 40 Sub-task.
 | [CQ2-179](https://hutech-team-zrrxvogn.atlassian.net/browse/CQ2-179) | Báo cáo đồ án, slide và kịch bản demo | 4 |
 | [CQ2-180](https://hutech-team-zrrxvogn.atlassian.net/browse/CQ2-180) | Giai đoạn 2: bản đồ ticket Jira và quy trình đóng góp | - |
 | [CQ2-197](https://hutech-team-zrrxvogn.atlassian.net/browse/CQ2-197) | Tách file quy tắc làm việc khỏi repo code | - |
+| [CQ2-198](https://hutech-team-zrrxvogn.atlassian.net/browse/CQ2-198) | CI/CD bằng GitHub Actions theo yêu cầu CMP101 | 1 |
 
 ## 4. Tổng theo sprint
 
 | Sprint | Story | Task | Điểm story |
 |---|---|---|---|
-| 1 | 7 | 22 | 34 |
+| 1 | 7 | 23 | 34 |
 | 2 | 13 | 30 | 55 |
 | 3 | 12 | 28 | 43 |
 | 4 | 9 | 26 | 40 |
 
-Sprint 1 còn 8 điểm đặt ở ba Task khung (`CQ2-173`, `CQ2-174`, `CQ2-175`). Các ticket nghiệm thu, phát hành và hai ticket bổ sung của Sprint 4 chưa có điểm. Điểm là ước lượng ban đầu, chưa đối chiếu với tốc độ thật.
+Sprint 1 còn 8 điểm đặt ở ba Task khung (`CQ2-173`, `CQ2-174`, `CQ2-175`). `CQ2-198`, các ticket nghiệm thu, phát hành và hai ticket bổ sung của Sprint 4 chưa có điểm. Điểm là ước lượng ban đầu, chưa đối chiếu với tốc độ thật.
