@@ -71,7 +71,7 @@ Phân công: phiên chính quyết định, review, thao tác Jira, Figma và Gi
 | Khung chạy được | Build BE và FE, chạy test trên máy; `docker compose` chạy được. Không dùng CI | Việc đầu tiên của Sprint 1 |
 | Nghi thức sprint | Đầu sprint: chốt mục tiêu. Cuối sprint: demo, rút kinh nghiệm, kiểm thử hồi quy | Mỗi sprint |
 | **Giai đoạn 4: kiểm thử hệ thống và nghiệm thu** | Test tích hợp, đầu cuối, phân quyền theo từng vai trò (401/403), kiểm tra NFR; người dùng nghiệm thu (UAT); sửa lỗi bằng ticket Bug | Cuối Sprint 4 |
-| **Giai đoạn 5: phát hành và bàn giao** | PR `develop` → `main`, tag `v1.0.0`, hướng dẫn cài đặt và sử dụng, sao lưu dữ liệu, báo cáo, slide, demo | Sau nghiệm thu |
+| **Giai đoạn 5: phát hành và bàn giao** | PR `develop` → `main`, tag `v1.0.0`, hướng dẫn cài đặt và sử dụng, sao lưu dữ liệu, demo | Sau nghiệm thu |
 
 Giai đoạn 4 và 5 phải nằm trong 8 tuần. Khi có `05-ke-hoach-sprint.md`, kiểm tra Sprint 4 còn chỗ không; nếu không thì đề xuất tính năng cần cắt.
 
