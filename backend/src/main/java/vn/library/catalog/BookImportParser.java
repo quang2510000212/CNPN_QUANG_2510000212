@@ -6,6 +6,7 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import org.apache.poi.openxml4j.util.ZipSecureFile;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellType;
 import org.apache.poi.ss.usermodel.Row;
@@ -16,6 +17,18 @@ import vn.library.common.BusinessException;
 
 /** Đọc file .xlsx import sách thành các dòng chữ (FR-18). Chưa kiểm nội dung từng dòng. */
 final class BookImportParser {
+
+    /**
+     * Dung lượng tối đa một phần trong file .xlsx sau khi bung. POI mặc định chỉ chặn khi nén quá
+     * 100 lần, nên file dưới 5 MB vẫn bung được vài trăm MB và làm tràn bộ nhớ. File thật 5.000
+     * dòng chỉ bung vài MB. Đặt một lần khi nạp lớp, trước mọi lần đọc; áp dụng cho cả {@code new
+     * XSSFWorkbook(InputStream)} vì POI kiểm trong luồng đọc zip.
+     */
+    static final long MAX_EXPANDED_ENTRY_BYTES = 50L * 1024 * 1024;
+
+    static {
+        ZipSecureFile.setMaxEntrySize(MAX_EXPANDED_ENTRY_BYTES);
+    }
 
     private BookImportParser() {}
 
@@ -53,6 +66,9 @@ final class BookImportParser {
         } catch (IOException | RuntimeException e) {
             // Không phải .xlsx, bị cắt cụt, mã hóa hoặc zip bomb: POI ném nhiều loại ngoại lệ.
             throw BusinessException.invalidFile("File không phải Excel .xlsx hợp lệ");
+        } catch (OutOfMemoryError e) {
+            // Chỉ khi file qua được giới hạn bung nhưng vẫn quá nặng cho một lần đọc.
+            throw BusinessException.invalidFile("File quá lớn để đọc");
         }
     }
 

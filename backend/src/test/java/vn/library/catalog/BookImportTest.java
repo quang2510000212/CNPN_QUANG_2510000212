@@ -368,6 +368,76 @@ class BookImportTest extends CatalogTestSupport {
                 .andExpect(jsonPath("$.errors[0].message").value("Năm xuất bản phải là số nguyên"));
     }
 
+    /**
+     * .xlsx hợp lệ dưới 5 MB nhưng sheet bung ra {@code expandedBytes}: chèn một chú thích XML dài
+     * làm bằng khối ngẫu nhiên lặp lại, nén được vài chục lần (dưới ngưỡng tỉ lệ nén của POI, nên
+     * chỉ giới hạn dung lượng bung chặn được).
+     */
+    private static byte[] highlyCompressedWorkbook(int expandedBytes) throws IOException {
+        byte[] template = workbook(rows(row("9786040000401", null)));
+        java.util.Random random = new java.util.Random(7);
+        byte[] block = new byte[300];
+        for (int i = 0; i < block.length; i++) {
+            block[i] = (byte) ('a' + random.nextInt(26));
+        }
+        try (var zipIn = new java.util.zip.ZipInputStream(new ByteArrayInputStream(template));
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                var zipOut = new java.util.zip.ZipOutputStream(out)) {
+            for (java.util.zip.ZipEntry entry; (entry = zipIn.getNextEntry()) != null; ) {
+                zipOut.putNextEntry(new java.util.zip.ZipEntry(entry.getName()));
+                byte[] content = zipIn.readAllBytes();
+                if (entry.getName().equals("xl/worksheets/sheet1.xml")) {
+                    String xml = new String(content, java.nio.charset.StandardCharsets.UTF_8);
+                    int at = xml.indexOf("<sheetData");
+                    zipOut.write(
+                            xml.substring(0, at).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    zipOut.write("<!--".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    for (int written = 0; written < expandedBytes; written += block.length) {
+                        zipOut.write(block);
+                        // Vài byte đổi mỗi lần lặp để tỉ lệ nén dưới 100 lần (ngưỡng của POI).
+                        for (int i = 0; i < 5; i++) {
+                            zipOut.write('a' + random.nextInt(26));
+                        }
+                    }
+                    zipOut.write("-->".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    zipOut.write(
+                            xml.substring(at).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                } else {
+                    zipOut.write(content);
+                }
+                zipOut.closeEntry();
+            }
+            zipOut.finish();
+            return out.toByteArray();
+        }
+    }
+
+    // FR-18, NFR bảo mật: file dưới 5 MB nhưng bung ra hàng chục MB bị từ chối 400, không đọc hết.
+    @Test
+    void fileThatExpandsTooLargeIsRejected() throws Exception {
+        byte[] bomb = highlyCompressedWorkbook(80 * 1024 * 1024);
+        assertThat((long) bomb.length).isLessThan(BookImportFormat.MAX_BYTES);
+
+        importFile(bomb)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].code").value("INVALID_FILE"));
+        assertThat(count("book")).isZero();
+    }
+
+    // FR-18: file thật khoảng 5.000 dòng vẫn nhập được.
+    @Test
+    void fileWithFiveThousandRowsStillImports() throws Exception {
+        List<Object[]> many = new ArrayList<>();
+        for (int i = 0; i < 5000; i++) {
+            many.add(row(String.format("97860400%05d", i), null));
+        }
+        byte[] data = workbook(many);
+        assertThat((long) data.length).isLessThan(BookImportFormat.MAX_BYTES);
+
+        importFile(data).andExpect(jsonPath("$.importedRows").value(5000));
+        assertThat(count("book")).isEqualTo(5000);
+    }
+
     // FR-18: dòng trống hoàn toàn (kể cả toàn khoảng trắng, hoặc không tồn tại) bị bỏ qua.
     @Test
     void completelyBlankRowsAreIgnored() throws Exception {
