@@ -6,7 +6,7 @@ import { App as AntdApp, ConfigProvider } from 'antd';
 import viVN from 'antd/locale/vi_VN';
 import { AppRoutes } from '../App';
 import { ApiError } from '../api/apiClient';
-import { fetchFines, payFine } from '../api/finesApi';
+import { downloadFineReceipt, fetchFines, payFine } from '../api/finesApi';
 import { GUEST_AUTH_STATE } from '../auth/authContext';
 import { AuthProvider } from '../auth/AuthProvider';
 import { appTheme } from '../theme/themeConfig';
@@ -15,6 +15,7 @@ import { FinesPage } from './FinesPage';
 vi.mock('../api/finesApi', () => ({
   fetchFines: vi.fn(),
   payFine: vi.fn(),
+  downloadFineReceipt: vi.fn(),
 }));
 
 const FINE_LATE_UNPAID = {
@@ -54,6 +55,19 @@ const FINE_LOST_UNPAID = {
   createdAt: '2027-01-18T10:00:00+07:00',
   paidAt: null,
   paidBy: null,
+};
+
+const FINE_LATE_PAID = {
+  id: 104,
+  reader: { id: 15, cardNumber: 'DG000015', fullName: 'Phạm Dũng' },
+  book: { id: 8, title: 'Hệ điều hành' },
+  barcode: 'BC-0004',
+  type: 'LATE',
+  amount: 20000,
+  status: 'PAID',
+  createdAt: '2027-01-19T09:00:00+07:00',
+  paidAt: '2027-01-20T10:30:00+07:00',
+  paidBy: 'thuthu01',
 };
 
 const SAMPLE_FINES_PAGE = {
@@ -118,7 +132,7 @@ function renderFinesAppRoute(permissions = ['FINE_MANAGE']) {
   );
 }
 
-describe('FinesPage (FR-34, FR-35, SCR-13)', () => {
+describe('FinesPage (FR-34, FR-35, FR-36, SCR-13)', () => {
   afterEach(() => {
     vi.resetAllMocks();
   });
@@ -150,8 +164,8 @@ describe('FinesPage (FR-34, FR-35, SCR-13)', () => {
     });
   });
 
-  // FR-34, FR-35, SCR-13: bảng khoản phạt đúng thứ tự 9 cột, định dạng tiền và giờ Việt Nam, đủ 3 lý do, nút Thu tiền chỉ ở khoản chưa đóng và chưa có nút Biên nhận.
-  it('FR-34, FR-35: hiển thị đúng thứ tự 9 cột, định dạng tiền và giờ Việt Nam, nút Thu tiền chỉ ở khoản chưa đóng', async () => {
+  // FR-34, FR-35, FR-36, SCR-13: bảng khoản phạt đúng thứ tự 9 cột, định dạng tiền và giờ Việt Nam, nút Thu tiền chỉ ở khoản chưa đóng và nút Biên nhận chỉ ở khoản đã đóng.
+  it('FR-34, FR-35, FR-36: hiển thị đúng thứ tự 9 cột, định dạng tiền và giờ Việt Nam, đúng nút theo trạng thái', async () => {
     fetchFines.mockResolvedValue(SAMPLE_FINES_PAGE);
 
     renderFinesPage();
@@ -191,6 +205,7 @@ describe('FinesPage (FR-34, FR-35, SCR-13)', () => {
     expect(
       within(lateCells[8]).getByRole('button', { name: 'Thu tiền khoản phạt 101 của Nguyễn An' }),
     ).toBeEnabled();
+    expect(within(lateCells[8]).queryByRole('button', { name: /Biên nhận/i })).toBeNull();
 
     const damagedRow = screen.getByText('DG000013').closest('tr');
     const damagedCells = within(damagedRow).getAllByRole('cell');
@@ -200,8 +215,12 @@ describe('FinesPage (FR-34, FR-35, SCR-13)', () => {
     expect(damagedCells[5]).toHaveTextContent('Đã đóng');
     expect(damagedCells[6]).toHaveTextContent('16/01/2027 07:45:00');
     expect(damagedCells[7]).toHaveTextContent('17/01/2027 08:15:30');
-    expect(damagedCells[8]).toHaveTextContent('—');
-    expect(within(damagedCells[8]).queryByRole('button')).not.toBeInTheDocument();
+    expect(
+      within(damagedCells[8]).getByRole('button', {
+        name: 'Tải biên nhận khoản phạt 102 của Trần Bình',
+      }),
+    ).toBeEnabled();
+    expect(within(damagedCells[8]).queryByRole('button', { name: /Thu tiền/i })).toBeNull();
 
     const lostRow = screen.getByText('DG000014').closest('tr');
     const lostCells = within(lostRow).getAllByRole('cell');
@@ -210,8 +229,7 @@ describe('FinesPage (FR-34, FR-35, SCR-13)', () => {
     expect(
       within(lostCells[8]).getByRole('button', { name: 'Thu tiền khoản phạt 103 của Lê Cúc' }),
     ).toBeEnabled();
-
-    expect(screen.queryByRole('button', { name: /Biên nhận/i })).not.toBeInTheDocument();
+    expect(within(lostCells[8]).queryByRole('button', { name: /Biên nhận/i })).toBeNull();
   });
 
   // FR-34, SCR-13: gõ từ khóa không gọi API theo từng phím; lọc theo readerQuery hoặc status gửi đúng tham số, về trang 1 và xóa bộ lọc về mặc định.
@@ -676,5 +694,215 @@ describe('FinesPage (FR-34, FR-35, SCR-13)', () => {
       .filter(([callParams]) => callParams.status === 'UNPAID')
       .map(([callParams]) => callParams.page);
     expect(unpaidCallPages).toEqual([0, 1, 1, 0]);
+  });
+
+  // FR-35: khi đang thu một khoản phạt thì nút Thu tiền ở các dòng chưa đóng khác phải bị vô hiệu để tránh thu chồng và bật lại sau khi hoàn tất.
+  it('FR-35: khi đang thu một khoản thì nút Thu tiền ở dòng chưa đóng khác bị vô hiệu và bật lại sau khi xong', async () => {
+    const user = userEvent.setup({ delay: null });
+    let resolvePay;
+    const payPromise = new Promise((resolve) => {
+      resolvePay = resolve;
+    });
+
+    fetchFines
+      .mockResolvedValueOnce({
+        items: [FINE_LATE_UNPAID, FINE_LOST_UNPAID],
+        page: 0,
+        size: 20,
+        totalItems: 2,
+        totalPages: 1,
+      })
+      .mockResolvedValueOnce({
+        items: [FINE_LOST_UNPAID],
+        page: 0,
+        size: 20,
+        totalItems: 1,
+        totalPages: 1,
+      });
+    payFine.mockReturnValue(payPromise);
+
+    renderFinesPage();
+    await waitFor(() => {
+      expect(screen.getByText('DG000012')).toBeInTheDocument();
+    });
+
+    const payFirstButton = screen.getByRole('button', {
+      name: 'Thu tiền khoản phạt 101 của Nguyễn An',
+    });
+    const paySecondButton = screen.getByRole('button', {
+      name: 'Thu tiền khoản phạt 103 của Lê Cúc',
+    });
+    expect(payFirstButton).toBeEnabled();
+    expect(paySecondButton).toBeEnabled();
+
+    await user.click(payFirstButton);
+    await user.click(await screen.findByRole('button', { name: 'Xác nhận thu' }));
+
+    await waitFor(() => {
+      expect(payFirstButton).toBeDisabled();
+      expect(paySecondButton).toBeDisabled();
+    });
+    expect(payFine).toHaveBeenCalledTimes(1);
+
+    resolvePay({
+      ...FINE_LATE_UNPAID,
+      status: 'PAID',
+      paidAt: '2027-01-19T10:00:00+07:00',
+      paidBy: 'thuthu01',
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText('Đã thu 15.000 đ')).toBeInTheDocument();
+    });
+    await waitFor(() => {
+      expect(
+        screen.getByRole('button', { name: 'Thu tiền khoản phạt 103 của Lê Cúc' }),
+      ).toBeEnabled();
+    });
+  });
+
+  // FR-36, SCR-13: nút Biên nhận chỉ hiện ở khoản đã đóng, gọi downloadFineReceipt đúng id, chặn bấm đúp và trạng thái đang tải độc lập theo từng dòng.
+  it('FR-36: tải biên nhận đúng id, chặn bấm đúp trên cùng dòng và tải song song độc lập giữa các dòng đã đóng', async () => {
+    const user = userEvent.setup({ delay: null });
+    let resolveFirstReceipt;
+    let resolveSecondReceipt;
+
+    fetchFines.mockResolvedValue({
+      items: [FINE_LATE_UNPAID, FINE_DAMAGED_PAID, FINE_LATE_PAID],
+      page: 0,
+      size: 20,
+      totalItems: 3,
+      totalPages: 1,
+    });
+    downloadFineReceipt.mockImplementation((id) => {
+      if (id === 102) {
+        return new Promise((resolve) => {
+          resolveFirstReceipt = resolve;
+        });
+      }
+      return new Promise((resolve) => {
+        resolveSecondReceipt = resolve;
+      });
+    });
+
+    renderFinesPage();
+    await waitFor(() => {
+      expect(screen.getByText('DG000013')).toBeInTheDocument();
+    });
+
+    expect(screen.queryByRole('button', { name: /Tải biên nhận khoản phạt 101/i })).toBeNull();
+
+    const firstReceiptButton = screen.getByRole('button', {
+      name: 'Tải biên nhận khoản phạt 102 của Trần Bình',
+    });
+    const secondReceiptButton = screen.getByRole('button', {
+      name: 'Tải biên nhận khoản phạt 104 của Phạm Dũng',
+    });
+
+    await user.click(firstReceiptButton);
+    fireEvent.click(firstReceiptButton);
+
+    await waitFor(() => {
+      expect(firstReceiptButton).toBeDisabled();
+      expect(firstReceiptButton).toHaveClass('ant-btn-loading');
+    });
+    expect(secondReceiptButton).toBeEnabled();
+    expect(secondReceiptButton).not.toHaveClass('ant-btn-loading');
+    expect(downloadFineReceipt).toHaveBeenCalledTimes(1);
+    expect(downloadFineReceipt).toHaveBeenCalledWith(
+      102,
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
+
+    await user.click(secondReceiptButton);
+    await waitFor(() => {
+      expect(secondReceiptButton).toBeDisabled();
+      expect(secondReceiptButton).toHaveClass('ant-btn-loading');
+    });
+    expect(downloadFineReceipt).toHaveBeenCalledTimes(2);
+    expect(downloadFineReceipt).toHaveBeenNthCalledWith(
+      2,
+      104,
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
+
+    resolveFirstReceipt({ blob: new Blob(['%PDF']), filename: 'bien-nhan-102.pdf' });
+    await waitFor(() => {
+      expect(firstReceiptButton).toBeEnabled();
+      expect(firstReceiptButton).not.toHaveClass('ant-btn-loading');
+    });
+    expect(secondReceiptButton).toBeDisabled();
+    expect(secondReceiptButton).toHaveClass('ant-btn-loading');
+
+    resolveSecondReceipt({ blob: new Blob(['%PDF']), filename: 'bien-nhan-104.pdf' });
+    await waitFor(() => {
+      expect(secondReceiptButton).toBeEnabled();
+      expect(secondReceiptButton).not.toHaveClass('ant-btn-loading');
+    });
+  });
+
+  // FR-36, SCR-13: lỗi tải biên nhận (kể cả 403 của GET) phải hiện "Không tải được biên nhận" kèm message và errors server, sau lỗi nút bấm lại được.
+  it('FR-36: lỗi tải biên nhận hiện thông báo kèm message, errors server kể cả 403 và cho phép bấm thử lại', async () => {
+    const user = userEvent.setup({ delay: null });
+    fetchFines.mockResolvedValue({
+      items: [FINE_DAMAGED_PAID],
+      page: 0,
+      size: 20,
+      totalItems: 1,
+      totalPages: 1,
+    });
+
+    const notPaidError = new ApiError({
+      status: 400,
+      code: 'FINE_NOT_PAID',
+      message: 'Khoản phạt chưa được thu',
+      errors: [{ field: null, code: 'NOT_PAID', message: 'Cần thu tiền trước khi in' }],
+    });
+    const forbiddenError = new ApiError({
+      status: 403,
+      code: 'FORBIDDEN',
+      message: 'Bạn không có quyền tải biên nhận',
+      errors: [],
+    });
+
+    downloadFineReceipt
+      .mockRejectedValueOnce(notPaidError)
+      .mockRejectedValueOnce(forbiddenError)
+      .mockResolvedValueOnce({ blob: new Blob(['%PDF']), filename: 'bien-nhan-102.pdf' });
+
+    renderFinesPage();
+    await waitFor(() => {
+      expect(screen.getByText('DG000013')).toBeInTheDocument();
+    });
+
+    const receiptButton = screen.getByRole('button', {
+      name: 'Tải biên nhận khoản phạt 102 của Trần Bình',
+    });
+
+    await user.click(receiptButton);
+    await waitFor(() => {
+      expect(
+        screen.getByText(
+          'Không tải được biên nhận: Khoản phạt chưa được thu: Cần thu tiền trước khi in',
+        ),
+      ).toBeInTheDocument();
+    });
+    expect(receiptButton).toBeEnabled();
+
+    await user.click(receiptButton);
+    await waitFor(() => {
+      expect(
+        screen.getByText('Không tải được biên nhận: Bạn không có quyền tải biên nhận'),
+      ).toBeInTheDocument();
+    });
+    expect(receiptButton).toBeEnabled();
+
+    await user.click(receiptButton);
+    await waitFor(() => {
+      expect(downloadFineReceipt).toHaveBeenCalledTimes(3);
+    });
+    await waitFor(() => {
+      expect(receiptButton).toBeEnabled();
+    });
   });
 });
