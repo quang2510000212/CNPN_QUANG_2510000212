@@ -136,6 +136,7 @@ SCR-06: tab "Đặt trước" cần thêm `RESERVATION_OWN`, nút "Gia hạn" c�
 | Xóa `ADMIN`, `LIBRARIAN`, `READER` | 400 | FR-06 |
 | Tự khóa tài khoản của mình | 400 | FR-09 |
 | Không có `ROLE_MANAGE` mà gán vai trò có quyền mình không có | 403 | FR-09, CH-08 |
+| Không có `ROLE_MANAGE` mà sửa, khóa, mở khóa, đặt lại mật khẩu người có quyền mình không có | 403 | FR-08, FR-09, CH-08 |
 | Tự thu hồi vai trò `ADMIN` của mình | 400 | FR-09, CH-08 |
 
 ## 5. Phải test

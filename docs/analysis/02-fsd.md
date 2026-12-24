@@ -93,7 +93,7 @@ Mô tả hệ thống phải làm gì, đủ chi tiết để code và viết te
 
 **FR-08 Quản lý người dùng.** Quyền: `USER_MANAGE`. Tìm theo từ khóa, vai trò, trạng thái. Tạo với mật khẩu tạm, người dùng phải đổi ở lần đăng nhập đầu. Trùng tên đăng nhập hoặc email trả 409. Vai trò chọn khi tạo theo giới hạn gán vai trò của FR-09.
 
-**FR-09 Khóa, gán vai trò, đặt lại mật khẩu.** Quyền: `USER_MANAGE`. Không tự khóa chính mình (400). Gán, thu hồi vai trò có hiệu lực khi token được làm mới (tối đa 5 phút). Người không có `ROLE_MANAGE` chỉ gán, thu hồi được vai trò mà mọi quyền của nó mình đều có, ngược lại 403. Không ai tự thu hồi vai trò `ADMIN` của mình (400) (CH-08).
+**FR-09 Khóa, gán vai trò, đặt lại mật khẩu.** Quyền: `USER_MANAGE`. Không tự khóa chính mình (400). Gán, thu hồi vai trò có hiệu lực khi token được làm mới (tối đa 5 phút). Người không có `ROLE_MANAGE` chỉ gán, thu hồi được vai trò mà mọi quyền của nó mình đều có, ngược lại 403. Người không có `ROLE_MANAGE` cũng không được sửa thông tin, khóa, mở khóa, đặt lại mật khẩu của người có quyền mà mình không có (403). Không ai tự thu hồi vai trò `ADMIN` của mình (400) (CH-08).
 
 **FR-10 Nhật ký hoạt động.** Quyền xem: `AUDIT_VIEW`. Ghi người làm, hành động, đối tượng, địa chỉ IP, thời điểm. Hành động: `LOGIN`, `LOGIN_ERROR`, `CREATE`, `UPDATE`, `DELETE`, `BORROW`, `RETURN`, `RENEW`, `RESERVE`, `CANCEL`, `PAY_FINE`, `PERMISSION_CHANGE`, `IMPORT`, `RESET_PASSWORD`. Lọc theo người dùng, hành động, khoảng thời gian. Không sửa, xóa được nhật ký qua ứng dụng.
 

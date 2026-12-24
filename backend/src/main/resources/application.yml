@@ -35,6 +35,10 @@ app:
     client-id: ${KEYCLOAK_BACKEND_CLIENT_ID:library-backend}
     client-secret: ${KEYCLOAK_BACKEND_CLIENT_SECRET:}
     timeout: 5s
+  audit:
+    # Lấy sự kiện đăng nhập từ Keycloak vào nhật ký (FR-10); đặt false để tắt lịch.
+    login-events:
+      enabled: ${AUDIT_LOGIN_EVENTS_ENABLED:true}
 
 springdoc:
   swagger-ui:

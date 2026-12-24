@@ -1,8 +1,8 @@
-package vn.library.user;
+package vn.library.keycloak;
 
 import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 @ConfigurationProperties("app.keycloak")
-record KeycloakProperties(
+public record KeycloakProperties(
         String adminUrl, String realm, String clientId, String clientSecret, Duration timeout) {}
