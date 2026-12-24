@@ -23,6 +23,12 @@ export function fetchBook(id, { signal } = {}) {
   return apiClient.get(`/books/${encodeURIComponent(id)}`, { signal });
 }
 
+/** Sách tương tự cùng thể loại hoặc tác giả (FR-16); tham số limit mặc định 8, tối đa 20. */
+export function fetchSimilarBooks(id, params, { signal } = {}) {
+  const query = buildQueryString(params);
+  return apiClient.get(`/books/${encodeURIComponent(id)}/similar${query}`, { signal });
+}
+
 export function createBook(payload) {
   return apiClient.post('/books', payload);
 }

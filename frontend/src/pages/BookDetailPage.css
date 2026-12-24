@@ -1,0 +1,39 @@
+.book-detail-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+.book-detail-cover {
+  max-width: 280px;
+}
+
+.book-detail-title {
+  margin-top: 0;
+  margin-bottom: var(--space-sm);
+}
+
+.book-detail-availability {
+  margin-bottom: var(--space-md);
+}
+
+.book-detail-description-block {
+  margin-top: var(--space-lg);
+}
+
+.book-detail-description {
+  white-space: pre-line;
+  margin-bottom: 0;
+}
+
+.book-similar-title {
+  margin-top: 0;
+  margin-bottom: var(--space-md);
+}
+
+@media (max-width: 767px) {
+  .book-detail-cover {
+    max-width: 220px;
+    margin: 0 auto;
+  }
+}

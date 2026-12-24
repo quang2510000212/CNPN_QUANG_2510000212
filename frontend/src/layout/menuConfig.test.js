@@ -51,6 +51,7 @@ describe('menuConfig và filterMenuItems', () => {
     ]);
     const adminGroup = adminItems.find((item) => item.key === 'admin');
     expect(adminGroup.children.map((child) => ({ label: child.label, path: child.path }))).toEqual([
+      { label: 'Người dùng', path: '/quan-tri/nguoi-dung' },
       { label: 'Vai trò và quyền', path: '/quan-tri/vai-tro' },
     ]);
   });
@@ -119,5 +120,54 @@ describe('menuConfig và filterMenuItems', () => {
     expect(getOpenGroupKeys(MENU_ITEMS, '/quan-tri/vai-tro')).toEqual(['admin']);
     expect(getOpenGroupKeys(MENU_ITEMS, '/muon-tra/muon')).toEqual(['circulation']);
     expect(getOpenGroupKeys(MENU_ITEMS, '/')).toEqual([]);
+  });
+
+  // FR-05, FR-20, TC-20-01: mục Độc giả đã triển khai chỉ hiện cho người đã đăng nhập có quyền READER_VIEW.
+  it('hiển thị mục Độc giả theo quyền READER_VIEW ở cấu hình mặc định (TC-20-01)', () => {
+    const withReaderView = filterMenuItems(MENU_ITEMS, {
+      isAuthenticated: true,
+      permissions: ['READER_VIEW'],
+    });
+    expect(withReaderView.map((item) => item.path)).toContain('/quan-ly/doc-gia');
+
+    const withoutReaderView = filterMenuItems(MENU_ITEMS, {
+      isAuthenticated: true,
+      permissions: ['BOOK_VIEW'],
+    });
+    expect(withoutReaderView.map((item) => item.path)).not.toContain('/quan-ly/doc-gia');
+  });
+
+  // FR-05, FR-08, TC-08-01: mục Người dùng trong nhóm Quản trị chỉ hiện cho người có quyền USER_MANAGE.
+  it('hiển thị mục Người dùng theo quyền USER_MANAGE ở cấu hình mặc định (TC-08-01)', () => {
+    const withUserManage = filterMenuItems(MENU_ITEMS, {
+      isAuthenticated: true,
+      permissions: ['USER_MANAGE'],
+    });
+    const adminGroup = withUserManage.find((item) => item.key === 'admin');
+    expect(adminGroup.children.map((child) => child.path)).toEqual(['/quan-tri/nguoi-dung']);
+
+    const withoutUserManage = filterMenuItems(MENU_ITEMS, {
+      isAuthenticated: true,
+      permissions: ['ROLE_MANAGE'],
+    });
+    const roleOnlyGroup = withoutUserManage.find((item) => item.key === 'admin');
+    expect(roleOnlyGroup.children.map((child) => child.path)).toEqual(['/quan-tri/vai-tro']);
+  });
+
+  // FR-05, FR-10, TC-10-01: mục Nhật ký trong nhóm Quản trị chỉ hiện cho người có quyền AUDIT_VIEW.
+  it('hiển thị mục Nhật ký theo quyền AUDIT_VIEW ở cấu hình mặc định (TC-10-01)', () => {
+    const withAuditView = filterMenuItems(MENU_ITEMS, {
+      isAuthenticated: true,
+      permissions: ['AUDIT_VIEW'],
+    });
+    const adminGroup = withAuditView.find((item) => item.key === 'admin');
+    expect(adminGroup.children.map((child) => child.path)).toEqual(['/quan-tri/nhat-ky']);
+
+    const withoutAuditView = filterMenuItems(MENU_ITEMS, {
+      isAuthenticated: true,
+      permissions: ['USER_MANAGE'],
+    });
+    const userOnlyGroup = withoutAuditView.find((item) => item.key === 'admin');
+    expect(userOnlyGroup.children.map((child) => child.path)).toEqual(['/quan-tri/nguoi-dung']);
   });
 });

@@ -115,7 +115,7 @@ describe('AppRoutes', () => {
 
     expect(screen.getByText('Quản trị')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Vai trò và quyền' })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Người dùng' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Người dùng' })).toBeInTheDocument();
 
     await waitFor(() => {
       expect(screen.getByText('ADMIN')).toBeInTheDocument();

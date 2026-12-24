@@ -58,7 +58,7 @@ export const MENU_ITEMS = [
     path: '/quan-ly/doc-gia',
     iconKey: 'team',
     permission: 'READER_VIEW',
-    isImplemented: false,
+    isImplemented: true,
   },
   {
     key: 'circulation',
@@ -113,7 +113,7 @@ export const MENU_ITEMS = [
         label: 'Người dùng',
         path: '/quan-tri/nguoi-dung',
         permission: 'USER_MANAGE',
-        isImplemented: false,
+        isImplemented: true,
       },
       {
         key: 'roles',
@@ -134,7 +134,7 @@ export const MENU_ITEMS = [
         label: 'Nhật ký',
         path: '/quan-tri/nhat-ky',
         permission: 'AUDIT_VIEW',
-        isImplemented: false,
+        isImplemented: true,
       },
     ],
   },

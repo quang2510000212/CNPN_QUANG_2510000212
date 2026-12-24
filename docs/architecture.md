@@ -162,7 +162,7 @@ Email gửi sau khi giao dịch lưu xong; lỗi email chỉ ghi log.
 | Token lấy từ trình duyệt được backend trong container chấp nhận (issuer) | 1 | Đạt |
 | Realm import nhận biến môi trường, không để secret trong file | 1 | Đạt |
 | Tải lại trang giữ được phiên trên Chrome và Edge, dù token chỉ nằm trong bộ nhớ | 1 | Đạt trên Chrome và Edge |
-| Quyền tối thiểu của `library-backend` đủ cho FR-06, FR-08, FR-09, FR-10 | 1, 2 | Đạt cho FR-06; FR-08 đến FR-10 chưa kiểm |
-| Lọc người dùng theo vai trò không sót người tự đăng ký | 2 | Chưa kiểm |
-| Lấy sự kiện đăng nhập không trùng, không sót | 2 | Chưa kiểm |
-| Tra cứu không dấu, gồm chữ "đ", dưới 1 giây với 10.000 đầu sách (NFR-07) | 2 | Chưa kiểm |
+| Quyền tối thiểu của `library-backend` đủ cho FR-06, FR-08, FR-09, FR-10 | 1, 2 | Đạt |
+| Lọc người dùng theo vai trò không sót người tự đăng ký | 2 | Đạt |
+| Lấy sự kiện đăng nhập không trùng, không sót | 2 | Đạt; tải lại trang cũng sinh sự kiện `LOGIN` |
+| Tra cứu không dấu, gồm chữ "đ", dưới 1 giây với 10.000 đầu sách (NFR-07) | 2 | Đạt |

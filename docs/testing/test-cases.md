@@ -86,3 +86,77 @@ Các lỗi tìm thấy khi review và kiểm thử đã sửa trước khi merge
 
 - Mất mạng giữa phiên: chỉ có test tự động, chưa ngắt mạng thật.
 - Điện thoại thật; mới giả lập chiều rộng 375 px.
+
+## 2. Sprint 2 (FR-08 đến FR-16, FR-18 đến FR-21)
+
+Chạy ngày 2026-12-25, trên bản ghép của PR 19, 20, 21, 22.
+
+| Cách kiểm | Ký hiệu | Kết quả |
+|---|---|---|
+| Test tự động backend: `./mvnw -B verify`, PostgreSQL thật qua Testcontainers | Tự động | 542 test đạt, 0 lỗi, 0 bỏ qua |
+| Test tự động frontend: `npx vitest run` | Tự động FE | 209 test đạt |
+| Script gọi API trên hệ thống chạy bằng Docker Compose, token và Admin API của Keycloak thật | Hệ thống | Đạt hết |
+| Trình duyệt nhân Chromium, 1440 px và 375 px, tài khoản `thuthu01`, `admin01` | Trình duyệt | Đạt |
+
+### FR-08, FR-09 Người dùng (CQ2-65)
+
+| Mã | Nội dung | Cách kiểm | Kết quả |
+|---|---|---|---|
+| TC-08-01 | API của FR-08 theo ma trận quyền; SCR-15 theo vai trò | Tự động, Tự động FE; Hệ thống (`GET`); Trình duyệt (`LIBRARIAN` nhận 403) | Đạt |
+| TC-08-02 | Chỉ có `USER_MANAGE` mà tạo tài khoản `ADMIN`: 403, không tạo gì | Tự động | Đạt |
+| TC-09-01 | Ba API của FR-09 theo ma trận quyền | Tự động | Đạt |
+| TC-09-02 | Chỉ có `USER_MANAGE` mà gán vai trò `ADMIN`: 403 | Tự động, Hệ thống | Đạt |
+| TC-09-03 | Tự khóa mình 400; Admin tự bỏ `ADMIN` 400 | Tự động; Hệ thống (tự khóa) | Đạt |
+| TC-09-04 | Khóa tài khoản đang đăng nhập: không làm mới token được | Hệ thống | Đạt |
+| TC-09-05 | Đổi vai trò rồi làm mới token: quyền mới có hiệu lực | Hệ thống | Đạt |
+| TC-09-06 | Chỉ có `USER_MANAGE` mà sửa, khóa, đặt lại mật khẩu của `ADMIN`: 403, tài khoản không đổi | Tự động, Hệ thống | Đạt |
+| TC-09-07 | Khóa và sửa cùng lúc trên một người: giữ cả hai thay đổi | Tự động, Hệ thống | Đạt |
+| TC-09-08 | Tìm bằng nhiều từ, đảo thứ tự; lọc `READER` có người tự đăng ký | Tự động, Hệ thống | Đạt |
+
+### FR-10 Nhật ký (CQ2-68)
+
+| Mã | Nội dung | Cách kiểm | Kết quả |
+|---|---|---|---|
+| TC-10-01 | `GET /api/audit-logs` và SCR-18 theo ma trận quyền | Tự động, Tự động FE; Hệ thống (`LIBRARIAN` 403) | Đạt |
+| TC-10-02 | Mỗi hành động sinh đúng một dòng, đúng người làm và địa chỉ IP | Tự động | Đạt |
+| TC-10-03 | Nghiệp vụ lỗi, hủy giao dịch: không có dòng nào | Tự động | Đạt |
+| TC-10-04 | Đăng nhập đúng và sai có dòng sau khoảng một phút; chạy lại không trùng | Tự động, Hệ thống (87 sự kiện, 0 trùng) | Đạt |
+| TC-10-05 | Lọc khoảng ngày tính cả hai đầu theo giờ Việt Nam | Tự động | Đạt |
+
+### FR-11 đến FR-14, FR-18, FR-19 Sách và danh mục (CQ2-73)
+
+| Mã | Nội dung | Cách kiểm | Kết quả |
+|---|---|---|---|
+| TC-12-01 | API ghi, bản sao, import, export theo ma trận quyền | Tự động; Hệ thống (export) | Đạt |
+| TC-12-02 | API đọc công khai gọi được khi không có token | Tự động, Hệ thống | Đạt |
+| TC-12-03 | Vai trò chỉ có `BOOK_VIEW`: xem được, không thấy nút ghi, nút Excel | Tự động FE | Đạt |
+| TC-12-04 | `READER` không thấy menu "Quản lý sách" | Tự động FE | Đạt |
+| TC-12-05 | Giá bằng 0, âm hoặc trống bị từ chối | Tự động, Tự động FE | Đạt |
+| TC-18-01 | Import: file mẫu đọc được, file hỏng 400, file nén cao 400, 5.000 dòng nhập được | Tự động; Hệ thống (file mẫu, file hỏng) | Đạt |
+
+### FR-15 Tra cứu, NFR-07
+
+| Nội dung | Cách kiểm | Kết quả |
+|---|---|---|
+| Tìm không dấu, chữ "đ", tên có gạch dài, nháy cong, ba chấm | Tự động, Hệ thống | Đạt |
+| 10.000 đầu sách, 30 lần gọi mỗi từ khóa, ít nhất 29 lần dưới 1 giây | Hệ thống, `backend/scripts/measure-search.ps1` | Đạt: 29/30, 30/30, 30/30; p95 11, 22, 94 ms; lần gọi đầu tiên 2,1 giây |
+
+### FR-20, FR-21 Độc giả (CQ2-121)
+
+| Mã | Nội dung | Cách kiểm | Kết quả |
+|---|---|---|---|
+| TC-20-01 | Hai API đọc và SCR-09 theo ma trận quyền; `READER` 403 | Tự động, Tự động FE; Hệ thống (danh sách) | Đạt |
+| TC-21-01 | Bốn API ghi theo ma trận quyền; chỉ có `READER_VIEW` thì không thấy nút ghi | Tự động, Tự động FE | Đạt |
+| TC-21-02 | Gia hạn thẻ còn hạn, đã hết hạn; 0 và 49 tháng bị từ chối | Tự động | Đạt |
+| TC-21-03 | Hồ sơ lập trước, đăng ký sau với email đã xác minh: chỉ còn một hồ sơ | Tự động | Đạt |
+| TC-21-04 | Trùng email 409; hạn thẻ ở quá khứ 400 | Tự động | Đạt |
+
+### Lỗi tìm thấy, chưa sửa
+
+- Mỗi lần tải lại trang, Keycloak ghi thêm một sự kiện `LOGIN` do kiểm tra phiên ngầm, nên nhật ký có nhiều dòng "Đăng nhập" hơn số lần đăng nhập thật.
+
+### Chưa kiểm chứng
+
+- Ghi độc giả, tải ảnh bìa và Excel bằng thao tác trên giao diện; mới gọi qua API hoặc test tự động.
+- Keycloak trả lời quá 5 giây khi ghi người dùng: mới thử với Keycloak giả lập.
+- Firefox, Safari và điện thoại thật; mới giả lập chiều rộng 375 px.
