@@ -19,7 +19,10 @@ import { CatalogOptionsErrorAlert } from './CatalogOptionsErrorAlert';
 import {
   createPreviewObjectUrl,
   EMPTY_BOOK_FORM_VALUES,
+  formatBookPriceForDisplay,
+  formatBookPriceForEdit,
   mapBookDetailToFormValues,
+  parseBookPriceInput,
   revokePreviewObjectUrl,
   validateBookPrice,
   validateCoverFile,
@@ -74,6 +77,47 @@ function applySubmitError(form, error, messageApi, fallbackMessage) {
   }
 
   messageApi.error(error?.message || fallbackMessage);
+}
+
+function PriceInput({ value, onChange, onFocus, onBlur, onValidValue, ...restProps }) {
+  const [isFocused, setIsFocused] = useState(false);
+  const [draftText, setDraftText] = useState('');
+
+  const displayedValue = isFocused ? draftText : formatBookPriceForDisplay(value);
+
+  function handleFocus(event) {
+    setIsFocused(true);
+    setDraftText(formatBookPriceForEdit(value));
+    onFocus?.(event);
+  }
+
+  function handleChange(event) {
+    const rawText = event.target.value;
+    if (isFocused) {
+      setDraftText(rawText);
+    }
+    const nextValue = parseBookPriceInput(rawText);
+    onChange?.(nextValue);
+    if (typeof nextValue === 'number' && Number.isSafeInteger(nextValue) && nextValue > 0) {
+      onValidValue?.();
+    }
+  }
+
+  function handleBlur(event) {
+    setIsFocused(false);
+    onBlur?.(event);
+  }
+
+  return (
+    <Input
+      {...restProps}
+      inputMode="numeric"
+      value={displayedValue}
+      onFocus={handleFocus}
+      onChange={handleChange}
+      onBlur={handleBlur}
+    />
+  );
 }
 
 export function BookFormDrawer({
@@ -214,7 +258,7 @@ export function BookFormDrawer({
       categoryId: values.categoryId,
       publisherId: values.publisherId,
       publishYear: Number(values.publishYear),
-      price: Number(values.price),
+      price: values.price,
       description: trimmedDescription || null,
     };
 
@@ -379,9 +423,17 @@ export function BookFormDrawer({
             name="price"
             label="Giá sách (VND)"
             required
+            validateTrigger="onBlur"
             rules={[{ validator: validateBookPrice }]}
           >
-            <InputNumber placeholder="Ví dụ: 85000" style={{ width: '100%' }} />
+            <PriceInput
+              placeholder="Ví dụ: 85.000"
+              onValidValue={() => {
+                if (form.getFieldError('price').length > 0) {
+                  form.setFields([{ name: 'price', errors: [] }]);
+                }
+              }}
+            />
           </Form.Item>
 
           <Form.Item name="description" label="Mô tả">

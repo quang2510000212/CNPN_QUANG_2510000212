@@ -5,6 +5,8 @@ export const PRICE_POSITIVE_MESSAGE = 'Giá sách phải lớn hơn 0';
 const ALLOWED_COVER_MIME_TYPES = new Set(['image/jpeg', 'image/png']);
 const ALLOWED_COVER_EXTENSION_PATTERN = /\.(jpe?g|png)$/i;
 const XLSX_EXTENSION_PATTERN = /\.xlsx$/i;
+const PLAIN_PRICE_DIGITS_PATTERN = /^\d+$/;
+const GROUPED_PRICE_THOUSANDS_PATTERN = /^[1-9]\d{0,2}(\.\d{3})+$/;
 
 export const EMPTY_BOOK_FORM_VALUES = {
   isbn: '',
@@ -30,12 +32,48 @@ export function mapBookDetailToFormValues(detail) {
   };
 }
 
-export function validateBookPrice(_, value) {
-  if (value === undefined || value === null || value === '') {
-    return Promise.reject(new Error(PRICE_POSITIVE_MESSAGE));
+export function parseBookPriceInput(rawText) {
+  if (typeof rawText !== 'string') {
+    return rawText;
   }
-  const numericValue = Number(value);
-  if (!Number.isInteger(numericValue) || numericValue <= 0) {
+  const trimmed = rawText.trim();
+  if (!trimmed) {
+    return '';
+  }
+  const isValidFormat =
+    PLAIN_PRICE_DIGITS_PATTERN.test(trimmed) || GROUPED_PRICE_THOUSANDS_PATTERN.test(trimmed);
+  if (!isValidFormat) {
+    return rawText;
+  }
+  const parsed = Number(trimmed.replace(/\./g, ''));
+  if (!Number.isSafeInteger(parsed)) {
+    return rawText;
+  }
+  return parsed;
+}
+
+export function formatBookPriceForDisplay(value) {
+  if (typeof value === 'number' && Number.isSafeInteger(value)) {
+    return value.toLocaleString('vi-VN');
+  }
+  if (value === undefined || value === null) {
+    return '';
+  }
+  return String(value);
+}
+
+export function formatBookPriceForEdit(value) {
+  if (typeof value === 'number' && Number.isSafeInteger(value)) {
+    return String(value);
+  }
+  if (value === undefined || value === null) {
+    return '';
+  }
+  return String(value);
+}
+
+export function validateBookPrice(_, value) {
+  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value <= 0) {
     return Promise.reject(new Error(PRICE_POSITIVE_MESSAGE));
   }
   return Promise.resolve();

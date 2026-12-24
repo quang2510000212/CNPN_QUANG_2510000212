@@ -431,7 +431,7 @@ describe('BooksManagementPage và BookFormDrawer (FR-12, FR-13, SCR-07, CQ2-72, 
     await waitFor(() => {
       expect(screen.getByLabelText('Mô tả')).toHaveValue('Tiểu thuyết trào phúng kinh điển');
     });
-    expect(screen.getByLabelText('Giá sách (VND)')).toHaveValue('75000');
+    expect(screen.getByLabelText('Giá sách (VND)')).toHaveValue('75.000');
 
     fireEvent.change(screen.getByLabelText('Tên sách'), { target: { value: 'Số đỏ (tái bản)' } });
     fireEvent.change(screen.getByLabelText('Mô tả'), { target: { value: '   ' } });
