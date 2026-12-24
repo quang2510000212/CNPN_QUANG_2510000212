@@ -1,5 +1,9 @@
 package vn.library.fine;
 
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -40,5 +44,19 @@ class FineController {
     FineResponse pay(@PathVariable long id, @AuthenticationPrincipal Jwt token) {
         String username = token.getClaimAsString("preferred_username");
         return fineService.pay(id, username != null ? username : token.getSubject());
+    }
+
+    @GetMapping("/{id}/receipt")
+    @PreAuthorize("hasAuthority('FINE_MANAGE')")
+    ResponseEntity<byte[]> receipt(@PathVariable long id) {
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(
+                        HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment()
+                                .filename("bien-nhan-" + id + ".pdf")
+                                .build()
+                                .toString())
+                .body(fineService.receipt(id));
     }
 }

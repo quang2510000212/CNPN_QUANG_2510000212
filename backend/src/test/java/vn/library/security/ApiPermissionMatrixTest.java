@@ -180,7 +180,8 @@ class ApiPermissionMatrixTest extends RealTokenTest {
                             "401 OK OK 403",
                             "{\"items\":[{\"loanItemId\":1,\"condition\":\"GOOD\"}]}"),
                     api(HttpMethod.GET, "/api/fines", "401 OK OK 403"),
-                    api(HttpMethod.POST, "/api/fines/{id}/pay", "401 OK OK 403"));
+                    api(HttpMethod.POST, "/api/fines/{id}/pay", "401 OK OK 403"),
+                    api(HttpMethod.GET, "/api/fines/{id}/receipt", "401 OK OK 403"));
 
     /**
      * Yêu cầu multipart có phần file (Spring đọc phần này trước khi kiểm quyền); nội dung sai nên
