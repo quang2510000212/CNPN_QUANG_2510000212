@@ -118,6 +118,15 @@ class ApiPermissionMatrixTest extends RealTokenTest {
                             "{\"roles\":[\"READER\"]}"),
                     api(HttpMethod.POST, "/api/users/{id}/reset-password", "401 OK 403 403"),
                     api(HttpMethod.GET, "/api/audit-logs", "401 OK 403 403"),
+                    // Sprint 3: quy định, mượn, gia hạn
+                    api(HttpMethod.GET, "/api/loan-rules", "401 OK OK OK"),
+                    api(
+                            HttpMethod.PUT,
+                            "/api/loan-rules",
+                            "401 OK 403 403",
+                            "{\"loanDays\":14,\"maxBooksStudent\":5,\"maxBooksLecturer\":10,"
+                                    + "\"finePerDay\":5000,\"damageFineRate\":0.5,"
+                                    + "\"lostFineRate\":1,\"holdDays\":3,\"maxRenewals\":1}"),
                     // Sprint 2, DEV C: danh mục, sách (docs/permission-matrix.md mục 3)
                     api(HttpMethod.GET, "/api/categories", "OK OK OK OK"),
                     api(HttpMethod.POST, "/api/categories", "401 OK OK 403", CATALOG_BODY),
@@ -153,16 +162,7 @@ class ApiPermissionMatrixTest extends RealTokenTest {
                             "/api/copies/{id}",
                             "401 OK OK 403",
                             "{\"status\":\"AVAILABLE\"}"),
-                    api(HttpMethod.DELETE, "/api/copies/{id}", "401 OK OK 403"),
-                    // Sprint 3: mượn trả
-                    api(HttpMethod.GET, "/api/loan-rules", "401 OK OK OK"),
-                    api(
-                            HttpMethod.PUT,
-                            "/api/loan-rules",
-                            "401 OK 403 403",
-                            "{\"loanDays\":14,\"maxBooksStudent\":5,\"maxBooksLecturer\":10,"
-                                    + "\"finePerDay\":5000,\"damageFineRate\":0.5,"
-                                    + "\"lostFineRate\":1,\"holdDays\":3,\"maxRenewals\":1}"));
+                    api(HttpMethod.DELETE, "/api/copies/{id}", "401 OK OK 403"));
 
     /**
      * Yêu cầu multipart có phần file (Spring đọc phần này trước khi kiểm quyền); nội dung sai nên
