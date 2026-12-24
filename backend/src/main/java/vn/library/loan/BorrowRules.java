@@ -10,7 +10,7 @@ import vn.library.reader.ReaderType;
 
 /**
  * Quy tắc dùng chung của FSD mục 5: "thẻ hợp lệ" (FR-25, FR-26, FR-30, FR-33) và điều kiện mượn
- * (FR-25, FR-26). Chỉ viết ở đây.
+ * (FR-25, FR-26), điều kiện gia hạn (FR-33). Chỉ viết ở đây.
  */
 @Component
 public class BorrowRules {
@@ -46,6 +46,25 @@ public class BorrowRules {
         if ((long) borrower.counts().openLoanCount() + requested > maxBooks(borrower, rules)) {
             reasons.add(BlockReason.MAX_BOOKS_REACHED);
         }
+        return reasons;
+    }
+
+    /**
+     * Mọi lý do không được gia hạn một lượt mượn (FR-33, FR-32). Không truy vấn: người gọi đọc độc
+     * giả và quy định một lần rồi hỏi cho từng lượt. Sách khác quá hạn không chặn.
+     */
+    public List<BlockReason> renewReasons(
+            Borrower borrower, LoanItemResponse item, LoanRules rules) {
+        List<BlockReason> reasons = cardReasons(borrower);
+        if (item.returnedAt() != null) {
+            reasons.add(BlockReason.ITEM_RETURNED);
+        } else if (item.dueDate().isBefore(LocalDate.now(clock))) {
+            reasons.add(BlockReason.ITEM_OVERDUE);
+        }
+        if (item.renewalCount() >= rules.maxRenewals()) {
+            reasons.add(BlockReason.MAX_RENEWALS_REACHED);
+        }
+        // BOOK_HAS_WAITING_RESERVATION: có đặt trước ở Sprint 4.
         return reasons;
     }
 
