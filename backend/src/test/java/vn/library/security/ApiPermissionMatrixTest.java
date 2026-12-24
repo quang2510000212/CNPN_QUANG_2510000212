@@ -122,6 +122,11 @@ class ApiPermissionMatrixTest extends RealTokenTest {
                     api(HttpMethod.GET, "/api/loan-rules", "401 OK OK OK"),
                     api(HttpMethod.GET, "/api/loans/eligibility", "401 OK OK 403"),
                     api(
+                            HttpMethod.POST,
+                            "/api/loans",
+                            "401 OK OK 403",
+                            "{\"cardNumber\":\"TMP\",\"barcodes\":[\"TMP\"]}"),
+                    api(
                             HttpMethod.PUT,
                             "/api/loan-rules",
                             "401 OK 403 403",
