@@ -5,22 +5,30 @@ import java.sql.SQLException;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import org.springframework.data.domain.Pageable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import vn.library.common.LikePattern;
+import vn.library.common.PageResponse;
 import vn.library.reader.ReaderRef;
 
 /** Bảng {@code fine}. */
 @Repository
 public class FineRepository {
 
+    private static final String FROM =
+            " FROM fine f JOIN loan_item li ON li.id = f.loan_item_id"
+                    + " JOIN loan l ON l.id = li.loan_id JOIN reader r ON r.id = l.reader_id"
+                    + " JOIN book_copy c ON c.id = li.copy_id JOIN book b ON b.id = c.book_id";
+
     private static final String SELECT =
             "SELECT f.id, f.type, f.amount, f.status, f.created_at, f.paid_at, f.paid_by,"
                     + " r.id AS reader_id, r.card_number, r.full_name,"
                     + " b.id AS book_id, b.title, c.barcode"
-                    + " FROM fine f JOIN loan_item li ON li.id = f.loan_item_id"
-                    + " JOIN loan l ON l.id = li.loan_id JOIN reader r ON r.id = l.reader_id"
-                    + " JOIN book_copy c ON c.id = li.copy_id JOIN book b ON b.id = c.book_id";
+                    + FROM;
 
     private final JdbcClient jdbc;
 
@@ -45,6 +53,44 @@ public class FineRepository {
                 .param("ids", ids.toArray(Long[]::new))
                 .query((rs, row) -> map(rs))
                 .list();
+    }
+
+    /** Mới nhất trước; cùng thời điểm thì id lớn hơn trước để dòng không nhảy giữa các trang. */
+    public PageResponse<FineResponse> search(FineFilter filter, Pageable page) {
+        StringBuilder where = new StringBuilder(" WHERE 1 = 1");
+        Map<String, Object> params = new HashMap<>();
+        if (filter.readerId() != null) {
+            where.append(" AND r.id = :readerId");
+            params.put("readerId", filter.readerId());
+        }
+        if (filter.status() != null) {
+            where.append(" AND f.status = :status");
+            params.put("status", filter.status().name());
+        }
+        if (filter.readerQuery() != null && !filter.readerQuery().isBlank()) {
+            where.append(
+                    " AND (lower(r.full_name) LIKE lower(:readerQuery) ESCAPE '\\'"
+                            + " OR lower(r.card_number) LIKE lower(:readerQuery) ESCAPE '\\'"
+                            + " OR lower(r.email) LIKE lower(:readerQuery) ESCAPE '\\')");
+            params.put("readerQuery", LikePattern.contains(filter.readerQuery()));
+        }
+        long total =
+                jdbc.sql("SELECT count(*)" + FROM + where)
+                        .params(params)
+                        .query(Long.class)
+                        .single();
+        List<FineResponse> items =
+                jdbc.sql(
+                                SELECT
+                                        + where
+                                        + " ORDER BY f.created_at DESC, f.id DESC"
+                                        + " LIMIT :limit OFFSET :offset")
+                        .params(params)
+                        .param("limit", page.getPageSize())
+                        .param("offset", page.getOffset())
+                        .query((rs, row) -> map(rs))
+                        .list();
+        return PageResponse.of(items, page.getPageNumber(), page.getPageSize(), total);
     }
 
     private static FineResponse map(ResultSet rs) throws SQLException {
