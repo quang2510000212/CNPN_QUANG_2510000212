@@ -17,19 +17,17 @@ public record BookDetail(
         String description,
         long price) {
 
-    static BookDetail of(BookCard card, String description, long price) {
-        return new BookDetail(
-                card.id(),
-                card.isbn(),
-                card.title(),
-                card.authors(),
-                card.category(),
-                card.publisher(),
-                card.publishYear(),
-                card.coverUrl(),
-                card.totalCopies(),
-                card.availableCopies(),
-                description,
-                price);
+    BookCard toCard() {
+        return new BookCard(
+                id,
+                isbn,
+                title,
+                authors,
+                category,
+                publisher,
+                publishYear,
+                coverUrl,
+                totalCopies,
+                availableCopies);
     }
 }

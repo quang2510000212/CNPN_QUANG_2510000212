@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import vn.library.common.ErrorResponse;
 import vn.library.common.PageResponse;
@@ -13,6 +14,9 @@ import vn.library.common.PageResponse;
 /** Phần đọc sách: dựng thẻ sách và chi tiết sách bằng vài câu truy vấn theo lô, không N+1. */
 @Service
 class BookQueryService {
+
+    /** Thứ tự mặc định của danh sách và export: mới thêm trước. */
+    static final Sort DEFAULT_SORT = Sort.by(Sort.Direction.DESC, "createdAt", "id");
 
     /** Tên thuộc tính sắp xếp của hợp đồng API → cột. */
     static final Map<String, String> SORT_COLUMNS =
@@ -45,6 +49,15 @@ class BookQueryService {
 
     /** Thẻ sách theo đúng thứ tự {@code ids}; mã không có trong CSDL bị bỏ qua. */
     List<BookCard> cards(List<Long> ids) {
+        return details(ids).stream().map(BookDetail::toCard).toList();
+    }
+
+    /** Export (FR-19): sách khớp bộ lọc, mới nhất trước, tối đa {@code limit} dòng. */
+    List<BookDetail> exportDetails(BookFilter filter, int limit) {
+        return details(books.findIds(filter, SqlOrder.of(DEFAULT_SORT, SORT_COLUMNS), limit, 0));
+    }
+
+    private List<BookDetail> details(List<Long> ids) {
         List<BookRow> rows = books.findRows(ids);
         Map<Long, BookRow> rowById = new HashMap<>();
         rows.forEach(row -> rowById.put(row.id(), row));
@@ -53,7 +66,7 @@ class BookQueryService {
         return ids.stream()
                 .map(rowById::get)
                 .filter(Objects::nonNull)
-                .map(row -> toCard(row, authors, copies))
+                .map(row -> toDetail(row, authors, copies))
                 .toList();
     }
 
@@ -75,24 +88,15 @@ class BookQueryService {
     }
 
     Optional<BookDetail> detail(long id) {
-        return books.findRow(id)
-                .map(
-                        row ->
-                                BookDetail.of(
-                                        toCard(
-                                                row,
-                                                books.findAuthors(List.of(id)),
-                                                books.countCopies(List.of(id))),
-                                        row.description(),
-                                        row.price()));
+        return details(List.of(id)).stream().findFirst();
     }
 
-    private static BookCard toCard(
+    private static BookDetail toDetail(
             BookRow row,
             Map<Long, List<Named>> authors,
             Map<Long, BookRepository.CopyCount> copies) {
         BookRepository.CopyCount count = copies.getOrDefault(row.id(), NO_COPIES);
-        return new BookCard(
+        return new BookDetail(
                 row.id(),
                 row.isbn(),
                 row.title(),
@@ -104,6 +108,8 @@ class BookQueryService {
                         ? null
                         : "/api/books/" + row.id() + "/cover?v=" + row.coverVersion(),
                 count.total(),
-                count.available());
+                count.available(),
+                row.description(),
+                row.price());
     }
 }
