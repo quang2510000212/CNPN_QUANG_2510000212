@@ -44,6 +44,7 @@ describe('menuConfig và filterMenuItems', () => {
     expect(adminItems.map((item) => item.key)).toEqual(['home', 'catalog', 'account', 'admin']);
     const adminGroup = adminItems.find((item) => item.key === 'admin');
     expect(adminGroup.children.map((child) => ({ label: child.label, path: child.path }))).toEqual([
+      { label: 'Người dùng', path: '/quan-tri/nguoi-dung' },
       { label: 'Vai trò và quyền', path: '/quan-tri/vai-tro' },
     ]);
   });
@@ -106,5 +107,22 @@ describe('menuConfig và filterMenuItems', () => {
       permissions: ['BOOK_VIEW'],
     });
     expect(withoutReaderView.map((item) => item.path)).not.toContain('/quan-ly/doc-gia');
+  });
+
+  // FR-05, FR-08, TC-08-01: mục Người dùng trong nhóm Quản trị chỉ hiện cho người có quyền USER_MANAGE.
+  it('hiển thị mục Người dùng theo quyền USER_MANAGE ở cấu hình mặc định (TC-08-01)', () => {
+    const withUserManage = filterMenuItems(MENU_ITEMS, {
+      isAuthenticated: true,
+      permissions: ['USER_MANAGE'],
+    });
+    const adminGroup = withUserManage.find((item) => item.key === 'admin');
+    expect(adminGroup.children.map((child) => child.path)).toEqual(['/quan-tri/nguoi-dung']);
+
+    const withoutUserManage = filterMenuItems(MENU_ITEMS, {
+      isAuthenticated: true,
+      permissions: ['ROLE_MANAGE'],
+    });
+    const roleOnlyGroup = withoutUserManage.find((item) => item.key === 'admin');
+    expect(roleOnlyGroup.children.map((child) => child.path)).toEqual(['/quan-tri/vai-tro']);
   });
 });

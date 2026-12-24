@@ -13,6 +13,7 @@ import { HomePage } from './pages/HomePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { ReadersPage } from './pages/ReadersPage';
 import { RolesPermissionsPage } from './pages/RolesPermissionsPage';
+import { UsersPage } from './pages/UsersPage';
 import { appTheme } from './theme/themeConfig';
 
 export function AppRoutes() {
@@ -35,6 +36,14 @@ export function AppRoutes() {
           element={
             <ProtectedRoute permission="READER_VIEW">
               <ReadersPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/quan-tri/nguoi-dung"
+          element={
+            <ProtectedRoute permission="USER_MANAGE">
+              <UsersPage />
             </ProtectedRoute>
           }
         />

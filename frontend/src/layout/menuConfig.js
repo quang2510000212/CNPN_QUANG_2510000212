@@ -113,7 +113,7 @@ export const MENU_ITEMS = [
         label: 'Người dùng',
         path: '/quan-tri/nguoi-dung',
         permission: 'USER_MANAGE',
-        isImplemented: false,
+        isImplemented: true,
       },
       {
         key: 'roles',
