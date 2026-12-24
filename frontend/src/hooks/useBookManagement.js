@@ -28,7 +28,7 @@ function buildBookQueryParams(filters, page, size) {
   };
 }
 
-export function useBooks(initialPageSize = DEFAULT_BOOKS_PAGE_SIZE) {
+export function useBookManagement(initialPageSize = DEFAULT_BOOKS_PAGE_SIZE) {
   const [query, setQuery] = useState({
     filters: INITIAL_BOOK_FILTERS,
     page: 0,

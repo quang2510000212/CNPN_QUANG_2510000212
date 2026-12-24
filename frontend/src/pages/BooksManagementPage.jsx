@@ -14,7 +14,7 @@ import { CatalogOptionsErrorAlert } from '../components/books/CatalogOptionsErro
 import { EmptyState } from '../components/EmptyState';
 import { ExportExcelButton } from '../components/ExportExcelButton';
 import { LoadingState } from '../components/LoadingState';
-import { useBooks } from '../hooks/useBooks';
+import { useBookManagement } from '../hooks/useBookManagement';
 import { useCatalogOptions } from '../hooks/useCatalogOptions';
 
 const PAGE_SIZE_OPTIONS = ['10', '20', '50', '100'];
@@ -46,7 +46,7 @@ export function BooksManagementPage() {
     resetFilters,
     changePage,
     removeBook,
-  } = useBooks();
+  } = useBookManagement();
 
   const categoryOptions = useCatalogOptions(CATALOG_KINDS.CATEGORIES);
   const authorOptions = useCatalogOptions(CATALOG_KINDS.AUTHORS);

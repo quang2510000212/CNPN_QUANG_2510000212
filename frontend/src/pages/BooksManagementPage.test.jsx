@@ -9,7 +9,7 @@ import { GUEST_AUTH_STATE } from '../auth/authContext';
 import { AuthProvider } from '../auth/AuthProvider';
 import { ApiFeedbackBridge } from '../components/ApiFeedbackBridge';
 import { BookFormDrawer } from '../components/books/BookFormDrawer';
-import { useBooks } from '../hooks/useBooks';
+import { useBookManagement } from '../hooks/useBookManagement';
 import { appTheme } from '../theme/themeConfig';
 import { BooksManagementPage } from './BooksManagementPage';
 
@@ -325,7 +325,7 @@ describe('BooksManagementPage và BookFormDrawer (FR-12, FR-13, SCR-07, CQ2-72, 
       );
     globalThis.fetch = fetchMock;
 
-    const { result } = renderHook(() => useBooks());
+    const { result } = renderHook(() => useBookManagement());
 
     await waitFor(() => {
       expect(result.current.isLoading).toBe(false);

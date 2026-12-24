@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button, Checkbox, Input, InputNumber, Select, Space } from 'antd';
 import { SearchOutlined } from '@ant-design/icons';
-import { INITIAL_BOOK_FILTERS } from '../../hooks/useBooks';
+import { INITIAL_BOOK_FILTERS } from '../../hooks/useBookManagement';
 
 export function BookFilterBar({
   filters,
