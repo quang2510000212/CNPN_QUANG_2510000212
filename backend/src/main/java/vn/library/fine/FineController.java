@@ -1,7 +1,11 @@
 package vn.library.fine;
 
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -28,5 +32,13 @@ class FineController {
             @RequestParam(required = false) Integer size) {
         return fineService.search(
                 new FineFilter(null, status, readerQuery), PageQuery.unsorted(page, size));
+    }
+
+    // Không nhận nội dung: luôn thu đủ khoản (hợp đồng API mục 8).
+    @PostMapping("/{id}/pay")
+    @PreAuthorize("hasAuthority('FINE_MANAGE')")
+    FineResponse pay(@PathVariable long id, @AuthenticationPrincipal Jwt token) {
+        String username = token.getClaimAsString("preferred_username");
+        return fineService.pay(id, username != null ? username : token.getSubject());
     }
 }

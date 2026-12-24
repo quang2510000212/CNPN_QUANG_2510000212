@@ -4,6 +4,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -46,6 +47,22 @@ public class FineRepository {
                 .param("amount", amount)
                 .query(Long.class)
                 .single();
+    }
+
+    /**
+     * Chỉ đổi khoản còn chưa thu; hai người thu cùng lúc thì người sau không trúng dòng nào.
+     *
+     * @return false nếu không có khoản chưa thu mang mã này
+     */
+    boolean markPaid(long id, Instant paidAt, String paidBy) {
+        return jdbc.sql(
+                                "UPDATE fine SET status = 'PAID', paid_at = :paidAt, paid_by = :paidBy,"
+                                        + " updated_at = now() WHERE id = :id AND status = 'UNPAID'")
+                        .param("paidAt", paidAt.atOffset(ZoneOffset.UTC))
+                        .param("paidBy", paidBy)
+                        .param("id", id)
+                        .update()
+                == 1;
     }
 
     public List<FineResponse> findByIds(Collection<Long> ids) {
