@@ -169,7 +169,7 @@ Báo cáo gồm 5 chương, dài 35-45 trang (thông báo nộp bài cho phép 3
 
 | Thời điểm | Phần báo cáo | Việc khác |
 |---|---|---|
-| Trước Sprint 2 | Bảng phân công; mục 1.3 (so sánh thác nước với Scrum, vai trò, mục tiêu sprint) | CI/CD (`CQ2-198`); quy tắc rà soát chéo; nhật ký sử dụng AI |
+| Trước Sprint 2 | Bảng phân công (một người); mục 1.3 (so sánh thác nước với Scrum, vai trò, mục tiêu sprint) | CI/CD (`CQ2-198`); quy tắc rà soát chéo; nhật ký sử dụng AI |
 | Sprint 2 | Mục 1.1 (hiện trạng, mẫu biểu, mã QĐ và CT), 1.2; Chương 2 (DFD từng yêu cầu bắt buộc, DFD mức 0 và 1, use case, 2 biểu đồ hoạt động, tuần tự, lớp, bảng truy vết có cột DFD); Chương 3 (C4 mức container, 3 kịch bản chất lượng gắn NFR, phương án đã loại, từ điển dữ liệu, thành phần và biến cố từng màn hình, đặc tả xử lý 7 mục) | Ghi lỗi thật thành ticket Bug |
 | Sprint 3 | Mục 4.1, 4.2 (bảng dữ liệu thử 5-10 dòng, test case, ít nhất 3 lỗi trong đó 1 lỗi đã đóng) | Test khóa hành vi và thử đột biến (mục 4.3.4) |
 | Sprint 4 | Mục 4.3 (thẻ phiên bản, `CHANGELOG.md`, thành phần cấu hình, bảo trì, phân tích tác động); Chương 5; tài liệu tham khảo; phụ lục (từ điển dữ liệu, bộ test case, hướng dẫn sử dụng) | Các mục nộp dưới đây; tập vấn đáp |
@@ -183,13 +183,13 @@ Báo cáo gồm 5 chương, dài 35-45 trang (thông báo nộp bài cho phép 3
 - [ ] Link GitHub; bản phát hành có thẻ phiên bản.
 - [ ] Sơ đồ UML xuất PDF; Figma xuất PDF và link Figma.
 - [ ] Mã nguồn, script SQL, tài khoản thử của từng vai trò.
-- [ ] Cài lại được trên máy khác theo `README.md`; mọi link mở được khi không đăng nhập tài khoản của nhóm.
+- [ ] Cài lại được trên máy khác theo `README.md`; mọi link mở được khi không đăng nhập tài khoản của người làm.
 
 **Quy tắc của môn học:**
 
-- Mỗi thành viên có phần việc mang tên mình trong mã nguồn và báo cáo, và tự giải thích được phần đó khi vấn đáp.
-- Ít nhất 4 PR được thành viên khác rà soát thật trên GitHub và có link tới một lần chạy pipeline.
+- Một sinh viên thực hiện toàn bộ, nên phải tự giải thích được mọi phần khi vấn đáp.
+- Ít nhất 4 PR có rà soát chéo và link tới một lần chạy pipeline. Vì chỉ có một người, cần giảng viên xác nhận ai được rà soát. Không ghi tự review là rà soát chéo.
 - Nhật ký AI ghi khi làm, gồm: ngày, thành viên, công cụ và phiên bản, lời giao việc, sản phẩm, cách thẩm định, chỗ AI làm sai.
 - Dữ liệu thử là dữ liệu giả lập.
 
-**Chưa chốt:** danh sách thành viên và phân công, ngày báo cáo. Ngoài `CQ2-198`, các việc trên chưa có ticket.
+**Chưa chốt:** cách rà soát chéo khi làm một mình, ngày báo cáo. Ngoài `CQ2-198`, các việc trên chưa có ticket.

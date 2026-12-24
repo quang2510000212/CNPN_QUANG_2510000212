@@ -1,6 +1,6 @@
 # Website hỗ trợ hệ thống phân quyền vai trò trong thư viện (LV23-038)
 
-Đồ án Công nghệ phần mềm, nhóm 5 sinh viên, 8 tuần.
+Đồ án Công nghệ phần mềm, 1 sinh viên thực hiện, 8 tuần.
 
 | Thành phần | Công nghệ |
 |---|---|

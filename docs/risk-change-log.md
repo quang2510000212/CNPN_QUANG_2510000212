@@ -24,7 +24,7 @@ Khả năng và ảnh hưởng là đánh giá định tính tại ngày 2026-12
 | R-14 | Antigravity hết hạn mức | Vừa | Vừa | Giao frontend cho subagent Sonnet | Lượt giao việc bị từ chối | 1 đến 4 |
 | R-15 | Bộ tài liệu gốc thất lạc, mã soạn lại có thể khác bản gốc | Vừa | Vừa | Lấy [00](analysis/00-ma-tran-truy-vet.md) làm nguồn mã duy nhất; chạy script truy vết | Mã trong tài liệu hay bài nộp cũ không khớp | GĐ 1, 1 đến 4 |
 | R-16 | Yêu cầu CMP101 thêm nhiều phần báo cáo và CI/CD trong khi Sprint 2 và tuần 7 đã nặng | Cao | Cao | Viết báo cáo theo từng sprint ([kế hoạch, mục 7](analysis/05-ke-hoach-sprint.md)); cắt FR-17, FR-22, FR-39 nếu người dùng duyệt | Hết sprint mà phần báo cáo đến hạn chưa xong | 2 đến 4 |
-| R-17 | Chưa chốt danh sách thành viên, phân công và rà soát chéo | Cao | Cao | Chốt danh sách và phân công; thành viên khác review PR | Bắt đầu Sprint 2 mà chưa có danh sách thành viên | 1, 2 |
+| R-17 | Một người thực hiện toàn bộ: khối lượng lớn, không có thành viên khác để rà soát chéo | Cao | Cao | Hỏi giảng viên cách rà soát chéo; cắt FR-17, FR-22, FR-39 nếu người dùng duyệt | Bắt đầu Sprint 2 mà chưa có câu trả lời; sprint trễ | 1 đến 4 |
 
 ## 2. Quy trình thay đổi yêu cầu
 
