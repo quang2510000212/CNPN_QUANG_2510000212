@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { deleteBook, fetchBooks } from '../api/booksApi';
+import { buildBookFilterParams, deleteBook, fetchBooks } from '../api/booksApi';
 
 export const DEFAULT_BOOKS_PAGE_SIZE = 20;
 
@@ -21,15 +21,8 @@ function resolveTotalPages(data, totalItems, size) {
 }
 
 function buildBookQueryParams(filters, page, size) {
-  const trimmedKeyword = typeof filters.q === 'string' ? filters.q.trim() : '';
   return {
-    q: trimmedKeyword || undefined,
-    categoryId: filters.categoryId,
-    authorId: filters.authorId,
-    publisherId: filters.publisherId,
-    yearFrom: filters.yearFrom ?? undefined,
-    yearTo: filters.yearTo ?? undefined,
-    available: filters.availableOnly ? true : undefined,
+    ...buildBookFilterParams(filters),
     page,
     size,
   };

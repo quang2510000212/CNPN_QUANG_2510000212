@@ -829,4 +829,89 @@ describe('BooksManagementPage và BookFormDrawer (FR-12, FR-13, SCR-07, CQ2-72, 
     fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
     expect(reloadAuthors).toHaveBeenCalledTimes(1);
   });
+
+  // FR-05, FR-19, SCR-07: nút Xuất Excel chỉ hiện theo quyền BOOK_IMPORT, độc lập với BOOK_MANAGE.
+  it('ẩn nút Xuất Excel khi chỉ có BOOK_MANAGE và hiện khi có BOOK_IMPORT', async () => {
+    globalThis.fetch = createCatalogAwareFetchMock(async () => createPageResponse([SAMPLE_BOOK]));
+
+    const { unmount } = renderWithProviders(<BooksManagementPage />, {
+      permissions: ['BOOK_VIEW', 'BOOK_MANAGE'],
+    });
+    await waitFor(() => {
+      expect(screen.getByText('Số đỏ')).toBeInTheDocument();
+    });
+    expect(screen.queryByRole('button', { name: /Xuất Excel/i })).not.toBeInTheDocument();
+    unmount();
+
+    renderWithProviders(<BooksManagementPage />, {
+      permissions: ['BOOK_VIEW', 'BOOK_IMPORT'],
+    });
+    await waitFor(() => {
+      expect(screen.getByText('Số đỏ')).toBeInTheDocument();
+    });
+    expect(screen.getByRole('button', { name: /Xuất Excel/i })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: /Thêm sách/i })).not.toBeInTheDocument();
+  });
+
+  // FR-19, SCR-07: Xuất Excel gửi đúng bộ lọc đang áp dụng (không lấy từ khóa đang gõ dở), bỏ page/size.
+  it('Xuất Excel gửi đúng bộ lọc đang áp dụng, bỏ giá trị gõ dở và bỏ page/size', async () => {
+    URL.createObjectURL = vi.fn().mockReturnValue('blob:export');
+    URL.revokeObjectURL = vi.fn();
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+    let exportedUrl = null;
+    globalThis.fetch = createCatalogAwareFetchMock(async (url) => {
+      if (url.startsWith('/api/books/export')) {
+        exportedUrl = url;
+        return {
+          ok: true,
+          status: 200,
+          headers: new Headers({ 'content-disposition': 'attachment; filename="books.xlsx"' }),
+          blob: async () => new Blob(['xlsx']),
+          text: async () => '',
+        };
+      }
+      if (url.includes('page=1')) {
+        return createPageResponse([{ ...SAMPLE_BOOK, id: 21, title: 'Tắt đèn' }], {
+          page: 1,
+          size: 20,
+          totalItems: 21,
+          totalPages: 2,
+        });
+      }
+      return createPageResponse([SAMPLE_BOOK], {
+        page: 0,
+        size: 20,
+        totalItems: 21,
+        totalPages: 2,
+      });
+    });
+
+    renderWithProviders(<BooksManagementPage />, {
+      permissions: ['BOOK_VIEW', 'BOOK_IMPORT'],
+    });
+    await waitFor(() => {
+      expect(screen.getByText('Số đỏ')).toBeInTheDocument();
+    });
+
+    // Áp dụng lọc "Chỉ còn sách", chuyển sang trang 2, rồi gõ dở ô từ khóa (chưa bấm Tìm kiếm).
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Chỉ còn sách' }));
+    await waitFor(() => {
+      expect(screen.getByTitle('2')).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByTitle('2'));
+    await waitFor(() => {
+      expect(screen.getByText('Tắt đèn')).toBeInTheDocument();
+    });
+    fireEvent.change(screen.getByLabelText('Từ khóa tìm kiếm sách'), {
+      target: { value: 'chưa tìm' },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Xuất Excel/i }));
+
+    await waitFor(() => {
+      expect(exportedUrl).not.toBeNull();
+    });
+    expect(exportedUrl).toBe('/api/books/export?available=true');
+  });
 });

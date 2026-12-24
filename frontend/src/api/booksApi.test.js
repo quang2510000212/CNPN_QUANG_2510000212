@@ -4,6 +4,7 @@ import {
   createBookCopy,
   deleteBook,
   deleteBookCopy,
+  exportBooks,
   fetchBook,
   fetchBookCopies,
   fetchBooks,
@@ -130,5 +131,34 @@ describe('booksApi (FR-12, FR-13)', () => {
 
     expect(fetchMock.mock.calls[3][0]).toBe('/api/copies/3');
     expect(fetchMock.mock.calls[3][1].method).toBe('DELETE');
+  });
+
+  // FR-19, Hợp đồng API mục 4: xuất Excel giữ bộ lọc, bỏ phân trang.
+  it('gọi đúng export theo bộ lọc không phân trang', async () => {
+    const originalCreateObjectURL = URL.createObjectURL;
+    const originalRevokeObjectURL = URL.revokeObjectURL;
+    URL.createObjectURL = vi.fn().mockReturnValue('blob:file');
+    URL.revokeObjectURL = vi.fn();
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+    const fetchMock = vi.fn().mockResolvedValueOnce(
+      new Response(new Blob(['xlsx']), {
+        status: 200,
+        headers: { 'content-disposition': 'attachment; filename="books.xlsx"' },
+      }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    try {
+      await exportBooks({ q: 'số đỏ', categoryId: 1, availableOnly: true, page: 2, size: 20 });
+
+      expect(fetchMock.mock.calls[0][0]).toBe(
+        '/api/books/export?q=s%E1%BB%91+%C4%91%E1%BB%8F&categoryId=1&available=true',
+      );
+    } finally {
+      URL.createObjectURL = originalCreateObjectURL;
+      URL.revokeObjectURL = originalRevokeObjectURL;
+      vi.restoreAllMocks();
+    }
   });
 });

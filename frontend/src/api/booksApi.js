@@ -1,6 +1,19 @@
 import { apiClient } from './apiClient';
 import { buildQueryString } from './queryString';
 
+export function buildBookFilterParams(filters = {}) {
+  const trimmedKeyword = typeof filters.q === 'string' ? filters.q.trim() : '';
+  return {
+    q: trimmedKeyword || undefined,
+    categoryId: filters.categoryId,
+    authorId: filters.authorId,
+    publisherId: filters.publisherId,
+    yearFrom: filters.yearFrom ?? undefined,
+    yearTo: filters.yearTo ?? undefined,
+    available: filters.availableOnly ? true : undefined,
+  };
+}
+
 /** Lọc: q, categoryId, authorId, publisherId, yearFrom, yearTo, available; page từ 0, size, sort. */
 export function fetchBooks(params, { signal } = {}) {
   return apiClient.get(`/books${buildQueryString(params)}`, { signal });
@@ -48,4 +61,12 @@ export function updateBookCopy(copyId, { shelfLocation, status }) {
 
 export function deleteBookCopy(copyId) {
   return apiClient.del(`/copies/${encodeURIComponent(copyId)}`);
+}
+
+export function exportBooks(filters, { signal } = {}) {
+  const params = buildBookFilterParams(filters);
+  return apiClient.download(`/books/export${buildQueryString(params)}`, {
+    fallbackFilename: 'danh-sach-sach.xlsx',
+    signal,
+  });
 }

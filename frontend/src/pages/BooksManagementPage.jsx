@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { App as AntdApp, Button, Popconfirm, Space, Table, Typography } from 'antd';
 import { PlusOutlined } from '@ant-design/icons';
+import { exportBooks } from '../api/booksApi';
 import { CATALOG_KINDS } from '../api/catalogApi';
 import { usePermission } from '../auth/authContext';
 import { ApiErrorState } from '../components/ApiErrorState';
@@ -10,6 +11,7 @@ import { BookFilterBar } from '../components/books/BookFilterBar';
 import { BookFormDrawer } from '../components/books/BookFormDrawer';
 import { CatalogOptionsErrorAlert } from '../components/books/CatalogOptionsErrorAlert';
 import { EmptyState } from '../components/EmptyState';
+import { ExportExcelButton } from '../components/ExportExcelButton';
 import { LoadingState } from '../components/LoadingState';
 import { useBooks } from '../hooks/useBooks';
 import { useCatalogOptions } from '../hooks/useCatalogOptions';
@@ -26,6 +28,7 @@ function formatAuthors(authors) {
 
 export function BooksManagementPage() {
   const canManage = usePermission('BOOK_MANAGE');
+  const canImport = usePermission('BOOK_IMPORT');
   const { message } = AntdApp.useApp();
 
   const {
@@ -71,6 +74,10 @@ export function BooksManagementPage() {
 
   function closeCopiesDrawer() {
     setCopiesDrawerBook(null);
+  }
+
+  function handleExportBooks() {
+    return exportBooks(filters);
   }
 
   async function handleDelete(book) {
@@ -237,11 +244,14 @@ export function BooksManagementPage() {
           <Typography.Title level={2} id="books-management-page-title" style={{ margin: 0 }}>
             Quản lý sách
           </Typography.Title>
-          {canManage ? (
-            <Button type="primary" icon={<PlusOutlined />} onClick={openCreateDrawer}>
-              Thêm sách
-            </Button>
-          ) : null}
+          <Space size="small" wrap>
+            {canImport ? <ExportExcelButton onExport={handleExportBooks} /> : null}
+            {canManage ? (
+              <Button type="primary" icon={<PlusOutlined />} onClick={openCreateDrawer}>
+                Thêm sách
+              </Button>
+            ) : null}
+          </Space>
         </Space>
 
         <CatalogOptionsErrorAlert
