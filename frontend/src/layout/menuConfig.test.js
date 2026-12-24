@@ -182,7 +182,7 @@ describe('menuConfig và filterMenuItems', () => {
 
     const withoutFineManage = filterMenuItems(MENU_ITEMS, {
       isAuthenticated: true,
-      permissions: ['LOAN_CREATE'],
+      permissions: ['BOOK_VIEW'],
     });
     expect(withoutFineManage.find((item) => item.key === 'circulation')).toBeUndefined();
 
