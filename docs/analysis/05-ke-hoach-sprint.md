@@ -167,12 +167,12 @@ Nguồn: "Yêu cầu thực hiện đồ án môn học CMP101" (ngày 23/12/202
 
 Báo cáo gồm 5 chương, dài 35-45 trang (thông báo nộp bài cho phép 30-50), có bản Word và PDF. Viết dần theo sprint, không dồn vào tuần 8.
 
-| Thời điểm | Phần báo cáo | Việc khác |
-|---|---|---|
-| Trước Sprint 2 | Bảng phân công (một người); mục 1.3 (so sánh thác nước với Scrum, vai trò, mục tiêu sprint) | CI/CD (`CQ2-198`); quy tắc rà soát chéo; nhật ký sử dụng AI |
-| Sprint 2 | Mục 1.1 (hiện trạng, mẫu biểu, mã QĐ và CT), 1.2; Chương 2 (DFD từng yêu cầu bắt buộc, DFD mức 0 và 1, use case, 2 biểu đồ hoạt động, tuần tự, lớp, bảng truy vết có cột DFD); Chương 3 (C4 mức container, 3 kịch bản chất lượng gắn NFR, phương án đã loại, từ điển dữ liệu, thành phần và biến cố từng màn hình, đặc tả xử lý 7 mục) | Ghi lỗi thật thành ticket Bug |
-| Sprint 3 | Mục 4.1, 4.2 (bảng dữ liệu thử 5-10 dòng, test case, ít nhất 3 lỗi trong đó 1 lỗi đã đóng) | Test khóa hành vi và thử đột biến (mục 4.3.4) |
-| Sprint 4 | Mục 4.3 (thẻ phiên bản, `CHANGELOG.md`, thành phần cấu hình, bảo trì, phân tích tác động); Chương 5; tài liệu tham khảo; phụ lục (từ điển dữ liệu, bộ test case, hướng dẫn sử dụng) | Các mục nộp dưới đây; tập vấn đáp |
+| Thời điểm | Ticket | Phần báo cáo | Việc khác |
+|---|---|---|---|
+| Trước Sprint 2 | `CQ2-198` đến `CQ2-200` | Bảng phân công (một người); mục 1.3 (so sánh thác nước với Scrum, vai trò, mục tiêu sprint) | CI/CD (`CQ2-198`); quy tắc rà soát chéo; nhật ký sử dụng AI |
+| Sprint 2 | `CQ2-201` đến `CQ2-205` | Mục 1.1 (hiện trạng, mẫu biểu, mã QĐ và CT), 1.2; Chương 2 (DFD từng yêu cầu bắt buộc, DFD mức 0 và 1, use case, 2 biểu đồ hoạt động, tuần tự, lớp, bảng truy vết có cột DFD); Chương 3 (C4 mức container, 3 kịch bản chất lượng gắn NFR, phương án đã loại, từ điển dữ liệu, thành phần và biến cố từng màn hình, đặc tả xử lý 7 mục) | Ghi lỗi thật thành ticket Bug |
+| Sprint 3 | `CQ2-206`, `CQ2-207` | Mục 4.1, 4.2 (bảng dữ liệu thử 5-10 dòng, test case, ít nhất 3 lỗi trong đó 1 lỗi đã đóng) | Test khóa hành vi và thử đột biến (mục 4.3.4) |
+| Sprint 4 | `CQ2-178`, `CQ2-179`, `CQ2-208` đến `CQ2-211` | Mục 4.3 (thẻ phiên bản, `CHANGELOG.md`, thành phần cấu hình, bảo trì, phân tích tác động); Chương 5; tài liệu tham khảo; phụ lục (từ điển dữ liệu, bộ test case, hướng dẫn sử dụng) | Các mục nộp dưới đây; tập vấn đáp |
 
 **Danh sách nộp, hạn trước ngày báo cáo 1 ngày:**
 
@@ -192,4 +192,4 @@ Báo cáo gồm 5 chương, dài 35-45 trang (thông báo nộp bài cho phép 3
 - Nhật ký AI ghi khi làm, gồm: ngày, thành viên, công cụ và phiên bản, lời giao việc, sản phẩm, cách thẩm định, chỗ AI làm sai.
 - Dữ liệu thử là dữ liệu giả lập.
 
-**Chưa chốt:** giảng viên có chấp nhận AI rà soát thay thành viên khác không; ngày báo cáo. Ngoài `CQ2-198`, các việc trên chưa có ticket.
+**Chưa chốt:** giảng viên có chấp nhận AI rà soát thay thành viên khác không; ngày báo cáo.
