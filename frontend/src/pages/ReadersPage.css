@@ -1,3 +1,16 @@
+.readers-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-md);
+}
+
+.readers-page-title {
+  margin: 0;
+}
+
 .readers-filter-form {
   display: flex;
   flex-wrap: wrap;

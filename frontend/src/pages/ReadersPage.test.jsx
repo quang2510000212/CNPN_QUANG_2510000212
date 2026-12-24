@@ -4,8 +4,10 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { App as AntdApp, ConfigProvider } from 'antd';
 import viVN from 'antd/locale/vi_VN';
+import { setForbiddenMutationHandler } from '../api/apiClient';
 import { GUEST_AUTH_STATE } from '../auth/authContext';
 import { AuthProvider } from '../auth/AuthProvider';
+import { ApiFeedbackBridge } from '../components/ApiFeedbackBridge';
 import { ProtectedRoute } from '../components/ProtectedRoute';
 import { appTheme } from '../theme/themeConfig';
 import { ReadersPage } from './ReadersPage';
@@ -26,6 +28,7 @@ function renderReadersRoute(permissions = ['READER_VIEW']) {
       theme={{ ...appTheme, token: { ...appTheme.token, motion: false } }}
     >
       <AntdApp>
+        <ApiFeedbackBridge />
         <AuthProvider
           value={{
             ...GUEST_AUTH_STATE,
@@ -106,6 +109,7 @@ describe('ReadersPage (FR-20, TC-20-01, SCR-09)', () => {
 
   afterEach(() => {
     globalThis.fetch = originalFetch;
+    setForbiddenMutationHandler(null);
     vi.restoreAllMocks();
   });
 
@@ -362,6 +366,339 @@ describe('ReadersPage (FR-20, TC-20-01, SCR-09)', () => {
     renderReadersRoute(['READER_VIEW']);
     await waitFor(() => {
       expect(screen.getByText('403')).toBeInTheDocument();
+    });
+  });
+
+  // FR-21, FR-05, TC-21-01, SCR-09: chỉ có READER_VIEW không thấy nút ghi; có READER_MANAGE thấy đủ nút thêm, sửa, gia hạn, khóa, mở khóa.
+  it('ẩn toàn bộ nút ghi khi chỉ có READER_VIEW và hiện đủ khi có READER_MANAGE (TC-21-01)', async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(createJsonResponse(SAMPLE_PAGE));
+
+    const { unmount } = renderReadersRoute(['READER_VIEW']);
+    await waitFor(() => {
+      expect(screen.getByText('Nguyễn An')).toBeInTheDocument();
+    });
+
+    expect(screen.queryByRole('button', { name: /Thêm độc giả/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Sửa độc giả/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Gia hạn thẻ độc giả/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Khóa thẻ độc giả/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Mở khóa thẻ độc giả/i })).not.toBeInTheDocument();
+    unmount();
+
+    renderReadersRoute(['READER_VIEW', 'READER_MANAGE']);
+    await waitFor(() => {
+      expect(screen.getByText('Nguyễn An')).toBeInTheDocument();
+    });
+
+    expect(screen.getByRole('button', { name: /Thêm độc giả/i })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Sửa độc giả Nguyễn An' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Gia hạn thẻ độc giả Nguyễn An' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Khóa thẻ độc giả Nguyễn An' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Mở khóa thẻ độc giả Trần Bình' })).toBeEnabled();
+  });
+
+  // FR-21, TC-21-01, SCR-09: thêm độc giả chặn hạn thẻ quá khứ, hiện 409 trùng email và errors[].field dưới đúng trường, giữ dữ liệu, chặn bấm Lưu đúp.
+  it('thêm độc giả kiểm tra hạn thẻ, hiện lỗi 409/field dưới đúng trường và chặn bấm Lưu đúp (TC-21-01)', async () => {
+    const user = userEvent.setup();
+    let resolveCreate;
+    const createPromise = new Promise((resolve) => {
+      resolveCreate = resolve;
+    });
+    const conflictError = {
+      status: 409,
+      code: 'CONFLICT',
+      message: 'Email đã được sử dụng',
+      errors: [],
+    };
+    const fieldError = {
+      status: 400,
+      code: 'VALIDATION_ERROR',
+      message: 'Dữ liệu không hợp lệ',
+      errors: [{ field: 'phone', code: 'INVALID_PHONE', message: 'Số điện thoại không hợp lệ' }],
+    };
+
+    let postAttempt = 0;
+    const fetchMock = vi.fn((url, options = {}) => {
+      if (options.method === 'POST' && url === '/api/readers') {
+        postAttempt += 1;
+        if (postAttempt === 1) {
+          return Promise.resolve(createJsonResponse(conflictError, 409));
+        }
+        if (postAttempt === 2) {
+          return Promise.resolve(createJsonResponse(fieldError, 400));
+        }
+        return createPromise;
+      }
+      return Promise.resolve(createJsonResponse(SAMPLE_PAGE));
+    });
+    globalThis.fetch = fetchMock;
+
+    renderReadersRoute(['READER_VIEW', 'READER_MANAGE']);
+
+    await waitFor(() => {
+      expect(screen.getByText('Nguyễn An')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /Thêm độc giả/i }));
+    const dialog = await screen.findByRole('dialog');
+
+    const nameInput = within(dialog).getByLabelText('Họ tên');
+    const emailInput = within(dialog).getByLabelText('Email');
+    const phoneInput = within(dialog).getByLabelText('Số điện thoại');
+    const expiryInput = within(dialog).getByLabelText('Hạn thẻ');
+    const saveButton = within(dialog).getByRole('button', { name: 'Lưu' });
+
+    await user.type(nameInput, 'Lê Cúc');
+    await user.type(emailInput, 'cuc@example.com');
+    await user.type(expiryInput, '01/01/2020{Enter}');
+    await user.click(saveButton);
+
+    await waitFor(() => {
+      const expiryError = within(dialog).getByText(
+        /(Vui lòng chọn hạn thẻ|Hạn thẻ không được ở quá khứ)/,
+      );
+      expect(expiryError).toBeInTheDocument();
+    });
+    expect(postAttempt).toBe(0);
+
+    await user.clear(expiryInput);
+    await user.type(expiryInput, '31/12/2099{Enter}');
+    await user.click(saveButton);
+
+    await waitFor(() => {
+      expect(within(dialog).getByText('Email đã được sử dụng')).toBeInTheDocument();
+    });
+    expect(nameInput).toHaveValue('Lê Cúc');
+    expect(emailInput).toHaveValue('cuc@example.com');
+
+    await user.type(phoneInput, 'abc');
+    await user.click(saveButton);
+    await waitFor(() => {
+      expect(within(dialog).getByText('Số điện thoại không hợp lệ')).toBeInTheDocument();
+    });
+    expect(phoneInput).toHaveValue('abc');
+
+    await user.clear(phoneInput);
+    await user.click(saveButton);
+    await user.click(saveButton);
+
+    await waitFor(() => {
+      expect(postAttempt).toBe(3);
+    });
+    expect(saveButton).toBeDisabled();
+
+    const postCall = fetchMock.mock.calls.filter(([, opts]) => opts?.method === 'POST')[2];
+    expect(JSON.parse(postCall[1].body)).toEqual({
+      fullName: 'Lê Cúc',
+      email: 'cuc@example.com',
+      phone: null,
+      type: 'STUDENT',
+      cardExpiryDate: '2099-12-31',
+    });
+
+    resolveCreate(
+      createJsonResponse(
+        {
+          ...READER_ACTIVE,
+          id: 3,
+          cardNumber: 'DG000003',
+          fullName: 'Lê Cúc',
+          email: 'cuc@example.com',
+          phone: null,
+        },
+        201,
+      ),
+    );
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+  });
+
+  // FR-21, SCR-09: form sửa độc giả không có hạn thẻ và chỉ gửi họ tên, email, SĐT, loại.
+  it('mở form sửa độc giả không có trường hạn thẻ và gửi PUT đúng payload', async () => {
+    const user = userEvent.setup();
+    const updatedReader = { ...READER_ACTIVE, fullName: 'Nguyễn An Mới' };
+    const fetchMock = vi.fn((url, options = {}) => {
+      if (options.method === 'PUT' && url === '/api/readers/1') {
+        return Promise.resolve(createJsonResponse(updatedReader));
+      }
+      return Promise.resolve(createJsonResponse(SAMPLE_PAGE));
+    });
+    globalThis.fetch = fetchMock;
+
+    renderReadersRoute(['READER_VIEW', 'READER_MANAGE']);
+
+    await waitFor(() => {
+      expect(screen.getByText('Nguyễn An')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Sửa độc giả Nguyễn An' }));
+    const dialog = await screen.findByRole('dialog');
+
+    expect(within(dialog).queryByLabelText('Hạn thẻ')).not.toBeInTheDocument();
+    const nameInput = within(dialog).getByLabelText('Họ tên');
+    expect(nameInput).toHaveValue('Nguyễn An');
+
+    await user.clear(nameInput);
+    await user.type(nameInput, 'Nguyễn An Mới');
+    await user.click(within(dialog).getByRole('button', { name: 'Lưu' }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    const putCall = fetchMock.mock.calls.find(([, opts]) => opts?.method === 'PUT');
+    expect(putCall[0]).toBe('/api/readers/1');
+    expect(JSON.parse(putCall[1].body)).toEqual({
+      fullName: 'Nguyễn An Mới',
+      email: 'an@example.com',
+      phone: '0901234567',
+      type: 'STUDENT',
+    });
+  });
+
+  // FR-21, SCR-09: gia hạn thẻ chỉ nhận số nguyên từ 1 đến 48 tháng và gọi POST /api/readers/{id}/extend-card.
+  it('kiểm tra số tháng nguyên 1–48 khi gia hạn thẻ và gửi POST extend-card', async () => {
+    const user = userEvent.setup();
+    let extendCalls = 0;
+    const fetchMock = vi.fn((url, options = {}) => {
+      if (options.method === 'POST' && url === '/api/readers/1/extend-card') {
+        extendCalls += 1;
+        return Promise.resolve(createJsonResponse(READER_ACTIVE));
+      }
+      return Promise.resolve(createJsonResponse(SAMPLE_PAGE));
+    });
+    globalThis.fetch = fetchMock;
+
+    renderReadersRoute(['READER_VIEW', 'READER_MANAGE']);
+
+    await waitFor(() => {
+      expect(screen.getByText('Nguyễn An')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Gia hạn thẻ độc giả Nguyễn An' }));
+    const dialog = await screen.findByRole('dialog');
+    const monthsInput = within(dialog).getByLabelText('Số tháng gia hạn');
+    const saveButton = within(dialog).getByRole('button', { name: 'Lưu' });
+
+    await user.clear(monthsInput);
+    await user.type(monthsInput, '49');
+    await user.click(saveButton);
+    await waitFor(() => {
+      expect(
+        within(dialog).getByText('Số tháng gia hạn phải là số nguyên từ 1 đến 48.'),
+      ).toBeInTheDocument();
+    });
+    expect(extendCalls).toBe(0);
+
+    await user.clear(monthsInput);
+    await user.type(monthsInput, '1.5');
+    await user.click(saveButton);
+    await waitFor(() => {
+      expect(
+        within(dialog).getByText('Số tháng gia hạn phải là số nguyên từ 1 đến 48.'),
+      ).toBeInTheDocument();
+    });
+    expect(extendCalls).toBe(0);
+
+    await user.clear(monthsInput);
+    await user.type(monthsInput, '6');
+    await user.click(saveButton);
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    expect(extendCalls).toBe(1);
+    const extendCall = fetchMock.mock.calls.find(([, opts]) => opts?.method === 'POST');
+    expect(JSON.parse(extendCall[1].body)).toEqual({ months: 6 });
+  });
+
+  // FR-21, FR-04, SPRINT-2-FE-chung: khóa/mở khóa đều có Popconfirm; 403 khi ghi không báo trùng; khóa dòng cuối của trang 2 tự lùi về trang 1.
+  it('xác nhận khóa/mở khóa, không báo trùng khi 403 và tự lùi trang khi trang cuối hết dòng', async () => {
+    const user = userEvent.setup();
+    const forbiddenError = {
+      status: 403,
+      code: 'FORBIDDEN',
+      message: 'Bạn không có quyền khóa thẻ độc giả.',
+    };
+
+    const unlockedReader = { ...READER_LOCKED_EXPIRED, status: 'ACTIVE' };
+    const lockedReader = { ...READER_ACTIVE, status: 'LOCKED' };
+    let statusPutCount = 0;
+    let isReaderLockedOnPageTwo = false;
+    const fetchMock = vi.fn((url, options = {}) => {
+      if (options.method === 'PUT' && url === '/api/readers/2/status') {
+        statusPutCount += 1;
+        if (statusPutCount === 1) {
+          return Promise.resolve(createJsonResponse(forbiddenError, 403));
+        }
+        isReaderLockedOnPageTwo = true;
+        return Promise.resolve(createJsonResponse(unlockedReader));
+      }
+      if (options.method === 'PUT' && url === '/api/readers/1/status') {
+        return Promise.resolve(createJsonResponse(lockedReader));
+      }
+      const parsed = new URL(url, 'http://localhost');
+      const page = Number(parsed.searchParams.get('page') || 0);
+      if (page === 1) {
+        return Promise.resolve(
+          createJsonResponse({
+            items: isReaderLockedOnPageTwo ? [] : [READER_LOCKED_EXPIRED],
+            page: 1,
+            size: 20,
+            totalItems: isReaderLockedOnPageTwo ? 20 : 21,
+            totalPages: isReaderLockedOnPageTwo ? 1 : 2,
+          }),
+        );
+      }
+      return Promise.resolve(
+        createJsonResponse({
+          items: [READER_ACTIVE],
+          page: 0,
+          size: 20,
+          totalItems: isReaderLockedOnPageTwo ? 20 : 21,
+          totalPages: isReaderLockedOnPageTwo ? 1 : 2,
+        }),
+      );
+    });
+    globalThis.fetch = fetchMock;
+
+    renderReadersRoute(['READER_VIEW', 'READER_MANAGE']);
+
+    await waitFor(() => {
+      expect(screen.getByText('Nguyễn An')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByTitle('2'));
+    await waitFor(() => {
+      expect(screen.getByText('Trần Bình')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Mở khóa thẻ độc giả Trần Bình' }));
+    await user.click(await screen.findByRole('button', { name: 'Mở khóa' }));
+
+    await waitFor(() => {
+      expect(screen.getAllByText('Bạn không có quyền khóa thẻ độc giả.')).toHaveLength(1);
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Mở khóa thẻ độc giả Trần Bình' }));
+    await user.click(await screen.findByRole('button', { name: 'Mở khóa' }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Nguyễn An')).toBeInTheDocument();
+    });
+
+    const getUrls = fetchMock.mock.calls
+      .filter(([, opts]) => !opts?.method || opts.method === 'GET')
+      .map(([callUrl]) => new URL(callUrl, 'http://localhost').searchParams.get('page'));
+    expect(getUrls[getUrls.length - 1]).toBe('0');
+
+    await user.click(screen.getByRole('button', { name: 'Khóa thẻ độc giả Nguyễn An' }));
+    expect(fetchMock.mock.calls.some(([url]) => url === '/api/readers/1/status')).toBe(false);
+    await user.click(await screen.findByRole('button', { name: 'Khóa' }));
+    await waitFor(() => {
+      expect(fetchMock.mock.calls.some(([url]) => url === '/api/readers/1/status')).toBe(true);
     });
   });
 });

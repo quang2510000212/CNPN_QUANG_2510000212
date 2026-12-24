@@ -1,10 +1,23 @@
-import { useState } from 'react';
-import { Button, Input, Select, Space, Table, Tag, Typography } from 'antd';
-import { SearchOutlined } from '@ant-design/icons';
+import { useCallback, useRef, useState } from 'react';
+import {
+  App as AntdApp,
+  Button,
+  Input,
+  Popconfirm,
+  Select,
+  Space,
+  Table,
+  Tag,
+  Typography,
+} from 'antd';
+import { PlusOutlined, SearchOutlined } from '@ant-design/icons';
+import { usePermission } from '../auth/authContext';
 import { ApiErrorState } from '../components/ApiErrorState';
 import { EmptyState } from '../components/EmptyState';
 import { LoadingState } from '../components/LoadingState';
+import { ExtendCardModal } from '../components/readers/ExtendCardModal';
 import { ReaderDetailDrawer } from '../components/readers/ReaderDetailDrawer';
+import { ReaderFormModal } from '../components/readers/ReaderFormModal';
 import { DEFAULT_READERS_PAGE_SIZE, useReaders } from '../hooks/useReaders';
 import { formatDateVn, getReaderCardStatus, getReaderTypeLabel } from '../utils/accountFormatters';
 import './ReadersPage.css';
@@ -39,11 +52,35 @@ function getSortOrder(activeSort, field) {
 }
 
 export function ReadersPage() {
+  const { message } = AntdApp.useApp();
+  const canManageReaders = usePermission('READER_MANAGE');
   const [keywordDraft, setKeywordDraft] = useState('');
   const [query, setQuery] = useState(INITIAL_QUERY);
   const [selectedReaderId, setSelectedReaderId] = useState(null);
+  const [formModalState, setFormModalState] = useState({ open: false, reader: null });
+  const [extendingReader, setExtendingReader] = useState(null);
+  const [updatingStatusId, setUpdatingStatusId] = useState(null);
+  const isUpdatingStatusRef = useRef(false);
 
-  const { items, totalItems, hasLoaded, isLoading, error, reload } = useReaders(query);
+  const handleStepBackPage = useCallback(() => {
+    setQuery((prev) => ({
+      ...prev,
+      page: Math.max(0, prev.page - 1),
+    }));
+  }, []);
+
+  const {
+    items,
+    totalItems,
+    hasLoaded,
+    isLoading,
+    error,
+    reload,
+    addReader,
+    editReader,
+    extendCard,
+    changeReaderStatus,
+  } = useReaders(query, { onStepBackPage: handleStepBackPage });
 
   const hasActiveFilters =
     Boolean(query.q) ||
@@ -105,6 +142,41 @@ export function ReadersPage() {
       ...prev,
       page: nextPage,
     }));
+  }
+
+  async function handleFormSubmit(payload) {
+    if (formModalState.reader) {
+      await editReader(formModalState.reader.id, payload);
+    } else {
+      await addReader(payload);
+    }
+  }
+
+  async function handleToggleStatus(reader, nextStatus) {
+    if (isUpdatingStatusRef.current) {
+      return;
+    }
+    isUpdatingStatusRef.current = true;
+    setUpdatingStatusId(reader.id);
+
+    try {
+      await changeReaderStatus(reader.id, nextStatus);
+      const successText =
+        nextStatus === 'LOCKED'
+          ? `Đã khóa thẻ độc giả ${reader.fullName}.`
+          : `Đã mở khóa thẻ độc giả ${reader.fullName}.`;
+      message.success(successText);
+    } catch (err) {
+      if (err?.status !== 403) {
+        message.error(err?.message || 'Không cập nhật được trạng thái thẻ.');
+      }
+      if (err?.status === 404) {
+        reload();
+      }
+    } finally {
+      isUpdatingStatusRef.current = false;
+      setUpdatingStatusId(null);
+    }
   }
 
   const columns = [
@@ -184,15 +256,76 @@ export function ReadersPage() {
     {
       title: 'Thao tác',
       key: 'actions',
-      render: (_value, reader) => (
-        <Button
-          size="small"
-          aria-label={`Xem chi tiết độc giả ${reader.fullName}`}
-          onClick={() => setSelectedReaderId(reader.id)}
-        >
-          Chi tiết
-        </Button>
-      ),
+      render: (_value, reader) => {
+        const isLocked = reader.status === 'LOCKED';
+        const isUpdating = updatingStatusId === reader.id;
+        return (
+          <Space size="small" wrap>
+            <Button
+              size="small"
+              aria-label={`Xem chi tiết độc giả ${reader.fullName}`}
+              onClick={() => setSelectedReaderId(reader.id)}
+            >
+              Chi tiết
+            </Button>
+            {canManageReaders ? (
+              <>
+                <Button
+                  size="small"
+                  aria-label={`Sửa độc giả ${reader.fullName}`}
+                  onClick={() => setFormModalState({ open: true, reader })}
+                >
+                  Sửa
+                </Button>
+                <Button
+                  size="small"
+                  aria-label={`Gia hạn thẻ độc giả ${reader.fullName}`}
+                  onClick={() => setExtendingReader(reader)}
+                >
+                  Gia hạn
+                </Button>
+                {isLocked ? (
+                  <Popconfirm
+                    title={`Mở khóa thẻ độc giả ${reader.fullName}?`}
+                    description="Thẻ độc giả sẽ hoạt động trở lại."
+                    okText="Mở khóa"
+                    cancelText="Hủy"
+                    onConfirm={() => handleToggleStatus(reader, 'ACTIVE')}
+                  >
+                    <Button
+                      size="small"
+                      loading={isUpdating}
+                      disabled={isUpdating}
+                      aria-label={`Mở khóa thẻ độc giả ${reader.fullName}`}
+                    >
+                      Mở khóa
+                    </Button>
+                  </Popconfirm>
+                ) : (
+                  <Popconfirm
+                    title={`Khóa thẻ độc giả ${reader.fullName}?`}
+                    description="Độc giả sẽ không thể mượn sách, đặt trước hoặc gia hạn khi thẻ bị khóa."
+                    okText="Khóa"
+                    cancelText="Hủy"
+                    okButtonProps={{ danger: true }}
+                    onConfirm={() => handleToggleStatus(reader, 'LOCKED')}
+                  >
+                    <Button
+                      size="small"
+                      danger
+                      loading={isUpdating}
+                      disabled={isUpdating}
+                      aria-label={`Khóa thẻ độc giả ${reader.fullName}`}
+                    >
+                      Khóa
+                    </Button>
+                  </Popconfirm>
+                )}
+              </>
+            ) : null}
+          </Space>
+        );
+      },
     },
   ];
 
@@ -231,9 +364,20 @@ export function ReadersPage() {
 
   return (
     <section aria-labelledby="readers-page-title">
-      <Typography.Title level={2} id="readers-page-title">
-        Quản lý độc giả
-      </Typography.Title>
+      <div className="readers-page-header">
+        <Typography.Title level={2} id="readers-page-title" className="readers-page-title">
+          Quản lý độc giả
+        </Typography.Title>
+        {canManageReaders ? (
+          <Button
+            type="primary"
+            icon={<PlusOutlined />}
+            onClick={() => setFormModalState({ open: true, reader: null })}
+          >
+            Thêm độc giả
+          </Button>
+        ) : null}
+      </div>
 
       <form className="readers-filter-form" role="search" onSubmit={handleSearchSubmit}>
         <Input
@@ -277,6 +421,22 @@ export function ReadersPage() {
         open={selectedReaderId !== null}
         onClose={() => setSelectedReaderId(null)}
       />
+
+      {formModalState.open ? (
+        <ReaderFormModal
+          editingReader={formModalState.reader}
+          onSubmit={handleFormSubmit}
+          onCancel={() => setFormModalState({ open: false, reader: null })}
+        />
+      ) : null}
+
+      {extendingReader ? (
+        <ExtendCardModal
+          reader={extendingReader}
+          onSubmit={extendCard}
+          onCancel={() => setExtendingReader(null)}
+        />
+      ) : null}
     </section>
   );
 }

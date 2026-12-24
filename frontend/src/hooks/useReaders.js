@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { fetchReaders } from '../api/readersApi';
+import {
+  createReader,
+  extendReaderCard,
+  fetchReaders,
+  updateReader,
+  updateReaderStatus,
+} from '../api/readersApi';
 
 export const DEFAULT_READERS_PAGE_SIZE = 20;
 
@@ -11,8 +17,8 @@ const EMPTY_PAGE = {
   totalPages: 0,
 };
 
-/** Tải danh sách độc giả phân trang phía server; bỏ qua phản hồi cũ về muộn (FR-20). */
-export function useReaders(params = {}) {
+/** Tải và cập nhật danh sách độc giả phân trang phía server; bỏ qua phản hồi cũ về muộn (FR-20, FR-21). */
+export function useReaders(params = {}, { onStepBackPage = null } = {}) {
   const { q, type, status, page = 0, size = DEFAULT_READERS_PAGE_SIZE, sort } = params;
 
   const [data, setData] = useState(() => ({
@@ -48,8 +54,13 @@ export function useReaders(params = {}) {
         if (controller.signal.aborted || requestId !== requestIdRef.current) {
           return;
         }
+        const nextItems = Array.isArray(result?.items) ? result.items : [];
+        if (nextItems.length === 0 && page > 0 && onStepBackPage) {
+          onStepBackPage();
+          return;
+        }
         setData({
-          items: Array.isArray(result?.items) ? result.items : [],
+          items: nextItems,
           page: typeof result?.page === 'number' ? result.page : page,
           size: typeof result?.size === 'number' ? result.size : size,
           totalItems: typeof result?.totalItems === 'number' ? result.totalItems : 0,
@@ -74,11 +85,47 @@ export function useReaders(params = {}) {
     return () => {
       controller.abort();
     };
-  }, [q, type, status, page, size, sort, attempt]);
+  }, [q, type, status, page, size, sort, attempt, onStepBackPage]);
 
   const reload = useCallback(() => {
     setAttempt((value) => value + 1);
   }, []);
+
+  const addReader = useCallback(
+    async (payload) => {
+      const created = await createReader(payload);
+      reload();
+      return created;
+    },
+    [reload],
+  );
+
+  const editReader = useCallback(
+    async (id, payload) => {
+      const updated = await updateReader(id, payload);
+      reload();
+      return updated;
+    },
+    [reload],
+  );
+
+  const extendCard = useCallback(
+    async (id, payload) => {
+      const updated = await extendReaderCard(id, payload);
+      reload();
+      return updated;
+    },
+    [reload],
+  );
+
+  const changeReaderStatus = useCallback(
+    async (id, nextStatus) => {
+      const updated = await updateReaderStatus(id, { status: nextStatus });
+      reload();
+      return updated;
+    },
+    [reload],
+  );
 
   return {
     items: data.items,
@@ -90,5 +137,9 @@ export function useReaders(params = {}) {
     isLoading,
     error,
     reload,
+    addReader,
+    editReader,
+    extendCard,
+    changeReaderStatus,
   };
 }
