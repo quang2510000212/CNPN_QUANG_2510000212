@@ -101,7 +101,7 @@ export const MENU_ITEMS = [
     path: '/bao-cao',
     iconKey: 'report',
     permission: 'REPORT_VIEW',
-    isImplemented: false,
+    isImplemented: true,
   },
   {
     key: 'admin',

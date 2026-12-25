@@ -300,4 +300,25 @@ describe('menuConfig và filterMenuItems', () => {
     });
     expect(withoutLoanCreate.map((item) => item.key)).not.toContain('circulation');
   });
+
+  // FR-05, FR-37, SCR-14: mục Dashboard và báo cáo đã triển khai chỉ hiện cho người đã đăng nhập có quyền REPORT_VIEW.
+  it('hiển thị mục Dashboard và báo cáo theo quyền REPORT_VIEW ở cấu hình mặc định (FR-37)', () => {
+    const withReportView = filterMenuItems(MENU_ITEMS, {
+      isAuthenticated: true,
+      permissions: ['REPORT_VIEW'],
+    });
+    expect(withReportView.map((item) => item.path)).toContain('/bao-cao');
+
+    const withoutReportView = filterMenuItems(MENU_ITEMS, {
+      isAuthenticated: true,
+      permissions: ['BOOK_VIEW'],
+    });
+    expect(withoutReportView.map((item) => item.path)).not.toContain('/bao-cao');
+
+    const guestWithReportView = filterMenuItems(MENU_ITEMS, {
+      isAuthenticated: false,
+      permissions: ['REPORT_VIEW'],
+    });
+    expect(guestWithReportView.map((item) => item.path)).not.toContain('/bao-cao');
+  });
 });
