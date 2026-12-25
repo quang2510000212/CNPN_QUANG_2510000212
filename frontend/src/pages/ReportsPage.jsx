@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { Tabs, Typography } from 'antd';
 import { DashboardOverviewTab } from '../components/reports/DashboardOverviewTab';
+import { ReportExportTab } from '../components/reports/ReportExportTab';
 
 const REPORT_TABS = {
   OVERVIEW: 'overview',
+  EXPORT: 'export',
 };
 
 export function ReportsPage() {
@@ -22,6 +24,11 @@ export function ReportsPage() {
             key: REPORT_TABS.OVERVIEW,
             label: 'Tổng quan',
             children: <DashboardOverviewTab />,
+          },
+          {
+            key: REPORT_TABS.EXPORT,
+            label: 'Xuất báo cáo',
+            children: <ReportExportTab />,
           },
         ]}
       />
