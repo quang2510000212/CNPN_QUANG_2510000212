@@ -174,6 +174,54 @@ const RESERVATION_READY_ISO = {
   createdAt: '2027-01-16T09:00:00+07:00',
 };
 
+const RESERVATIONS_ALL_STATUSES = [
+  {
+    id: 401,
+    book: { id: 31, title: 'Cấu trúc dữ liệu' },
+    reader: { id: 11, cardNumber: 'DG000011', fullName: 'Nguyễn Đang Chờ' },
+    queuePosition: 1,
+    status: 'WAITING',
+    holdUntil: '2027-02-01',
+    createdAt: '2027-01-10T08:00:00+07:00',
+  },
+  {
+    id: 402,
+    book: { id: 32, title: 'Hệ quản trị CSDL' },
+    reader: { id: 12, cardNumber: 'DG000012', fullName: 'Trần Sẵn Sàng' },
+    queuePosition: 2,
+    status: 'READY',
+    holdUntil: '2027-02-02',
+    createdAt: '2027-01-11T08:00:00+07:00',
+  },
+  {
+    id: 403,
+    book: { id: 33, title: 'Trí tuệ nhân tạo' },
+    reader: { id: 13, cardNumber: 'DG000013', fullName: 'Lê Đã Nhận' },
+    queuePosition: 3,
+    status: 'FULFILLED',
+    holdUntil: '2027-02-03',
+    createdAt: '2027-01-12T08:00:00+07:00',
+  },
+  {
+    id: 404,
+    book: { id: 34, title: 'An toàn thông tin' },
+    reader: { id: 14, cardNumber: 'DG000014', fullName: 'Phạm Đã Hủy' },
+    queuePosition: 4,
+    status: 'CANCELLED',
+    holdUntil: '2027-02-04',
+    createdAt: '2027-01-13T08:00:00+07:00',
+  },
+  {
+    id: 405,
+    book: { id: 35, title: 'Kỹ thuật phần mềm' },
+    reader: { id: 15, cardNumber: 'DG000015', fullName: 'Hoàng Hết Hạn' },
+    queuePosition: 5,
+    status: 'EXPIRED',
+    holdUntil: '2027-02-05T17:00:00+07:00',
+    createdAt: '2027-01-14T08:00:00+07:00',
+  },
+];
+
 describe('LoansPage (FR-27, SCR-12)', () => {
   const originalFetch = globalThis.fetch;
   const originalCreateObjectURL = URL.createObjectURL;
@@ -799,5 +847,102 @@ describe('LoansPage (FR-27, SCR-12)', () => {
     expect(secondExport.searchParams.has('page')).toBe(false);
     expect(secondExport.searchParams.has('size')).toBe(false);
     expect(secondExport.searchParams.has('sort')).toBe(false);
+  });
+
+  // FR-31, SCR-12: hàng đợi đặt trước có đủ 5 trạng thái; vị trí hàng đợi chỉ có ý nghĩa khi WAITING, hạn giữ chỉ có ý nghĩa khi READY, và không cho thủ thư thao tác tay trên hàng đợi.
+  it('hiển thị đủ 5 trạng thái đặt trước, chỉ hiện vị trí hàng đợi khi WAITING và hạn giữ khi READY', async () => {
+    const user = userEvent.setup({ delay: null });
+    const fetchMock = vi.fn((url) => {
+      const parsed = new URL(url, 'http://localhost');
+      if (parsed.pathname === '/api/loans') {
+        return Promise.resolve(
+          createJsonResponse({ items: [], page: 0, size: 20, totalItems: 0, totalPages: 0 }),
+        );
+      }
+      if (parsed.pathname === '/api/reservations') {
+        const status = parsed.searchParams.get('status');
+        const filteredItems = status
+          ? RESERVATIONS_ALL_STATUSES.filter((item) => item.status === status)
+          : RESERVATIONS_ALL_STATUSES;
+        return Promise.resolve(
+          createJsonResponse({
+            items: filteredItems,
+            page: 0,
+            size: 20,
+            totalItems: filteredItems.length,
+            totalPages: filteredItems.length > 0 ? 1 : 0,
+          }),
+        );
+      }
+      return Promise.reject(new Error(`Unexpected URL: ${url}`));
+    });
+    globalThis.fetch = fetchMock;
+
+    renderLoansRoute(['LOAN_CREATE']);
+
+    await screen.findByText('Không có phiếu mượn nào');
+
+    await user.click(screen.getByRole('tab', { name: 'Đặt trước' }));
+
+    const panel = screen.getByRole('tabpanel', { name: 'Đặt trước' });
+    await within(panel).findByText('Cấu trúc dữ liệu');
+
+    expect(
+      within(panel).queryByRole('columnheader', { name: /Thao tác/i }),
+    ).not.toBeInTheDocument();
+
+    const waitingRow = within(panel).getByText('Cấu trúc dữ liệu').closest('tr');
+    expect(within(waitingRow).getAllByRole('cell')[2]).toHaveTextContent('1');
+    expect(within(waitingRow).getByText('Đang chờ')).toBeInTheDocument();
+    expect(within(waitingRow).queryByText(/Giữ đến/i)).not.toBeInTheDocument();
+    expect(within(waitingRow).queryByRole('button')).not.toBeInTheDocument();
+
+    const readyRow = within(panel).getByText('Hệ quản trị CSDL').closest('tr');
+    expect(within(readyRow).getAllByRole('cell')[2]).toHaveTextContent('—');
+    expect(within(readyRow).getByText('Sẵn sàng')).toBeInTheDocument();
+    expect(within(readyRow).getByText('Giữ đến 02/02/2027')).toBeInTheDocument();
+    expect(within(readyRow).queryByRole('button')).not.toBeInTheDocument();
+
+    const fulfilledRow = within(panel).getByText('Trí tuệ nhân tạo').closest('tr');
+    expect(within(fulfilledRow).getAllByRole('cell')[2]).toHaveTextContent('—');
+    expect(within(fulfilledRow).getByText('Đã nhận')).toBeInTheDocument();
+    expect(within(fulfilledRow).queryByText(/Giữ đến/i)).not.toBeInTheDocument();
+    expect(within(fulfilledRow).queryByRole('button')).not.toBeInTheDocument();
+
+    const cancelledRow = within(panel).getByText('An toàn thông tin').closest('tr');
+    expect(within(cancelledRow).getAllByRole('cell')[2]).toHaveTextContent('—');
+    expect(within(cancelledRow).getByText('Đã hủy')).toBeInTheDocument();
+    expect(within(cancelledRow).queryByText(/Giữ đến/i)).not.toBeInTheDocument();
+    expect(within(cancelledRow).queryByRole('button')).not.toBeInTheDocument();
+
+    const expiredRow = within(panel).getByText('Kỹ thuật phần mềm').closest('tr');
+    expect(within(expiredRow).getAllByRole('cell')[2]).toHaveTextContent('—');
+    expect(within(expiredRow).getByText('Hết hạn')).toBeInTheDocument();
+    expect(within(expiredRow).queryByText(/Giữ đến/i)).not.toBeInTheDocument();
+    expect(within(expiredRow).queryByRole('button')).not.toBeInTheDocument();
+
+    await user.click(within(panel).getByRole('combobox', { name: 'Trạng thái đặt trước' }));
+    expect(await screen.findByTitle('Đang chờ')).toBeInTheDocument();
+    expect(screen.getByTitle('Sẵn sàng')).toBeInTheDocument();
+    expect(screen.getByTitle('Đã nhận')).toBeInTheDocument();
+    expect(screen.getByTitle('Đã hủy')).toBeInTheDocument();
+    const expiredOption = screen.getByTitle('Hết hạn');
+    expect(expiredOption).toBeInTheDocument();
+
+    await user.click(expiredOption);
+    await waitFor(() => {
+      const reservationCalls = fetchMock.mock.calls.filter(([url]) =>
+        url.startsWith('/api/reservations'),
+      );
+      expect(reservationCalls).toHaveLength(2);
+      const filteredUrl = new URL(reservationCalls[1][0], 'http://localhost');
+      expect(filteredUrl.searchParams.get('status')).toBe('EXPIRED');
+      expect(filteredUrl.searchParams.get('page')).toBe('0');
+    });
+
+    await waitFor(() => {
+      expect(within(panel).queryByText('Cấu trúc dữ liệu')).not.toBeInTheDocument();
+    });
+    expect(within(panel).getByText('Kỹ thuật phần mềm')).toBeInTheDocument();
   });
 });

@@ -14,6 +14,10 @@ import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 
 /**
  * Ghi file Excel (.xlsx) dùng chung cho export sách (FR-19), độc giả (FR-22), phiếu mượn (FR-39).
@@ -33,6 +37,16 @@ public final class ExcelWriter {
     private static final int MAX_COLUMN_WIDTH = 60 * 256;
 
     private ExcelWriter() {}
+
+    /** Trả file .xlsx để trình duyệt tải về với tên {@code filename}. */
+    public static ResponseEntity<byte[]> download(byte[] workbook, String filename) {
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(CONTENT_TYPE))
+                .header(
+                        HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment().filename(filename).build().toString())
+                .body(workbook);
+    }
 
     /**
      * @param textColumns cột (từ 0) được định dạng Text sẵn, để người dùng gõ số dài như ISBN vào
