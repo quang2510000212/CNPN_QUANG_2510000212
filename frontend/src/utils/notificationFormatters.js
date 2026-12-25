@@ -1,5 +1,40 @@
 import { formatDateTimeVn } from './formatters';
 
+/** Nhãn, màu và đích điều hướng cho từng loại thông báo; loại lạ coi như SYSTEM (FR-41, SCR-05). */
+export const NOTIFICATION_TYPE_META = {
+  DUE_SOON: {
+    label: 'Sắp đến hạn',
+    color: 'warning',
+    iconKey: 'dueSoon',
+    targetPath: '/sach-cua-toi',
+  },
+  OVERDUE: {
+    label: 'Quá hạn',
+    color: 'error',
+    iconKey: 'overdue',
+    targetPath: '/sach-cua-toi',
+  },
+  RESERVATION_READY: {
+    label: 'Sách đặt trước đã sẵn sàng',
+    color: 'success',
+    iconKey: 'reservationReady',
+    targetPath: '/sach-cua-toi',
+  },
+  SYSTEM: {
+    label: 'Hệ thống',
+    color: 'processing',
+    iconKey: 'system',
+    targetPath: null,
+  },
+};
+
+export function getNotificationTypeMeta(type) {
+  if (typeof type === 'string' && Object.hasOwn(NOTIFICATION_TYPE_META, type)) {
+    return NOTIFICATION_TYPE_META[type];
+  }
+  return NOTIFICATION_TYPE_META.SYSTEM;
+}
+
 /** Thời điểm ISO 8601 → "dd/MM/yyyy HH:mm" theo giờ Việt Nam (FR-40, SCR-05). */
 export function formatNotificationTime(isoDateTime) {
   if (!isoDateTime) {
