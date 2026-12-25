@@ -59,7 +59,7 @@ class BookExportController {
                                                         book.totalCopies(),
                                                         book.availableCopies()))
                         .toList();
-        return BookImportController.download(
+        return ExcelWriter.download(
                 ExcelWriter.write(new ExcelWriter.SheetData("Sách", HEADERS, rows)), "sach.xlsx");
     }
 }
