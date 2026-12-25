@@ -23,7 +23,14 @@
 5. Chạy kiểm tra trên máy (bảng dưới). Lỗi thì không tạo PR.
 6. Push nhánh, tạo PR vào `develop`, tiêu đề bắt đầu bằng mã Jira, điền đủ mẫu mô tả.
 7. Đợi pipeline đạt. PR có code hoặc cấu hình chạy được AI rà soát; nhận xét đăng trên PR, ghi rõ là của AI. Người làm đọc, sửa hoặc trả lời từng nhận xét, rồi merge bằng merge commit.
-8. Chuyển ticket sang Done. Không chuyển trước khi merge.
+8. Xóa nhánh vừa merge, cả trên GitHub và trên máy. GitHub chỉ giữ lâu dài `main` và `develop`.
+
+   ```bash
+   gh pr merge <số PR> --merge --delete-branch
+   ```
+
+   Riêng PR `develop` vào `main` thì không dùng `--delete-branch`.
+9. Chuyển ticket sang Done. Không chuyển trước khi merge.
 
 | Phần | Lệnh |
 |---|---|

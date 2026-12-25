@@ -9,7 +9,7 @@
 | Cơ sở dữ liệu | PostgreSQL 16, Flyway |
 | Đăng nhập | Keycloak 26 (OIDC Authorization Code + PKCE) |
 
-Trạng thái: Giai đoạn 3, Sprint 1 (đăng nhập, phân quyền, vai trò).
+Trạng thái: đủ 41 chức năng, đang chờ người dùng nghiệm thu để phát hành v1.0.0.
 
 ## Chạy cả hệ thống
 
@@ -28,6 +28,9 @@ docker compose up -d --build
 
 - Tài khoản demo và mọi giá trị cấu hình: `.env.example`. Muốn đổi thì chép thành `.env` trước lần chạy đầu.
 - Mật khẩu database và realm Keycloak chỉ được tạo ở lần chạy đầu. Đổi sau đó thì phải chạy `docker compose down -v` (xóa hết dữ liệu) rồi chạy lại.
+- Tạo dữ liệu demo, chạy một lần khi hệ thống đang bật (cần Node.js 20 trở lên): `node scripts/du-lieu-demo.mjs`.
 - Chạy riêng từng phần khi phát triển: `backend/README.md`, `frontend/README.md`.
+
+Tài liệu (hướng dẫn sử dụng, vận hành, kết quả kiểm thử, nghiệm thu): [Confluence](https://hutech-team-zrrxvogn.atlassian.net/wiki/spaces/SD/pages/2982174)
 
 Jira: [CQ2](https://hutech-team-zrrxvogn.atlassian.net/jira/software/projects/CQ2/summary)
