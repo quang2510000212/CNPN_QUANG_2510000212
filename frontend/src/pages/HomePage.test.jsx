@@ -415,4 +415,89 @@ describe('HomePage (FR-15, SCR-02)', () => {
     unmount();
     expect(recommendationRequests[3].signal.aborted).toBe(true);
   });
+
+  // FR-23, SCR-02: đổi họ tên ở hồ sơ chỉ cập nhật account.reader.fullName mà không đổi tên tài khoản từ token, nên lời chào trang chủ phải ưu tiên họ tên hồ sơ.
+  it('hiện họ tên hồ sơ trong lời chào khi họ tên hồ sơ khác tên tài khoản', async () => {
+    globalThis.fetch = vi.fn((url) => {
+      if (url.startsWith('/api/books')) {
+        return Promise.resolve(createJsonResponse(SAMPLE_NEW_BOOKS));
+      }
+      if (url.startsWith('/api/me/recommendations')) {
+        return Promise.resolve(createJsonResponse([]));
+      }
+      return Promise.reject(new Error(`Unexpected URL: ${url}`));
+    });
+
+    renderHomePage({
+      ...GUEST_AUTH_STATE,
+      isAuthenticated: true,
+      account: {
+        id: 'u-1',
+        username: 'docgia01',
+        fullName: 'Tên từ tài khoản',
+        reader: { id: 12, fullName: 'Tên trong hồ sơ' },
+      },
+      user: {
+        id: 'u-1',
+        username: 'docgia01',
+        fullName: 'Tên từ tài khoản',
+        roles: ['READER'],
+      },
+    });
+
+    const heading = screen.getByRole('heading', { name: 'Xin chào, Tên trong hồ sơ' });
+    expect(heading).toBeInTheDocument();
+    expect(screen.queryByText(/Tên từ tài khoản/)).not.toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(screen.getByText('Dế Mèn Phiêu Lưu Ký')).toBeInTheDocument();
+    });
+  });
+
+  // FR-23, SCR-02: tài khoản không có hồ sơ độc giả dùng tên tài khoản trong lời chào; khách chưa đăng nhập vẫn thấy lời chào chung.
+  it('hiện tên tài khoản khi không có hồ sơ độc giả và giữ lời chào khách', async () => {
+    globalThis.fetch = vi.fn((url) => {
+      if (url.startsWith('/api/books')) {
+        return Promise.resolve(createJsonResponse(SAMPLE_NEW_BOOKS));
+      }
+      if (url.startsWith('/api/me/recommendations')) {
+        return Promise.resolve(createJsonResponse([]));
+      }
+      return Promise.reject(new Error(`Unexpected URL: ${url}`));
+    });
+
+    const { unmount } = renderHomePage({
+      ...GUEST_AUTH_STATE,
+      isAuthenticated: true,
+      account: {
+        id: 'u-2',
+        username: 'admin01',
+        fullName: 'Quản trị viên A',
+        reader: null,
+      },
+      user: {
+        id: 'u-2',
+        username: 'admin01',
+        fullName: 'Quản trị viên A',
+        roles: ['ADMIN'],
+      },
+    });
+
+    const accountHeading = screen.getByRole('heading', { name: 'Xin chào, Quản trị viên A' });
+    expect(accountHeading).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(screen.getByText('Dế Mèn Phiêu Lưu Ký')).toBeInTheDocument();
+    });
+    unmount();
+
+    renderHomePage(GUEST_AUTH_STATE);
+
+    const guestHeading = screen.getByRole('heading', { name: 'Chào mừng đến với Thư viện' });
+    expect(guestHeading).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(screen.getByText('Dế Mèn Phiêu Lưu Ký')).toBeInTheDocument();
+    });
+  });
 });

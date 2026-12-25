@@ -10,6 +10,7 @@ import { EmptyState } from '../components/EmptyState';
 import { LoadingState } from '../components/LoadingState';
 import { RecommendedBooksSection } from '../components/RecommendedBooksSection';
 import { useBooks } from '../hooks/useBooks';
+import { getDisplayName } from '../utils/displayName';
 import './HomePage.css';
 
 const NEW_BOOKS_PARAMS = Object.freeze({
@@ -21,10 +22,10 @@ const NEW_BOOKS_PARAMS = Object.freeze({
 export function HomePage() {
   const [keyword, setKeyword] = useState('');
   const navigate = useNavigate();
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, account, user } = useAuth();
   const { items, isLoading, error, reload } = useBooks(NEW_BOOKS_PARAMS);
 
-  const displayName = user?.fullName || user?.username;
+  const displayName = getDisplayName({ account, user });
   const greeting =
     isAuthenticated && displayName ? `Xin chào, ${displayName}` : 'Chào mừng đến với Thư viện';
 
