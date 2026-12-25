@@ -90,3 +90,8 @@ export function importBooks(file, { skipInvalidRows = false, signal } = {}) {
   formData.append('skipInvalidRows', String(Boolean(skipInvalidRows)));
   return apiClient.post('/books/import', formData, { signal });
 }
+
+/** Gợi ý cho người đang đăng nhập (FR-17); limit mặc định 8. Khách không gọi. */
+export function fetchRecommendations({ limit, signal } = {}) {
+  return apiClient.get(`/me/recommendations${buildQueryString({ limit })}`, { signal });
+}

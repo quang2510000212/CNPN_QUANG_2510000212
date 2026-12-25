@@ -50,10 +50,13 @@ public class BorrowerQuery {
     /**
      * Khóa độc giả tới hết giao dịch (khóa đầu tiên, NFR-10). Gọi {@link #get} sau đó để đọc trạng
      * thái mới nhất: phải là câu lệnh riêng mới thấy được thay đổi vừa commit.
+     *
+     * <p>{@code NO KEY}: giao dịch đang giữ đầu sách vẫn ghi được đặt trước, thông báo cho độc giả
+     * này (khóa ngoại cần {@code FOR KEY SHARE}), nếu không hai bên chờ nhau.
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public void lock(long readerId) {
-        jdbc.sql("SELECT id FROM reader WHERE id = ? FOR UPDATE")
+        jdbc.sql("SELECT id FROM reader WHERE id = ? FOR NO KEY UPDATE")
                 .param(readerId)
                 .query(Long.class)
                 .single();

@@ -31,6 +31,8 @@ public abstract class LoanTestSupport extends RealTokenTest {
     @BeforeEach
     @AfterEach
     void removeLoanData() {
+        jdbc.update("DELETE FROM notification");
+        jdbc.update("DELETE FROM reservation");
         jdbc.update("DELETE FROM fine");
         jdbc.update("DELETE FROM loan_item");
         jdbc.update("DELETE FROM loan");
