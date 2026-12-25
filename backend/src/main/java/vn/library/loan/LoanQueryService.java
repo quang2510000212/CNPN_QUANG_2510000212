@@ -44,9 +44,13 @@ class LoanQueryService {
         this.clock = clock;
     }
 
-    /** Mới nhất trước. Tham số lọc null hoặc trống là không lọc. */
-    PageResponse<LoanSummaryResponse> search(
-            String readerQuery, LoanStatus status, Boolean overdue, Pageable page) {
+    // Cùng ngày thì phiếu lập sau đứng trước, để dòng không nhảy giữa các trang.
+    private static final String ORDER = " ORDER BY l.borrowed_date DESC, l.id DESC";
+
+    /** Mệnh đề WHERE và tham số dùng chung cho danh sách và export (FR-27, FR-39). */
+    private record Filter(String where, Map<String, Object> params) {}
+
+    private Filter filter(String readerQuery, LoanStatus status, Boolean overdue) {
         Map<String, Object> params = new HashMap<>();
         params.put("today", LocalDate.now(clock));
         StringBuilder where = new StringBuilder(" WHERE 1 = 1");
@@ -64,18 +68,32 @@ class LoanQueryService {
         if (overdue != null) {
             where.append(overdue ? " AND i.overdue_count > 0" : " AND i.overdue_count = 0");
         }
+        return new Filter(where.toString(), params);
+    }
+
+    /** Mọi phiếu khớp bộ lọc của danh sách, cùng thứ tự, không phân trang (FR-39). */
+    List<LoanSummaryResponse> findAllMatching(
+            String readerQuery, LoanStatus status, Boolean overdue) {
+        Filter filter = filter(readerQuery, status, overdue);
+        return jdbc.sql(SELECT + filter.where() + ORDER)
+                .params(filter.params())
+                .query((rs, row) -> map(rs))
+                .list();
+    }
+
+    /** Mới nhất trước. Tham số lọc null hoặc trống là không lọc. */
+    PageResponse<LoanSummaryResponse> search(
+            String readerQuery, LoanStatus status, Boolean overdue, Pageable page) {
+        Filter filter = filter(readerQuery, status, overdue);
+        String where = filter.where();
+        Map<String, Object> params = filter.params();
         long total =
                 jdbc.sql("SELECT count(*)" + FROM + where)
                         .params(params)
                         .query(Long.class)
                         .single();
-        // Cùng ngày thì phiếu lập sau đứng trước, để dòng không nhảy giữa các trang.
         List<LoanSummaryResponse> items =
-                jdbc.sql(
-                                SELECT
-                                        + where
-                                        + " ORDER BY l.borrowed_date DESC, l.id DESC"
-                                        + " LIMIT :limit OFFSET :offset")
+                jdbc.sql(SELECT + where + ORDER + " LIMIT :limit OFFSET :offset")
                         .params(params)
                         .param("limit", page.getPageSize())
                         .param("offset", page.getOffset())
