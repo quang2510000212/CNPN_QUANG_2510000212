@@ -43,11 +43,11 @@ class ReturnRepository {
                 .list();
     }
 
-    /** Khóa độc giả theo id tăng dần: bước đầu của thứ tự khóa (NFR-10). */
+    /** Khóa độc giả theo id tăng dần, cùng kiểu khóa với {@link BorrowerQuery#lock} (NFR-10). */
     void lockReaders(Collection<Long> readerIds) {
         jdbc.sql(
                         "SELECT id FROM reader WHERE id = ANY(CAST(:ids AS bigint[]))"
-                                + " ORDER BY id FOR UPDATE")
+                                + " ORDER BY id FOR NO KEY UPDATE")
                 .param("ids", readerIds.toArray(Long[]::new))
                 .query(Long.class)
                 .list();
