@@ -1,12 +1,15 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button, Checkbox, Input, Select, Space, Table, Tag, Typography } from 'antd';
 import { DownOutlined, RightOutlined, SearchOutlined } from '@ant-design/icons';
+import { exportLoans } from '../../api/loansApi';
+import { usePermission } from '../../auth/authContext';
 import { useLoanDetails } from '../../hooks/useLoanDetails';
 import { DEFAULT_LOANS_PAGE_SIZE, useLoans } from '../../hooks/useLoans';
 import { formatDateVn } from '../../utils/accountFormatters';
 import { LOAN_STATUS_META, toLabelOptions } from '../../utils/loanLabels';
 import { ApiErrorState } from '../ApiErrorState';
 import { EmptyState } from '../EmptyState';
+import { ExportExcelButton } from '../ExportExcelButton';
 import { LoadingState } from '../LoadingState';
 import { LoanItemsTable } from './LoanItemsTable';
 
@@ -21,9 +24,17 @@ const INITIAL_QUERY = {
 };
 
 export function LoansTab() {
+  const canCreateLoans = usePermission('LOAN_CREATE');
   const [readerQueryDraft, setReaderQueryDraft] = useState('');
   const [query, setQuery] = useState(INITIAL_QUERY);
   const [expandedRowKeys, setExpandedRowKeys] = useState([]);
+  const exportControllerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      exportControllerRef.current?.abort();
+    };
+  }, []);
 
   const { items, totalItems, hasLoaded, isLoading, error, reload } = useLoans(query);
   const { detailsById, loadLoanDetail, retryLoanDetail, resetDetails } = useLoanDetails();
@@ -85,6 +96,21 @@ export function LoansTab() {
   function handleReload() {
     clearExpandedDetails();
     reload();
+  }
+
+  async function handleExportLoans() {
+    const controller = new AbortController();
+    exportControllerRef.current = controller;
+    try {
+      await exportLoans(
+        { readerQuery: query.readerQuery, status: query.status, overdue: query.overdue },
+        { signal: controller.signal },
+      );
+    } finally {
+      if (exportControllerRef.current === controller) {
+        exportControllerRef.current = null;
+      }
+    }
   }
 
   function handleExpandRow(expanded, record) {
@@ -243,6 +269,7 @@ export function LoansTab() {
         <Button onClick={handleResetFilters} disabled={!hasActiveFilters}>
           Xóa bộ lọc
         </Button>
+        {canCreateLoans ? <ExportExcelButton onExport={handleExportLoans} /> : null}
       </form>
 
       {tableContent}

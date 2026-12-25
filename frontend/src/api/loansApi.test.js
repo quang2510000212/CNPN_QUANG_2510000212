@@ -1,7 +1,13 @@
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fetchFines, payFine } from './finesApi';
 import { updateLoanRules } from './loanRulesApi';
-import { createLoan, fetchLoanEligibility, fetchOpenLoanItem, returnLoanItems } from './loansApi';
+import {
+  createLoan,
+  exportLoans,
+  fetchLoanEligibility,
+  fetchOpenLoanItem,
+  returnLoanItems,
+} from './loansApi';
 import { fetchMyLoanItems, renewMyLoanItem } from './myLoansApi';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -32,4 +38,83 @@ it('gọi đúng đường dẫn, phương thức và nội dung của mượn, 
     ['GET', '/api/me/loan-items?status=OPEN', undefined],
     ['POST', '/api/me/loan-items/3/renew', undefined],
   ]);
+});
+
+describe('loansApi exportLoans (FR-39)', () => {
+  const originalCreateObjectURL = URL.createObjectURL;
+  const originalRevokeObjectURL = URL.revokeObjectURL;
+
+  afterEach(() => {
+    URL.createObjectURL = originalCreateObjectURL;
+    URL.revokeObjectURL = originalRevokeObjectURL;
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  // FR-39, Hợp đồng API mục 6: xuất Excel phiếu mượn gọi GET /api/loans/export chỉ kèm readerQuery, status, overdue=true, bỏ page/size/sort và truyền signal.
+  it('gọi GET /api/loans/export với readerQuery, status, overdue=true và bỏ page/size/sort', async () => {
+    URL.createObjectURL = vi.fn().mockReturnValue('blob:loans-export');
+    URL.revokeObjectURL = vi.fn();
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response('xlsx', {
+          status: 200,
+          headers: { 'content-disposition': 'attachment; filename="loans.xlsx"' },
+        }),
+      )
+      .mockResolvedValueOnce(new Response('xlsx', { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const controller = new AbortController();
+    const firstResult = await exportLoans(
+      {
+        readerQuery: '  DG000012  ',
+        status: 'OPEN',
+        overdue: true,
+        page: 2,
+        size: 50,
+        sort: 'borrowedDate,desc',
+      },
+      { signal: controller.signal },
+    );
+
+    const firstUrl = new URL(fetchMock.mock.calls[0][0], 'http://localhost');
+    expect(firstUrl.pathname).toBe('/api/loans/export');
+    expect(Array.from(firstUrl.searchParams.keys())).toEqual(['readerQuery', 'status', 'overdue']);
+    expect(firstUrl.searchParams.get('readerQuery')).toBe('DG000012');
+    expect(firstUrl.searchParams.get('status')).toBe('OPEN');
+    expect(firstUrl.searchParams.get('overdue')).toBe('true');
+    expect(fetchMock.mock.calls[0][1].method).toBe('GET');
+    expect(fetchMock.mock.calls[0][1].signal).toBe(controller.signal);
+    expect(firstResult.filename).toBe('loans.xlsx');
+
+    // Khi bộ lọc trống hoặc overdue là false thì không gửi tham số lọc hay phân trang.
+    await exportLoans({
+      readerQuery: '   ',
+      status: null,
+      overdue: false,
+      page: 1,
+      size: 20,
+      sort: 'id,asc',
+    });
+    expect(fetchMock.mock.calls[1][0]).toBe('/api/loans/export');
+  });
+
+  // FR-39, Hợp đồng API mục 1: khi máy chủ không trả Content-Disposition thì lưu file với tên dự phòng danh-sach-phieu-muon.xlsx.
+  it('dùng tên file dự phòng danh-sach-phieu-muon.xlsx khi thiếu header', async () => {
+    URL.createObjectURL = vi.fn().mockReturnValue('blob:loans-fallback');
+    URL.revokeObjectURL = vi.fn();
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+    const fetchMock = vi.fn().mockResolvedValueOnce(new Response('xlsx', { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const result = await exportLoans();
+
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/loans/export');
+    expect(result.filename).toBe('danh-sach-phieu-muon.xlsx');
+  });
 });

@@ -19,7 +19,7 @@ function createJsonResponse(data, status = 200) {
   };
 }
 
-function renderLoansRoute(permissions = ['LOAN_CREATE']) {
+function renderLoansRoute(permissions = ['LOAN_CREATE'], { protect = true } = {}) {
   return render(
     <ConfigProvider
       locale={viVN}
@@ -54,9 +54,13 @@ function renderLoansRoute(permissions = ['LOAN_CREATE']) {
               <Route
                 path="/muon-tra/phieu"
                 element={
-                  <ProtectedRoute permission="LOAN_CREATE">
+                  protect ? (
+                    <ProtectedRoute permission="LOAN_CREATE">
+                      <LoansPage />
+                    </ProtectedRoute>
+                  ) : (
                     <LoansPage />
-                  </ProtectedRoute>
+                  )
                 }
               />
             </Routes>
@@ -172,14 +176,18 @@ const RESERVATION_READY_ISO = {
 
 describe('LoansPage (FR-27, SCR-12)', () => {
   const originalFetch = globalThis.fetch;
+  const originalCreateObjectURL = URL.createObjectURL;
+  const originalRevokeObjectURL = URL.revokeObjectURL;
 
   afterEach(() => {
     globalThis.fetch = originalFetch;
+    URL.createObjectURL = originalCreateObjectURL;
+    URL.revokeObjectURL = originalRevokeObjectURL;
     vi.restoreAllMocks();
   });
 
-  // FR-27, FR-05, SCR-12: người thiếu quyền LOAN_CREATE nhận 403 không gọi API; người có LOAN_CREATE thấy đủ cột phiếu mượn, nhãn Quá hạn và không có nút Xuất Excel.
-  it('chặn người thiếu quyền LOAN_CREATE bằng 403, hiển thị đủ cột phiếu mượn và không có nút Xuất Excel', async () => {
+  // FR-27, FR-39, FR-05, SCR-12: người thiếu quyền LOAN_CREATE nhận 403 không gọi API; người có LOAN_CREATE thấy đủ cột phiếu mượn, nhãn Quá hạn và nút Xuất Excel.
+  it('chặn người thiếu quyền LOAN_CREATE bằng 403, hiển thị đủ cột phiếu mượn và nút Xuất Excel', async () => {
     const fetchMock = vi.fn().mockResolvedValue(createJsonResponse(SAMPLE_LOANS_PAGE));
     globalThis.fetch = fetchMock;
 
@@ -217,7 +225,7 @@ describe('LoansPage (FR-27, SCR-12)', () => {
     expect(firstUrl.searchParams.get('size')).toBe('20');
     expect(firstUrl.searchParams.has('overdue')).toBe(false);
 
-    expect(screen.queryByRole('button', { name: /Xuất Excel/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Xuất Excel/i })).toBeEnabled();
   });
 
   // FR-27, SCR-12: ô độc giả không gọi API khi mới gõ mà chỉ gọi khi bấm Tìm/Enter; đổi bộ lọc trạng thái hoặc Chỉ phiếu quá hạn từ trang 2 về trang 1 và chỉ gửi overdue=true khi bật.
@@ -659,5 +667,137 @@ describe('LoansPage (FR-27, SCR-12)', () => {
     await waitFor(() => {
       expect(within(panel).getByText('Không có lượt đặt trước nào')).toBeInTheDocument();
     });
+  });
+
+  // FR-39, FR-05, SCR-12: nút Xuất Excel phiếu mượn chỉ hiện khi có quyền LOAN_CREATE; thiếu LOAN_CREATE không có nút.
+  it('ẩn nút Xuất Excel khi thiếu quyền LOAN_CREATE và hiện khi có LOAN_CREATE (FR-39)', async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(createJsonResponse(SAMPLE_LOANS_PAGE));
+
+    const { unmount } = renderLoansRoute(['BOOK_VIEW'], { protect: false });
+    await waitFor(() => {
+      expect(screen.getByText('Nguyễn An')).toBeInTheDocument();
+    });
+    expect(screen.queryByRole('button', { name: /Xuất Excel/i })).not.toBeInTheDocument();
+    unmount();
+
+    renderLoansRoute(['LOAN_CREATE']);
+    await waitFor(() => {
+      expect(screen.getByText('Nguyễn An')).toBeInTheDocument();
+    });
+    expect(screen.getByRole('button', { name: /Xuất Excel/i })).toBeEnabled();
+  });
+
+  // FR-39, SCR-12: Xuất Excel phiếu mượn gửi bộ lọc đang áp dụng (readerQuery, status, overdue), bỏ chữ đang gõ dở và không gửi page/size/sort.
+  it('Xuất Excel gửi bộ lọc đang áp dụng, bỏ chữ gõ dở và không gửi page/size/sort (FR-39)', async () => {
+    const user = userEvent.setup({ delay: null });
+    URL.createObjectURL = vi.fn().mockReturnValue('blob:loans-export');
+    URL.revokeObjectURL = vi.fn();
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+    const exportedUrls = [];
+    const fetchMock = vi.fn((url) => {
+      if (url.startsWith('/api/loans/export')) {
+        exportedUrls.push(url);
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          headers: new Headers({ 'content-disposition': 'attachment; filename="loans.xlsx"' }),
+          blob: async () => new Blob(['xlsx']),
+          text: async () => '',
+        });
+      }
+      const parsed = new URL(url, 'http://localhost');
+      const page = Number(parsed.searchParams.get('page') || 0);
+      return Promise.resolve(
+        createJsonResponse({
+          items: [page === 1 ? LOAN_RETURNED : LOAN_OVERDUE],
+          page,
+          size: 20,
+          totalItems: 25,
+          totalPages: 2,
+        }),
+      );
+    });
+    globalThis.fetch = fetchMock;
+
+    renderLoansRoute(['LOAN_CREATE']);
+
+    await waitFor(() => {
+      expect(screen.getByText('Nguyễn An')).toBeInTheDocument();
+    });
+
+    const readerInput = screen.getByLabelText('Tìm độc giả');
+    await user.type(readerInput, 'DG000001');
+    await user.click(screen.getByRole('button', { name: /Tìm/i }));
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    await user.click(screen.getByRole('combobox', { name: 'Trạng thái phiếu mượn' }));
+    await user.click(await screen.findByTitle('Đang mượn'));
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+    });
+
+    const overdueCheckbox = screen.getByRole('checkbox', { name: 'Chỉ phiếu quá hạn' });
+    await user.click(overdueCheckbox);
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(4);
+    });
+
+    await user.click(screen.getByTitle('2'));
+    await waitFor(() => {
+      expect(screen.getByText('Trần Bình')).toBeInTheDocument();
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(5);
+
+    // Gõ từ khóa mới nhưng chưa bấm Tìm: Xuất Excel vẫn phải dùng bộ lọc đang áp dụng.
+    await user.clear(readerInput);
+    await user.type(readerInput, 'gõ dở chưa tìm');
+    expect(fetchMock).toHaveBeenCalledTimes(5);
+
+    await user.click(screen.getByRole('button', { name: /Xuất Excel/i }));
+
+    await waitFor(() => {
+      expect(exportedUrls).toHaveLength(1);
+      expect(screen.getByRole('button', { name: /Xuất Excel/i })).toBeEnabled();
+    });
+
+    const firstExport = new URL(exportedUrls[0], 'http://localhost');
+    expect(firstExport.pathname).toBe('/api/loans/export');
+    expect(Array.from(firstExport.searchParams.keys())).toEqual([
+      'readerQuery',
+      'status',
+      'overdue',
+    ]);
+    expect(firstExport.searchParams.get('readerQuery')).toBe('DG000001');
+    expect(firstExport.searchParams.get('status')).toBe('OPEN');
+    expect(firstExport.searchParams.get('overdue')).toBe('true');
+    expect(firstExport.searchParams.has('page')).toBe(false);
+    expect(firstExport.searchParams.has('size')).toBe(false);
+    expect(firstExport.searchParams.has('sort')).toBe(false);
+
+    // Tắt Chỉ phiếu quá hạn: Xuất Excel không gửi overdue và vẫn bỏ chữ đang gõ dở.
+    await user.click(overdueCheckbox);
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(7);
+    });
+
+    await user.click(screen.getByRole('button', { name: /Xuất Excel/i }));
+
+    await waitFor(() => {
+      expect(exportedUrls).toHaveLength(2);
+      expect(screen.getByRole('button', { name: /Xuất Excel/i })).toBeEnabled();
+    });
+
+    const secondExport = new URL(exportedUrls[1], 'http://localhost');
+    expect(secondExport.pathname).toBe('/api/loans/export');
+    expect(Array.from(secondExport.searchParams.keys())).toEqual(['readerQuery', 'status']);
+    expect(secondExport.searchParams.get('readerQuery')).toBe('DG000001');
+    expect(secondExport.searchParams.get('status')).toBe('OPEN');
+    expect(secondExport.searchParams.has('overdue')).toBe(false);
+    expect(secondExport.searchParams.has('page')).toBe(false);
+    expect(secondExport.searchParams.has('size')).toBe(false);
+    expect(secondExport.searchParams.has('sort')).toBe(false);
   });
 });

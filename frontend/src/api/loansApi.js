@@ -19,6 +19,26 @@ export function fetchLoan(id, { signal } = {}) {
   return apiClient.get(`/loans/${encodeURIComponent(id)}`, { signal });
 }
 
+function buildLoanFilterParams(filters = {}) {
+  const safeFilters = filters || {};
+  const trimmedReaderQuery =
+    typeof safeFilters.readerQuery === 'string' ? safeFilters.readerQuery.trim() : '';
+  return {
+    readerQuery: trimmedReaderQuery || undefined,
+    status: safeFilters.status || undefined,
+    overdue: safeFilters.overdue === true ? true : undefined,
+  };
+}
+
+/** Xuất Excel danh sách phiếu mượn theo bộ lọc đang áp dụng, không phân trang (FR-39). */
+export function exportLoans(filters, { signal } = {}) {
+  const params = buildLoanFilterParams(filters);
+  return apiClient.download(`/loans/export${buildQueryString(params)}`, {
+    fallbackFilename: 'danh-sach-phieu-muon.xlsx',
+    signal,
+  });
+}
+
 /** Lọc: status; page từ 0, size. */
 export function fetchReservations(params, { signal } = {}) {
   return apiClient.get(`/reservations${buildQueryString(params)}`, { signal });
