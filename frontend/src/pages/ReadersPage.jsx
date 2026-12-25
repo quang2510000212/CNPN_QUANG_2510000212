@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   App as AntdApp,
   Button,
@@ -11,9 +11,11 @@ import {
   Typography,
 } from 'antd';
 import { PlusOutlined, SearchOutlined } from '@ant-design/icons';
+import { exportReaders } from '../api/readersApi';
 import { usePermission } from '../auth/authContext';
 import { ApiErrorState } from '../components/ApiErrorState';
 import { EmptyState } from '../components/EmptyState';
+import { ExportExcelButton } from '../components/ExportExcelButton';
 import { LoadingState } from '../components/LoadingState';
 import { ExtendCardModal } from '../components/readers/ExtendCardModal';
 import { ReaderDetailDrawer } from '../components/readers/ReaderDetailDrawer';
@@ -53,6 +55,7 @@ function getSortOrder(activeSort, field) {
 
 export function ReadersPage() {
   const { message } = AntdApp.useApp();
+  const canViewReaders = usePermission('READER_VIEW');
   const canManageReaders = usePermission('READER_MANAGE');
   const [keywordDraft, setKeywordDraft] = useState('');
   const [query, setQuery] = useState(INITIAL_QUERY);
@@ -61,6 +64,13 @@ export function ReadersPage() {
   const [extendingReader, setExtendingReader] = useState(null);
   const [updatingStatusId, setUpdatingStatusId] = useState(null);
   const isUpdatingStatusRef = useRef(false);
+  const exportControllerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      exportControllerRef.current?.abort();
+    };
+  }, []);
 
   const handleStepBackPage = useCallback(() => {
     setQuery((prev) => ({
@@ -142,6 +152,21 @@ export function ReadersPage() {
       ...prev,
       page: nextPage,
     }));
+  }
+
+  async function handleExportReaders() {
+    const controller = new AbortController();
+    exportControllerRef.current = controller;
+    try {
+      await exportReaders(
+        { q: query.q, type: query.type, status: query.status },
+        { signal: controller.signal },
+      );
+    } finally {
+      if (exportControllerRef.current === controller) {
+        exportControllerRef.current = null;
+      }
+    }
   }
 
   async function handleFormSubmit(payload) {
@@ -368,14 +393,19 @@ export function ReadersPage() {
         <Typography.Title level={2} id="readers-page-title" className="readers-page-title">
           Quản lý độc giả
         </Typography.Title>
-        {canManageReaders ? (
-          <Button
-            type="primary"
-            icon={<PlusOutlined />}
-            onClick={() => setFormModalState({ open: true, reader: null })}
-          >
-            Thêm độc giả
-          </Button>
+        {canViewReaders || canManageReaders ? (
+          <Space size="small" wrap>
+            {canViewReaders ? <ExportExcelButton onExport={handleExportReaders} /> : null}
+            {canManageReaders ? (
+              <Button
+                type="primary"
+                icon={<PlusOutlined />}
+                onClick={() => setFormModalState({ open: true, reader: null })}
+              >
+                Thêm độc giả
+              </Button>
+            ) : null}
+          </Space>
         ) : null}
       </div>
 

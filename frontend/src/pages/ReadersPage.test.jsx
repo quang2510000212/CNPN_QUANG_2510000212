@@ -21,7 +21,7 @@ function createJsonResponse(data, status = 200) {
   };
 }
 
-function renderReadersRoute(permissions = ['READER_VIEW']) {
+function renderReadersRoute(permissions = ['READER_VIEW'], { protect = true } = {}) {
   return render(
     <ConfigProvider
       locale={viVN}
@@ -57,9 +57,13 @@ function renderReadersRoute(permissions = ['READER_VIEW']) {
               <Route
                 path="/quan-ly/doc-gia"
                 element={
-                  <ProtectedRoute permission="READER_VIEW">
+                  protect ? (
+                    <ProtectedRoute permission="READER_VIEW">
+                      <ReadersPage />
+                    </ProtectedRoute>
+                  ) : (
                     <ReadersPage />
-                  </ProtectedRoute>
+                  )
                 }
               />
             </Routes>
@@ -106,14 +110,18 @@ const SAMPLE_PAGE = {
 
 describe('ReadersPage (FR-20, TC-20-01, SCR-09)', () => {
   const originalFetch = globalThis.fetch;
+  const originalCreateObjectURL = URL.createObjectURL;
+  const originalRevokeObjectURL = URL.revokeObjectURL;
 
   afterEach(() => {
     globalThis.fetch = originalFetch;
+    URL.createObjectURL = originalCreateObjectURL;
+    URL.revokeObjectURL = originalRevokeObjectURL;
     setForbiddenMutationHandler(null);
     vi.restoreAllMocks();
   });
 
-  // FR-20, FR-05, TC-20-01, SCR-09: thiếu quyền READER_VIEW nhận 403 không gọi API; có READER_VIEW thấy đủ cột, nhãn tiếng Việt và chưa có nút Xuất Excel hay nút ghi.
+  // FR-20, FR-22, FR-05, TC-20-01, SCR-09: thiếu quyền READER_VIEW nhận 403 không gọi API; có READER_VIEW thấy đủ cột, nhãn tiếng Việt, nút Xuất Excel và không có nút ghi.
   it('chặn người thiếu quyền READER_VIEW bằng 403 và hiển thị đủ cột độc giả cho người có quyền (TC-20-01)', async () => {
     const fetchMock = vi.fn().mockResolvedValue(createJsonResponse(SAMPLE_PAGE));
     globalThis.fetch = fetchMock;
@@ -145,7 +153,7 @@ describe('ReadersPage (FR-20, TC-20-01, SCR-09)', () => {
     expect(screen.getByText('3')).toBeInTheDocument();
 
     expect(screen.getByRole('button', { name: 'Xem chi tiết độc giả Nguyễn An' })).toBeEnabled();
-    expect(screen.queryByRole('button', { name: /Xuất Excel/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Xuất Excel/i })).toBeEnabled();
     expect(screen.queryByRole('button', { name: /Thêm độc giả/i })).not.toBeInTheDocument();
   });
 
@@ -726,5 +734,117 @@ describe('ReadersPage (FR-20, TC-20-01, SCR-09)', () => {
     await waitFor(() => {
       expect(fetchMock.mock.calls.some(([url]) => url === '/api/readers/1/status')).toBe(true);
     });
+  });
+
+  // FR-22, FR-05, SCR-09: nút Xuất Excel độc giả chỉ hiện khi có READER_VIEW; thiếu READER_VIEW không hiện nút, chỉ có READER_VIEW vẫn hiện nút dù không có READER_MANAGE.
+  it('ẩn Xuất Excel khi thiếu READER_VIEW và hiện khi chỉ có READER_VIEW (FR-22)', async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(createJsonResponse(SAMPLE_PAGE));
+
+    const { unmount } = renderReadersRoute(['READER_MANAGE'], { protect: false });
+    await waitFor(() => {
+      expect(screen.getByText('Nguyễn An')).toBeInTheDocument();
+    });
+    expect(screen.getByRole('button', { name: /Thêm độc giả/i })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: /Xuất Excel/i })).not.toBeInTheDocument();
+    unmount();
+
+    renderReadersRoute(['READER_VIEW']);
+    await waitFor(() => {
+      expect(screen.getByText('Nguyễn An')).toBeInTheDocument();
+    });
+    expect(screen.getByRole('button', { name: /Xuất Excel/i })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: /Thêm độc giả/i })).not.toBeInTheDocument();
+  });
+
+  // FR-22, SCR-09: Xuất Excel phải gửi bộ lọc đang áp dụng (q, type, status), bỏ chữ đang gõ dở và không gửi page/size/sort.
+  it('Xuất Excel gửi bộ lọc áp dụng, bỏ chữ gõ dở và page/size/sort (FR-22)', async () => {
+    const user = userEvent.setup({ delay: null });
+    URL.createObjectURL = vi.fn().mockReturnValue('blob:readers-export');
+    URL.revokeObjectURL = vi.fn();
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+    let exportedUrl = null;
+    const fetchMock = vi.fn((url) => {
+      if (url.startsWith('/api/readers/export')) {
+        exportedUrl = url;
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          headers: new Headers({ 'content-disposition': 'attachment; filename="readers.xlsx"' }),
+          blob: async () => new Blob(['xlsx']),
+          text: async () => '',
+        });
+      }
+      const parsed = new URL(url, 'http://localhost');
+      const page = Number(parsed.searchParams.get('page') || 0);
+      return Promise.resolve(
+        createJsonResponse({
+          items: [page === 1 ? READER_LOCKED_EXPIRED : READER_ACTIVE],
+          page,
+          size: 20,
+          totalItems: 25,
+          totalPages: 2,
+        }),
+      );
+    });
+    globalThis.fetch = fetchMock;
+
+    renderReadersRoute(['READER_VIEW']);
+
+    await waitFor(() => {
+      expect(screen.getByText('Nguyễn An')).toBeInTheDocument();
+    });
+
+    const keywordInput = screen.getByLabelText('Từ khóa tìm kiếm độc giả');
+    await user.type(keywordInput, 'DG000002');
+    await user.click(screen.getByRole('button', { name: /Tìm kiếm/i }));
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    await user.click(screen.getByRole('combobox', { name: 'Loại độc giả' }));
+    await user.click(await screen.findByTitle('Giảng viên'));
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+    });
+
+    await user.click(screen.getByRole('combobox', { name: 'Trạng thái thẻ' }));
+    await user.click(await screen.findByTitle('Đã khóa'));
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(4);
+    });
+
+    await user.click(screen.getByRole('columnheader', { name: /Họ tên/i }));
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(5);
+    });
+
+    await user.click(screen.getByTitle('2'));
+    await waitFor(() => {
+      expect(screen.getByText('Trần Bình')).toBeInTheDocument();
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(6);
+
+    // Gõ từ khóa mới nhưng chưa bấm Tìm kiếm: Xuất Excel vẫn phải dùng bộ lọc đang áp dụng.
+    await user.clear(keywordInput);
+    await user.type(keywordInput, 'gõ dở chưa tìm');
+    expect(fetchMock).toHaveBeenCalledTimes(6);
+
+    await user.click(screen.getByRole('button', { name: /Xuất Excel/i }));
+
+    await waitFor(() => {
+      expect(exportedUrl).not.toBeNull();
+      expect(screen.getByRole('button', { name: /Xuất Excel/i })).toBeEnabled();
+    });
+
+    const parsedExport = new URL(exportedUrl, 'http://localhost');
+    expect(parsedExport.pathname).toBe('/api/readers/export');
+    expect(Array.from(parsedExport.searchParams.keys())).toEqual(['q', 'type', 'status']);
+    expect(parsedExport.searchParams.get('q')).toBe('DG000002');
+    expect(parsedExport.searchParams.get('type')).toBe('LECTURER');
+    expect(parsedExport.searchParams.get('status')).toBe('LOCKED');
+    expect(parsedExport.searchParams.has('page')).toBe(false);
+    expect(parsedExport.searchParams.has('size')).toBe(false);
+    expect(parsedExport.searchParams.has('sort')).toBe(false);
   });
 });

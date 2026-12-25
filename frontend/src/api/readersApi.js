@@ -25,3 +25,21 @@ export function extendReaderCard(id, payload) {
 export function updateReaderStatus(id, payload) {
   return apiClient.put(`/readers/${encodeURIComponent(id)}/status`, payload);
 }
+
+function buildReaderFilterParams(filters = {}) {
+  const safeFilters = filters || {};
+  const trimmedKeyword = typeof safeFilters.q === 'string' ? safeFilters.q.trim() : '';
+  return {
+    q: trimmedKeyword || undefined,
+    type: safeFilters.type || undefined,
+    status: safeFilters.status || undefined,
+  };
+}
+
+export function exportReaders(filters, { signal } = {}) {
+  const params = buildReaderFilterParams(filters);
+  return apiClient.download(`/readers/export${buildQueryString(params)}`, {
+    fallbackFilename: 'danh-sach-doc-gia.xlsx',
+    signal,
+  });
+}
