@@ -57,6 +57,11 @@ class ApiPermissionMatrixTest extends RealTokenTest {
                             "/api/me/profile",
                             "401 OK OK OK",
                             "{\"fullName\":\"Ma Trận\"}"),
+                    api(HttpMethod.GET, "/api/me/recommendations", "401 OK OK OK"),
+                    api(HttpMethod.GET, "/api/me/notifications", "401 OK OK OK"),
+                    api(HttpMethod.GET, "/api/me/notifications/unread-count", "401 OK OK OK"),
+                    api(HttpMethod.POST, "/api/me/notifications/{id}/read", "401 OK OK OK"),
+                    api(HttpMethod.POST, "/api/me/notifications/read-all", "401 OK OK OK"),
                     api(HttpMethod.GET, "/api/roles", "401 OK 403 403"),
                     api(
                             HttpMethod.POST,
