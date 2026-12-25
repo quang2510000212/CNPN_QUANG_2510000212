@@ -60,14 +60,6 @@ jobs:
       - run: npm test
       - run: npm run build
 
-  docs:
-    name: Truy vết tài liệu
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v7
-      - run: python3 scripts/kiem-tra-truy-vet.py
-
   docker:
     name: Build image Docker
     runs-on: ubuntu-latest

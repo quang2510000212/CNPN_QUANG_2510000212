@@ -4,7 +4,7 @@
 
 ## Trước khi bắt đầu (DoR)
 
-- Ticket có trong [bản đồ ticket](docs/jira-ticket-map.md), đủ tiêu chí chấp nhận và link tài liệu; ticket FE có link Figma.
+- Ticket có trên Jira CQ2, đủ tiêu chí chấp nhận và link tài liệu; ticket FE có link Figma.
 - Sprint chứa ticket đã được start. Sprint chưa start thì không làm.
 - Hợp đồng API liên quan đã chốt.
 
@@ -18,7 +18,7 @@
    git switch --no-track -c feature/<MÃ-JIRA>-mo-ta-ngan origin/develop
    ```
 
-3. Viết code theo [chuẩn viết code](docs/coding-standards.md). Chỉ sửa phần thuộc ticket.
+3. Viết code theo [chuẩn viết code](https://hutech-team-zrrxvogn.atlassian.net/wiki/spaces/SD/pages/3113161). Chỉ sửa phần thuộc ticket.
 4. Commit bắt đầu bằng mã Jira: `<MÃ-JIRA> Thêm API tra cứu sách`.
 5. Chạy kiểm tra trên máy (bảng dưới). Lỗi thì không tạo PR.
 6. Push nhánh, tạo PR vào `develop`, tiêu đề bắt đầu bằng mã Jira, điền đủ mẫu mô tả.
@@ -36,7 +36,6 @@
 |---|---|
 | Backend | `mvn -B verify` trong `backend/`, `JAVA_HOME` trỏ tới JDK 21, Docker đang chạy |
 | Frontend | `npm run lint`, `npm run format:check`, `npm test`, `npm run build` trong `frontend/` |
-| Tài liệu | `python scripts/kiem-tra-truy-vet.py` |
 
 GitHub Actions chạy lại các lệnh trên và build image Docker cho mỗi PR ([ci.yml](.github/workflows/ci.yml)).
 
