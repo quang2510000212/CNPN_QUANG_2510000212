@@ -119,7 +119,7 @@ describe('AccountPage và định dạng hồ sơ (FR-03, FR-23)', () => {
     });
 
     expect(screen.getByRole('tab', { name: 'Hồ sơ' })).toBeInTheDocument();
-    expect(screen.queryByRole('tab', { name: 'Thông báo' })).not.toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Thông báo' })).toBeInTheDocument();
 
     // Chỉ có đúng 2 ô nhập là Họ tên và Số điện thoại; các trường khác chỉ đọc.
     expect(screen.getAllByRole('textbox')).toHaveLength(2);
