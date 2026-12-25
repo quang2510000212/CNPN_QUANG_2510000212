@@ -23,6 +23,7 @@ vi.mock('../api/reportsApi', () => ({
   fetchLoansByMonth: vi.fn(),
   fetchCategoryShare: vi.fn(),
   fetchTopBooks: vi.fn(),
+  downloadReport: vi.fn(),
 }));
 
 function renderReportsRoute(permissions = ['REPORT_VIEW']) {
@@ -132,8 +133,8 @@ describe('ReportsPage (FR-37, SCR-14)', () => {
     vi.restoreAllMocks();
   });
 
-  // FR-05, FR-37, SCR-14: thiếu quyền REPORT_VIEW bị chặn 403 không gọi API dashboard; người có quyền chỉ thấy tab Tổng quan, đủ 6 thẻ số và tiền phạt định dạng VND.
-  it('FR-37: chặn thiếu quyền 403, chỉ hiện tab Tổng quan và đủ 6 thẻ số với tiền phạt định dạng VND', async () => {
+  // FR-05, FR-37, FR-38, SCR-14: thiếu quyền REPORT_VIEW bị chặn 403 không gọi API dashboard; người có quyền thấy đủ hai tab Tổng quan và Xuất báo cáo, đủ 6 thẻ số và tiền phạt định dạng VND.
+  it('FR-37: chặn thiếu quyền 403, hiện đủ 2 tab và 6 thẻ số với tiền phạt định dạng VND', async () => {
     mockAllDashboardSuccess();
 
     const { unmount } = renderReportsRoute(['BOOK_VIEW']);
@@ -147,8 +148,10 @@ describe('ReportsPage (FR-37, SCR-14)', () => {
     renderReportsRoute(['REPORT_VIEW']);
 
     expect(screen.getByRole('heading', { name: 'Dashboard và báo cáo' })).toBeInTheDocument();
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Tổng quan']);
-    expect(screen.queryByRole('tab', { name: 'Xuất báo cáo' })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      'Tổng quan',
+      'Xuất báo cáo',
+    ]);
 
     const summarySection = screen.getByRole('region', { name: 'Chỉ số tổng quan' });
     await waitFor(() => {

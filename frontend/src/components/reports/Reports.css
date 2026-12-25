@@ -160,6 +160,75 @@
   white-space: nowrap;
 }
 
+.reports-export-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-md);
+  align-items: stretch;
+}
+
+.reports-export-section {
+  min-width: 0;
+  display: flex;
+}
+
+.reports-export-card {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.reports-export-card > .ant-card-body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.reports-export-body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.reports-export-description.ant-typography {
+  margin-bottom: 0;
+}
+
+.reports-export-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.reports-export-label {
+  font-size: 14px;
+  font-weight: var(--font-weight-strong);
+  color: var(--color-text);
+}
+
+.reports-export-range {
+  width: 100%;
+}
+
+.reports-export-alert {
+  margin-top: 0;
+}
+
+.reports-export-error-list {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.reports-export-actions {
+  margin-top: auto;
+  padding-top: var(--space-xs);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
 @media (max-width: 1199px) {
   .reports-summary-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -171,7 +240,8 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .reports-charts-grid {
+  .reports-charts-grid,
+  .reports-export-grid {
     grid-template-columns: 1fr;
   }
 }
