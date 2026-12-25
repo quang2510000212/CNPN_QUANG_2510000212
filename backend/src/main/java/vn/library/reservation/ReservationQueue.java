@@ -80,6 +80,36 @@ public class ReservationQueue {
         return assigned;
     }
 
+    /** Bản sao đang giữ cho độc giả này mà còn trong hạn giữ; chỉ họ mượn được (FR-26). */
+    public Set<Long> copiesHeldFor(long readerId) {
+        return Set.copyOf(
+                jdbc.sql(
+                                "SELECT copy_id FROM reservation WHERE reader_id = ?"
+                                        + " AND status = 'READY' AND hold_until >= ?")
+                        .params(readerId, LocalDate.now(clock))
+                        .query(Long.class)
+                        .list());
+    }
+
+    /** Lượt giữ sách đã hoàn tất: đầu sách nào, đang giữ bản nào. */
+    public record Fulfilled(long bookId, long copyId) {}
+
+    /**
+     * Độc giả vừa mượn các đầu sách này: lượt đang giữ sách của họ cho các đầu sách đó hoàn tất, dù
+     * mượn đúng bản đang giữ hay bản khác (FR-26). Nơi gọi trả bản không được mượn về hàng đợi.
+     */
+    public List<Fulfilled> fulfil(long readerId, Collection<Long> bookIds) {
+        return jdbc.sql(
+                        "UPDATE reservation SET status = 'FULFILLED', updated_at = now()"
+                                + " WHERE reader_id = :readerId AND status = 'READY'"
+                                + " AND book_id = ANY(CAST(:ids AS bigint[]))"
+                                + " RETURNING book_id, copy_id")
+                .param("readerId", readerId)
+                .param("ids", bookIds.toArray(Long[]::new))
+                .query((rs, row) -> new Fulfilled(rs.getLong("book_id"), rs.getLong("copy_id")))
+                .list();
+    }
+
     private record Next(long readerId, String bookTitle) {}
 
     private Optional<Next> readyFirstWaiting(long bookId, long copyId, LocalDate holdUntil) {

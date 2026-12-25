@@ -79,10 +79,12 @@ public class BorrowRules {
 
     /**
      * Mọi lý do không được gia hạn một lượt mượn (FR-33, FR-32). Không truy vấn: người gọi đọc độc
-     * giả và quy định một lần rồi hỏi cho từng lượt. Sách khác quá hạn không chặn.
+     * giả, quy định và hàng đợi một lần rồi hỏi cho từng lượt. Sách khác quá hạn không chặn.
+     *
+     * @param hasWaiting đầu sách của lượt này còn người đang chờ
      */
     public List<BlockReason> renewReasons(
-            Borrower borrower, LoanItemResponse item, LoanRules rules) {
+            Borrower borrower, LoanItemResponse item, LoanRules rules, boolean hasWaiting) {
         List<BlockReason> reasons = cardReasons(borrower);
         if (item.returnedAt() != null) {
             reasons.add(BlockReason.ITEM_RETURNED);
@@ -92,7 +94,10 @@ public class BorrowRules {
         if (item.renewalCount() >= rules.maxRenewals()) {
             reasons.add(BlockReason.MAX_RENEWALS_REACHED);
         }
-        // BOOK_HAS_WAITING_RESERVATION: có đặt trước ở Sprint 4.
+        // Sách đã trả thì chuyện ai đang chờ không còn liên quan tới lượt này.
+        if (hasWaiting && item.returnedAt() == null) {
+            reasons.add(BlockReason.BOOK_HAS_WAITING_RESERVATION);
+        }
         return reasons;
     }
 

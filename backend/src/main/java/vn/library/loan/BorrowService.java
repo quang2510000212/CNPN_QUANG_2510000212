@@ -23,6 +23,7 @@ import vn.library.catalog.CopyStatus;
 import vn.library.common.BusinessException;
 import vn.library.common.ErrorResponse;
 import vn.library.reader.ReaderRef;
+import vn.library.reservation.ReservationQueue;
 
 /** Lập phiếu mượn (FR-26). Khóa độc giả → đầu sách → bản sao (NFR-10). */
 @Service
@@ -35,6 +36,7 @@ class BorrowService {
     private final LoanRulesRepository loanRules;
     private final CopyCirculation copies;
     private final LoanItemQuery loanItems;
+    private final ReservationQueue reservations;
     private final AuditLogService auditLog;
     private final JdbcClient jdbc;
     private final Clock clock;
@@ -45,6 +47,7 @@ class BorrowService {
             LoanRulesRepository loanRules,
             CopyCirculation copies,
             LoanItemQuery loanItems,
+            ReservationQueue reservations,
             AuditLogService auditLog,
             JdbcClient jdbc,
             Clock clock) {
@@ -53,6 +56,7 @@ class BorrowService {
         this.loanRules = loanRules;
         this.copies = copies;
         this.loanItems = loanItems;
+        this.reservations = reservations;
         this.auditLog = auditLog;
         this.jdbc = jdbc;
         this.clock = clock;
@@ -71,7 +75,7 @@ class BorrowService {
         Borrower borrower = borrowers.get(readerId);
         LoanRules rules = loanRules.current();
         rejectIneligible(borrowRules.borrowReasons(borrower, rules, barcodes.size()));
-        List<CirculationCopy> wanted = lockAvailable(barcodes);
+        List<CirculationCopy> wanted = lockAvailable(barcodes, readerId);
 
         LocalDate today = LocalDate.now(clock);
         LocalDate dueDate = today.plusDays(rules.loanDays());
@@ -79,7 +83,7 @@ class BorrowService {
         for (int i = 0; i < wanted.size(); i++) {
             insertItem(loanId, wanted.get(i), dueDate, i);
         }
-        copies.markBorrowed(wanted.stream().map(CirculationCopy::id).toList());
+        markBorrowed(readerId, wanted);
         auditLog.record(
                 AuditAction.BORROW,
                 "LOAN",
@@ -131,11 +135,30 @@ class BorrowService {
                         .toList());
     }
 
-    /** Trả các bản sao theo đúng thứ tự mã vạch gửi lên. */
-    private List<CirculationCopy> lockAvailable(List<String> barcodes) {
+    /** Hoàn tất đặt trước của độc giả cho các đầu sách vừa mượn (FR-26). */
+    private void markBorrowed(long readerId, List<CirculationCopy> borrowed) {
+        Set<Long> copyIds = borrowed.stream().map(CirculationCopy::id).collect(Collectors.toSet());
+        copies.markBorrowed(copyIds);
+        Set<Long> bookIds =
+                borrowed.stream().map(CirculationCopy::bookId).collect(Collectors.toSet());
+        for (ReservationQueue.Fulfilled hold : reservations.fulfil(readerId, bookIds)) {
+            // Bản đang giữ nằm trong chính phiếu này thì đã cho mượn, không chuyển cho ai.
+            if (!copyIds.contains(hold.copyId())) {
+                copies.release(hold.bookId(), List.of(hold.copyId()));
+            }
+        }
+    }
+
+    /**
+     * Trả các bản sao theo đúng thứ tự mã vạch gửi lên. Mượn được bản đang sẵn sàng và bản đang giữ
+     * cho chính độc giả này.
+     */
+    private List<CirculationCopy> lockAvailable(List<String> barcodes, long readerId) {
         Map<String, CirculationCopy> found =
                 copies.lockByBarcodes(barcodes).stream()
                         .collect(Collectors.toMap(CirculationCopy::barcode, Function.identity()));
+        // Đọc sau khi đã khóa đầu sách: lượt giữ vừa bị hủy hay hết hạn thì không còn ở đây.
+        Set<Long> held = reservations.copiesHeldFor(readerId);
         List<CirculationCopy> wanted = new ArrayList<>();
         List<ErrorResponse.FieldDetail> errors = new ArrayList<>();
         for (int i = 0; i < barcodes.size(); i++) {
@@ -143,8 +166,8 @@ class BorrowService {
             CirculationCopy copy = found.get(barcode);
             if (copy == null) {
                 errors.add(detail(i, COPY_NOT_AVAILABLE, "Không có bản sao mã " + barcode));
-            } else if (copy.status() != CopyStatus.AVAILABLE) {
-                // Bản RESERVED cho người đang được giữ: chưa có đặt trước (Sprint 4).
+            } else if (copy.status() != CopyStatus.AVAILABLE
+                    && !(copy.status() == CopyStatus.RESERVED && held.contains(copy.id()))) {
                 errors.add(notAvailable(i, barcode));
             } else {
                 wanted.add(copy);
