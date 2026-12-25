@@ -121,6 +121,14 @@ class CopyRepository {
                 .update();
     }
 
+    void markReserved(Collection<Long> ids) {
+        jdbc.sql(
+                        "UPDATE book_copy SET status = 'RESERVED', updated_at = now()"
+                                + " WHERE id = ANY(CAST(:ids AS bigint[]))")
+                .param("ids", ids.toArray(Long[]::new))
+                .update();
+    }
+
     void delete(long id) {
         jdbc.sql("DELETE FROM book_copy WHERE id = :id").param("id", id).update();
     }

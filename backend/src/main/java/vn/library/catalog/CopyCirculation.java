@@ -23,6 +23,33 @@ public class CopyCirculation {
         this.availability = availability;
     }
 
+    /** Khóa đầu sách khi chỉ đổi đặt trước hoặc lượt mượn; false nếu không có. */
+    public boolean lockBook(long bookId) {
+        return jdbc.sql("SELECT id FROM book WHERE id = ? FOR UPDATE")
+                .param(bookId)
+                .query(Long.class)
+                .optional()
+                .isPresent();
+    }
+
+    /**
+     * Thôi giữ các bản sao (đặt trước bị hủy, hết hạn, hoặc người giữ mượn bản khác): sang người
+     * chờ kế tiếp, không còn ai thì {@code AVAILABLE}. Nơi gọi đã khóa đầu sách.
+     */
+    public void release(long bookId, Collection<Long> copyIds) {
+        List<Long> freed =
+                jdbc.sql(
+                                "UPDATE book_copy SET status = 'AVAILABLE', updated_at = now()"
+                                        + " WHERE id = ANY(CAST(:ids AS bigint[]))"
+                                        + " AND status = 'RESERVED' RETURNING id")
+                        .param("ids", copyIds.toArray(Long[]::new))
+                        .query(Long.class)
+                        .list();
+        if (!freed.isEmpty()) {
+            availability.becameAvailable(bookId, freed);
+        }
+    }
+
     /** Khóa các bản sao theo mã vạch; mã vạch không có thì không nằm trong kết quả. */
     public List<CirculationCopy> lockByBarcodes(Collection<String> barcodes) {
         return lock(

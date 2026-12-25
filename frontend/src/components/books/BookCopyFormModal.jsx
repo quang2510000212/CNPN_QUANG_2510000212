@@ -96,7 +96,12 @@ export function BookCopyFormModal({ editingCopy = null, onSubmit, onCancel }) {
             : 'Đã cập nhật bản sao.',
         );
       } else {
-        message.success('Đã thêm bản sao mới.');
+        const wasReservedByQueue = result?.status === COPY_STATUS.RESERVED;
+        message.success(
+          wasReservedByQueue
+            ? 'Đã thêm bản sao mới. Bản sao đã được giữ cho người đặt trước.'
+            : 'Đã thêm bản sao mới.',
+        );
       }
       onCancel();
     } catch (error) {

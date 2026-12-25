@@ -8,6 +8,7 @@ import { ApiErrorState } from '../components/ApiErrorState';
 import { BookCard } from '../components/BookCard';
 import { EmptyState } from '../components/EmptyState';
 import { LoadingState } from '../components/LoadingState';
+import { RecommendedBooksSection } from '../components/RecommendedBooksSection';
 import { useBooks } from '../hooks/useBooks';
 import './HomePage.css';
 
@@ -79,6 +80,8 @@ export function HomePage() {
           </Space.Compact>
         </form>
       </section>
+
+      <RecommendedBooksSection />
 
       <section aria-labelledby="home-new-books-title">
         <div className="home-section-header">

@@ -7,9 +7,13 @@ public enum BlockReason {
     UNPAID_FINE("Còn khoản phạt chưa đóng"),
     HAS_OVERDUE_LOAN("Đang giữ sách quá hạn"),
     MAX_BOOKS_REACHED("Đã đạt hoặc sẽ vượt số sách tối đa"),
+    BOOK_AVAILABLE("Sách còn bản sẵn sàng, không cần đặt trước"),
+    ALREADY_RESERVED("Đã đặt trước sách này"),
+    ALREADY_BORROWING("Đang mượn sách này"),
     ITEM_RETURNED("Sách đã trả"),
     ITEM_OVERDUE("Sách đã quá hạn"),
-    MAX_RENEWALS_REACHED("Đã hết số lần gia hạn");
+    MAX_RENEWALS_REACHED("Đã hết số lần gia hạn"),
+    BOOK_HAS_WAITING_RESERVATION("Có người đang chờ sách này");
 
     private final String message;
 

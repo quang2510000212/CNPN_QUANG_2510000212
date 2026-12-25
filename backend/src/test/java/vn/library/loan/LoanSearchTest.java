@@ -131,7 +131,7 @@ class LoanSearchTest extends LoanTestSupport {
         getJson("/api/loans/999999999", librarian).andExpect(status().isNotFound());
     }
 
-    // FR-27: đặt trước làm ở Sprint 4, trước mắt là trang rỗng cho mọi trạng thái hợp lệ.
+    // FR-27: chưa có ai đặt trước thì trang rỗng cho mọi trạng thái hợp lệ.
     @ParameterizedTest
     @ValueSource(strings = {"", "?status=WAITING", "?status=READY&page=3&size=5"})
     void reservationsAreAnEmptyPage(String query) throws Exception {

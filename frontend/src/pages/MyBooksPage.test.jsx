@@ -14,10 +14,12 @@ import { App as AntdApp, ConfigProvider, Grid } from 'antd';
 import viVN from 'antd/locale/vi_VN';
 import { ApiError } from '../api/apiClient';
 import { fetchMyFines, fetchMyLoanItems, renewMyLoanItem } from '../api/myLoansApi';
+import { cancelMyReservation, fetchMyReservations } from '../api/reservationsApi';
 import { GUEST_AUTH_STATE } from '../auth/authContext';
 import { AuthProvider } from '../auth/AuthProvider';
 import { ProtectedRoute } from '../components/ProtectedRoute';
 import { useMyLoanItems } from '../hooks/useMyLoanItems';
+import { useMyReservations } from '../hooks/useMyReservations';
 import { appTheme } from '../theme/themeConfig';
 import { MyBooksPage } from './MyBooksPage';
 
@@ -25,6 +27,11 @@ vi.mock('../api/myLoansApi', () => ({
   fetchMyLoanItems: vi.fn(),
   fetchMyFines: vi.fn(),
   renewMyLoanItem: vi.fn(),
+}));
+
+vi.mock('../api/reservationsApi', () => ({
+  fetchMyReservations: vi.fn(),
+  cancelMyReservation: vi.fn(),
 }));
 
 function renderMyBooksRoute(permissions = ['LOAN_VIEW_OWN']) {
@@ -158,6 +165,51 @@ const FINE_PAID = {
   paidBy: 'thuthu01',
 };
 
+const RESERVATION_WAITING = {
+  id: 301,
+  book: { id: 40, title: 'Kiến Trúc Vi Dịch Vụ' },
+  queuePosition: 2,
+  status: 'WAITING',
+  holdUntil: null,
+  createdAt: '2027-01-14T18:30:05Z',
+};
+
+const RESERVATION_READY = {
+  id: 302,
+  book: { id: 41, title: 'Lập Trình Hệ Thống' },
+  queuePosition: 1,
+  status: 'READY',
+  holdUntil: '2027-01-20',
+  createdAt: '2027-01-12T09:00:00+07:00',
+};
+
+const RESERVATION_FULFILLED = {
+  id: 303,
+  book: { id: 42, title: 'Trí Tuệ Nhân Tạo' },
+  queuePosition: null,
+  status: 'FULFILLED',
+  holdUntil: '2027-01-10',
+  createdAt: '2027-01-05T08:00:00+07:00',
+};
+
+const RESERVATION_CANCELLED = {
+  id: 304,
+  book: { id: 43, title: 'An Toàn Thông Tin' },
+  queuePosition: null,
+  status: 'CANCELLED',
+  holdUntil: null,
+  createdAt: '2027-01-04T08:00:00+07:00',
+};
+
+const RESERVATION_EXPIRED = {
+  id: 305,
+  book: { id: 44, title: 'Kỹ Thuật Biên Dịch' },
+  queuePosition: null,
+  status: 'EXPIRED',
+  holdUntil: '2027-01-09',
+  createdAt: '2027-01-03T08:00:00+07:00',
+};
+
 describe('MyBooksPage (FR-32, SCR-06)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -167,8 +219,8 @@ describe('MyBooksPage (FR-32, SCR-06)', () => {
     vi.restoreAllMocks();
   });
 
-  // FR-05, FR-32, FR-33, SCR-06: thiếu quyền LOAN_VIEW_OWN phải bị chặn 403 không gọi API; chỉ có LOAN_VIEW_OWN thì thấy đúng 3 tab theo thứ tự, không có Đặt trước và ẩn nút Gia hạn.
-  it('FR-32: chặn thiếu quyền 403 và hiện đúng 3 tab, không có Đặt trước', async () => {
+  // FR-05, FR-30, FR-32, FR-33, SCR-06: thiếu quyền LOAN_VIEW_OWN bị chặn 403 không gọi API; thiếu RESERVATION_OWN thì ẩn tab Đặt trước (chỉ còn 3 tab) và không gọi API đặt trước.
+  it('FR-32: chặn thiếu quyền 403 và ẩn tab Đặt trước khi thiếu RESERVATION_OWN', async () => {
     fetchMyLoanItems.mockResolvedValue({
       items: [OPEN_ITEM_NORMAL],
       page: 0,
@@ -181,6 +233,7 @@ describe('MyBooksPage (FR-32, SCR-06)', () => {
     expect(screen.getByText('403')).toBeInTheDocument();
     expect(fetchMyLoanItems).not.toHaveBeenCalled();
     expect(fetchMyFines).not.toHaveBeenCalled();
+    expect(fetchMyReservations).not.toHaveBeenCalled();
     unmount();
 
     renderMyBooksRoute(['LOAN_VIEW_OWN']);
@@ -197,6 +250,7 @@ describe('MyBooksPage (FR-32, SCR-06)', () => {
       expect(screen.getByText('Mạng máy tính')).toBeInTheDocument();
     });
     expect(screen.queryByRole('button', { name: /Gia hạn/i })).not.toBeInTheDocument();
+    expect(fetchMyReservations).not.toHaveBeenCalled();
   });
 
   // FR-32, SCR-06: tình trạng sách đang mượn phải lấy trực tiếp từ daysRemaining của server để tránh lệch múi giờ hoặc giờ máy khách.
@@ -1011,5 +1065,543 @@ describe('MyBooksPage (FR-32, SCR-06)', () => {
     });
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(screen.queryByText(forbiddenMessage)).not.toBeInTheDocument();
+  });
+
+  // FR-05, FR-30, SCR-06: có quyền RESERVATION_OWN phải hiện tab "Đặt trước" giữa "Lịch sử" và "Phạt" và chỉ tải API khi người dùng mở tab.
+  it('FR-30: có RESERVATION_OWN hiện tab Đặt trước đúng thứ tự và tải khi mở tab', async () => {
+    const user = userEvent.setup({ delay: null });
+    fetchMyLoanItems.mockResolvedValue({
+      items: [],
+      page: 0,
+      size: 20,
+      totalItems: 0,
+      totalPages: 0,
+    });
+    fetchMyReservations.mockResolvedValue({
+      items: [RESERVATION_WAITING],
+      page: 0,
+      size: 20,
+      totalItems: 1,
+      totalPages: 1,
+    });
+
+    renderMyBooksRoute(['LOAN_VIEW_OWN', 'RESERVATION_OWN']);
+
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      'Đang mượn',
+      'Lịch sử',
+      'Đặt trước',
+      'Phạt',
+    ]);
+    await waitFor(() => {
+      expect(screen.getByText('Bạn chưa mượn cuốn sách nào')).toBeInTheDocument();
+    });
+    expect(fetchMyReservations).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('tab', { name: 'Đặt trước' }));
+
+    const reservationsPanel = screen.getByRole('tabpanel', { name: 'Đặt trước' });
+    await waitFor(() => {
+      expect(within(reservationsPanel).getByText('Kiến Trúc Vi Dịch Vụ')).toBeInTheDocument();
+    });
+    expect(fetchMyReservations).toHaveBeenCalledWith(
+      { page: 0, size: 20 },
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
+  });
+
+  // FR-30, SCR-06: tab Đặt trước hiển thị đúng vị trí hàng đợi (chỉ khi WAITING), hạn nhận "Nhận trước hết ngày dd/MM/yyyy" (chỉ khi READY), ngày đặt và chỉ cho hủy khi WAITING hoặc READY.
+  it('FR-30: đủ 5 trạng thái, queuePosition khi WAITING và hạn nhận khi READY', async () => {
+    const user = userEvent.setup({ delay: null });
+    fetchMyLoanItems.mockResolvedValue({
+      items: [],
+      page: 0,
+      size: 20,
+      totalItems: 0,
+      totalPages: 0,
+    });
+    fetchMyReservations.mockResolvedValue({
+      items: [
+        RESERVATION_WAITING,
+        RESERVATION_READY,
+        RESERVATION_FULFILLED,
+        RESERVATION_CANCELLED,
+        RESERVATION_EXPIRED,
+      ],
+      page: 0,
+      size: 20,
+      totalItems: 5,
+      totalPages: 1,
+    });
+
+    renderMyBooksRoute(['LOAN_VIEW_OWN', 'RESERVATION_OWN']);
+    await user.click(screen.getByRole('tab', { name: 'Đặt trước' }));
+
+    const reservationsPanel = screen.getByRole('tabpanel', { name: 'Đặt trước' });
+    await waitFor(() => {
+      expect(within(reservationsPanel).getByText('Kiến Trúc Vi Dịch Vụ')).toBeInTheDocument();
+    });
+
+    const waitingRow = within(reservationsPanel).getByText('Kiến Trúc Vi Dịch Vụ').closest('tr');
+    expect(within(waitingRow).getByText('2')).toBeInTheDocument();
+    expect(within(waitingRow).getByText('Đang chờ')).toBeInTheDocument();
+    expect(within(waitingRow).getByText('15/01/2027')).toBeInTheDocument();
+    expect(within(waitingRow).queryByText(/Nhận trước hết ngày/)).not.toBeInTheDocument();
+    expect(
+      within(waitingRow).getByRole('button', { name: 'Hủy đặt trước Kiến Trúc Vi Dịch Vụ' }),
+    ).toBeEnabled();
+
+    const readyRow = within(reservationsPanel).getByText('Lập Trình Hệ Thống').closest('tr');
+    expect(within(readyRow).queryByText('1')).not.toBeInTheDocument();
+    expect(within(readyRow).getByText('—')).toBeInTheDocument();
+    expect(within(readyRow).getByText('Sẵn sàng')).toBeInTheDocument();
+    expect(within(readyRow).getByText('Nhận trước hết ngày 20/01/2027')).toBeInTheDocument();
+    expect(within(readyRow).getByText('12/01/2027')).toBeInTheDocument();
+    expect(
+      within(readyRow).getByRole('button', { name: 'Hủy đặt trước Lập Trình Hệ Thống' }),
+    ).toBeEnabled();
+
+    const fulfilledRow = within(reservationsPanel).getByText('Trí Tuệ Nhân Tạo').closest('tr');
+    expect(within(fulfilledRow).getByText('Đã nhận')).toBeInTheDocument();
+    expect(within(fulfilledRow).queryByText(/Nhận trước hết ngày/)).not.toBeInTheDocument();
+    expect(within(fulfilledRow).queryByRole('button')).not.toBeInTheDocument();
+
+    const cancelledRow = within(reservationsPanel).getByText('An Toàn Thông Tin').closest('tr');
+    expect(within(cancelledRow).getByText('Đã hủy')).toBeInTheDocument();
+    expect(within(cancelledRow).queryByRole('button')).not.toBeInTheDocument();
+
+    const expiredRow = within(reservationsPanel).getByText('Kỹ Thuật Biên Dịch').closest('tr');
+    expect(within(expiredRow).getByText('Hết hạn')).toBeInTheDocument();
+    expect(within(expiredRow).queryByText(/Nhận trước hết ngày/)).not.toBeInTheDocument();
+    expect(within(expiredRow).queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  // FR-30, SCR-06: hủy đặt trước không thể hoàn tác nên phải xác nhận Popconfirm, chặn bấm hai lần, báo "Đã hủy đặt trước" và tải lại danh sách.
+  it('FR-30: hủy có xác nhận Popconfirm, chặn bấm hai lần, báo và tải lại', async () => {
+    const user = userEvent.setup({ delay: null });
+    let resolveCancel;
+    let resolveReload;
+
+    fetchMyLoanItems.mockResolvedValue({
+      items: [],
+      page: 0,
+      size: 20,
+      totalItems: 0,
+      totalPages: 0,
+    });
+    fetchMyReservations
+      .mockResolvedValueOnce({
+        items: [RESERVATION_WAITING],
+        page: 0,
+        size: 20,
+        totalItems: 1,
+        totalPages: 1,
+      })
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveReload = resolve;
+          }),
+      );
+    cancelMyReservation.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveCancel = resolve;
+        }),
+    );
+
+    renderMyBooksRoute(['LOAN_VIEW_OWN', 'RESERVATION_OWN']);
+    await user.click(screen.getByRole('tab', { name: 'Đặt trước' }));
+
+    const reservationsPanel = screen.getByRole('tabpanel', { name: 'Đặt trước' });
+    const cancelButton = await within(reservationsPanel).findByRole('button', {
+      name: 'Hủy đặt trước Kiến Trúc Vi Dịch Vụ',
+    });
+
+    await user.click(cancelButton);
+    expect(cancelMyReservation).not.toHaveBeenCalled();
+    expect(
+      await screen.findByText('Hủy đặt trước sách "Kiến Trúc Vi Dịch Vụ"?'),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Không' }));
+    expect(cancelMyReservation).not.toHaveBeenCalled();
+
+    await user.click(cancelButton);
+    const confirmButton = await screen.findByRole('button', { name: 'Xác nhận' });
+    fireEvent.click(confirmButton);
+    fireEvent.click(confirmButton);
+
+    expect(cancelMyReservation).toHaveBeenCalledTimes(1);
+    expect(cancelMyReservation).toHaveBeenCalledWith(RESERVATION_WAITING.id);
+
+    await waitFor(() => {
+      expect(cancelButton).toBeDisabled();
+      expect(cancelButton).toHaveClass('ant-btn-loading');
+    });
+
+    await act(async () => {
+      resolveCancel({ ...RESERVATION_WAITING, status: 'CANCELLED', queuePosition: null });
+    });
+
+    expect(await screen.findByText('Đã hủy đặt trước')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(fetchMyReservations).toHaveBeenCalledTimes(2);
+      expect(resolveReload).toBeTypeOf('function');
+    });
+    expect(cancelButton).toBeDisabled();
+
+    await act(async () => {
+      resolveReload({
+        items: [{ ...RESERVATION_WAITING, status: 'CANCELLED', queuePosition: null }],
+        page: 0,
+        size: 20,
+        totalItems: 1,
+        totalPages: 1,
+      });
+    });
+
+    await waitFor(() => {
+      expect(within(reservationsPanel).getByText('Đã hủy')).toBeInTheDocument();
+    });
+    expect(
+      within(reservationsPanel).queryByRole('button', {
+        name: 'Hủy đặt trước Kiến Trúc Vi Dịch Vụ',
+      }),
+    ).not.toBeInTheDocument();
+  });
+
+  // FR-30, FR-04, SCR-06: lỗi RESERVATION_NOT_ACTIVE phải hiện nguyên văn message cùng mọi errors và tải lại danh sách; lỗi 403 khi ghi không báo trùng.
+  it('FR-30: RESERVATION_NOT_ACTIVE hiện đủ lỗi rồi tải lại, 403 không báo trùng', async () => {
+    const user = userEvent.setup({ delay: null });
+
+    fetchMyLoanItems.mockResolvedValue({
+      items: [],
+      page: 0,
+      size: 20,
+      totalItems: 0,
+      totalPages: 0,
+    });
+    fetchMyReservations
+      .mockResolvedValueOnce({
+        items: [RESERVATION_READY],
+        page: 0,
+        size: 20,
+        totalItems: 1,
+        totalPages: 1,
+      })
+      .mockResolvedValueOnce({
+        items: [{ ...RESERVATION_READY, status: 'EXPIRED' }],
+        page: 0,
+        size: 20,
+        totalItems: 1,
+        totalPages: 1,
+      });
+    cancelMyReservation.mockRejectedValueOnce(
+      new ApiError({
+        status: 400,
+        code: 'RESERVATION_NOT_ACTIVE',
+        message: 'Lượt đặt trước không còn hiệu lực',
+        errors: [
+          { field: null, code: 'RESERVATION_NOT_ACTIVE', message: 'Đặt trước đã hết hạn giữ' },
+        ],
+      }),
+    );
+
+    const { unmount } = renderMyBooksRoute(['LOAN_VIEW_OWN', 'RESERVATION_OWN']);
+    await user.click(screen.getByRole('tab', { name: 'Đặt trước' }));
+
+    const reservationsPanel = screen.getByRole('tabpanel', { name: 'Đặt trước' });
+    await user.click(
+      await within(reservationsPanel).findByRole('button', {
+        name: 'Hủy đặt trước Lập Trình Hệ Thống',
+      }),
+    );
+    await user.click(await screen.findByRole('button', { name: 'Xác nhận' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(within(alert).getByText('Lượt đặt trước không còn hiệu lực')).toBeInTheDocument();
+    expect(within(alert).getByText('Đặt trước đã hết hạn giữ')).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(fetchMyReservations).toHaveBeenCalledTimes(2);
+      expect(within(reservationsPanel).getByText('Hết hạn')).toBeInTheDocument();
+    });
+    unmount();
+
+    vi.clearAllMocks();
+    const forbiddenMessage = 'Bạn không có quyền thực hiện thao tác này.';
+    fetchMyLoanItems.mockResolvedValue({
+      items: [],
+      page: 0,
+      size: 20,
+      totalItems: 0,
+      totalPages: 0,
+    });
+    fetchMyReservations.mockResolvedValue({
+      items: [RESERVATION_WAITING],
+      page: 0,
+      size: 20,
+      totalItems: 1,
+      totalPages: 1,
+    });
+    cancelMyReservation.mockRejectedValueOnce(
+      new ApiError({ status: 403, code: 'FORBIDDEN', message: forbiddenMessage }),
+    );
+
+    renderMyBooksRoute(['LOAN_VIEW_OWN', 'RESERVATION_OWN']);
+    await user.click(screen.getByRole('tab', { name: 'Đặt trước' }));
+    const panel = screen.getByRole('tabpanel', { name: 'Đặt trước' });
+    await user.click(
+      await within(panel).findByRole('button', { name: 'Hủy đặt trước Kiến Trúc Vi Dịch Vụ' }),
+    );
+    await user.click(await screen.findByRole('button', { name: 'Xác nhận' }));
+
+    await waitFor(() => {
+      expect(fetchMyReservations).toHaveBeenCalledTimes(2);
+    });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByText(forbiddenMessage)).not.toBeInTheDocument();
+  });
+
+  // FR-30, SCR-06: khi hủy dòng cuối của trang cuối (server trả trang rỗng mà page > 0) phải tự động chuyển về trang trước để không kẹt ở trang trống.
+  it('FR-30: hủy dòng cuối của trang cuối thì tự chuyển về trang trước', async () => {
+    const user = userEvent.setup({ delay: null });
+
+    fetchMyLoanItems.mockResolvedValue({
+      items: [],
+      page: 0,
+      size: 20,
+      totalItems: 0,
+      totalPages: 0,
+    });
+    fetchMyReservations
+      .mockResolvedValueOnce({
+        items: [RESERVATION_WAITING],
+        page: 0,
+        size: 20,
+        totalItems: 21,
+        totalPages: 2,
+      })
+      .mockResolvedValueOnce({
+        items: [RESERVATION_READY],
+        page: 1,
+        size: 20,
+        totalItems: 21,
+        totalPages: 2,
+      })
+      .mockResolvedValueOnce({
+        items: [],
+        page: 1,
+        size: 20,
+        totalItems: 20,
+        totalPages: 1,
+      })
+      .mockResolvedValueOnce({
+        items: [RESERVATION_WAITING],
+        page: 0,
+        size: 20,
+        totalItems: 20,
+        totalPages: 1,
+      });
+    cancelMyReservation.mockResolvedValueOnce({ ...RESERVATION_READY, status: 'CANCELLED' });
+
+    renderMyBooksRoute(['LOAN_VIEW_OWN', 'RESERVATION_OWN']);
+    await user.click(screen.getByRole('tab', { name: 'Đặt trước' }));
+
+    const reservationsPanel = screen.getByRole('tabpanel', { name: 'Đặt trước' });
+    await waitFor(() => {
+      expect(within(reservationsPanel).getByText('Kiến Trúc Vi Dịch Vụ')).toBeInTheDocument();
+    });
+
+    await user.click(within(reservationsPanel).getByTitle('2'));
+    await waitFor(() => {
+      expect(within(reservationsPanel).getByText('Lập Trình Hệ Thống')).toBeInTheDocument();
+    });
+
+    await user.click(
+      within(reservationsPanel).getByRole('button', { name: 'Hủy đặt trước Lập Trình Hệ Thống' }),
+    );
+    await user.click(await screen.findByRole('button', { name: 'Xác nhận' }));
+
+    expect(await screen.findByText('Đã hủy đặt trước')).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(within(reservationsPanel).getByText('Kiến Trúc Vi Dịch Vụ')).toBeInTheDocument();
+    });
+    expect(fetchMyReservations).toHaveBeenCalledTimes(4);
+    expect(fetchMyReservations).toHaveBeenLastCalledWith(
+      { page: 0, size: 20 },
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
+    expect(
+      within(reservationsPanel).queryByText('Bạn chưa đặt trước cuốn sách nào'),
+    ).not.toBeInTheDocument();
+  });
+
+  // FR-30, NFR-09, SCR-06: tab Đặt trước đủ trạng thái rỗng, lỗi kèm Thử lại, 403 khi tải và bỏ phản hồi cũ về muộn.
+  it('FR-30: đủ trạng thái rỗng, lỗi kèm Thử lại, 403 và bỏ phản hồi cũ về muộn', async () => {
+    const user = userEvent.setup({ delay: null });
+
+    fetchMyLoanItems.mockResolvedValue({
+      items: [],
+      page: 0,
+      size: 20,
+      totalItems: 0,
+      totalPages: 0,
+    });
+    fetchMyReservations
+      .mockRejectedValueOnce(
+        new ApiError({ status: 500, code: 'INTERNAL_ERROR', message: 'Lỗi máy chủ đặt trước' }),
+      )
+      .mockResolvedValueOnce({
+        items: [],
+        page: 0,
+        size: 20,
+        totalItems: 0,
+        totalPages: 0,
+      });
+
+    const { unmount } = renderMyBooksRoute(['LOAN_VIEW_OWN', 'RESERVATION_OWN']);
+    await user.click(screen.getByRole('tab', { name: 'Đặt trước' }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Không tải được danh sách đặt trước')).toBeInTheDocument();
+    });
+    expect(screen.getByText('Lỗi máy chủ đặt trước')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Thử lại' }));
+    await waitFor(() => {
+      expect(screen.getByText('Bạn chưa đặt trước cuốn sách nào')).toBeInTheDocument();
+    });
+    unmount();
+
+    fetchMyReservations.mockRejectedValueOnce(
+      new ApiError({ status: 403, code: 'FORBIDDEN', message: 'Thiếu quyền' }),
+    );
+    const { unmount: unmountForbidden } = renderMyBooksRoute(['LOAN_VIEW_OWN', 'RESERVATION_OWN']);
+    await user.click(screen.getByRole('tab', { name: 'Đặt trước' }));
+    await waitFor(() => {
+      expect(screen.getByText('403')).toBeInTheDocument();
+    });
+    unmountForbidden();
+
+    let resolvePageOne;
+    let resolvePageTwo;
+    fetchMyReservations.mockImplementation(({ page }) => {
+      if (page === 0) {
+        return Promise.resolve({
+          items: [RESERVATION_WAITING],
+          page: 0,
+          size: 20,
+          totalItems: 45,
+          totalPages: 3,
+        });
+      }
+      if (page === 1) {
+        return new Promise((resolve) => {
+          resolvePageOne = resolve;
+        });
+      }
+      return new Promise((resolve) => {
+        resolvePageTwo = resolve;
+      });
+    });
+
+    const { result, rerender } = renderHook(({ page }) => useMyReservations({ page, size: 20 }), {
+      initialProps: { page: 0 },
+    });
+
+    await waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+    });
+    rerender({ page: 1 });
+    await waitFor(() => {
+      expect(resolvePageOne).toBeTypeOf('function');
+    });
+    const pageOneSignal = fetchMyReservations.mock.calls.at(-1)[1].signal;
+
+    rerender({ page: 2 });
+    await waitFor(() => {
+      expect(resolvePageTwo).toBeTypeOf('function');
+    });
+    expect(pageOneSignal.aborted).toBe(true);
+
+    await act(async () => {
+      resolvePageTwo({
+        items: [RESERVATION_READY],
+        page: 2,
+        size: 20,
+        totalItems: 45,
+        totalPages: 3,
+      });
+    });
+    await waitFor(() => {
+      expect(result.current.items[0].id).toBe(RESERVATION_READY.id);
+    });
+
+    await act(async () => {
+      resolvePageOne({
+        items: [RESERVATION_CANCELLED],
+        page: 1,
+        size: 20,
+        totalItems: 45,
+        totalPages: 3,
+      });
+    });
+    expect(result.current.items[0].id).toBe(RESERVATION_READY.id);
+    expect(result.current.page).toBe(2);
+  });
+
+  // FR-30, NFR-08, SCR-06: ở màn hình hẹp 375 px (dưới lg), tab Đặt trước hiển thị mỗi dòng thành một thẻ thay vì bảng.
+  it('FR-30: hiển thị dạng thẻ thay vì bảng ở màn hình di động 375 px', async () => {
+    const user = userEvent.setup({ delay: null });
+    vi.spyOn(Grid, 'useBreakpoint').mockReturnValue({
+      xs: true,
+      sm: false,
+      md: false,
+      lg: false,
+      xl: false,
+      xxl: false,
+    });
+    fetchMyLoanItems.mockResolvedValue({
+      items: [],
+      page: 0,
+      size: 20,
+      totalItems: 0,
+      totalPages: 0,
+    });
+    fetchMyReservations.mockResolvedValue({
+      items: [RESERVATION_WAITING, RESERVATION_READY, RESERVATION_CANCELLED],
+      page: 0,
+      size: 20,
+      totalItems: 3,
+      totalPages: 1,
+    });
+
+    renderMyBooksRoute(['LOAN_VIEW_OWN', 'RESERVATION_OWN']);
+    await user.click(screen.getByRole('tab', { name: 'Đặt trước' }));
+
+    const reservationsPanel = screen.getByRole('tabpanel', { name: 'Đặt trước' });
+    await waitFor(() => {
+      expect(within(reservationsPanel).getByText('Kiến Trúc Vi Dịch Vụ')).toBeInTheDocument();
+    });
+
+    expect(within(reservationsPanel).queryByRole('table')).not.toBeInTheDocument();
+    expect(within(reservationsPanel).getByText('Đang chờ')).toBeInTheDocument();
+    expect(within(reservationsPanel).getByText('Sẵn sàng')).toBeInTheDocument();
+    expect(
+      within(reservationsPanel).getByText('Nhận trước hết ngày 20/01/2027'),
+    ).toBeInTheDocument();
+    expect(within(reservationsPanel).getByText('Đã hủy')).toBeInTheDocument();
+    expect(
+      within(reservationsPanel).getByRole('button', { name: 'Hủy đặt trước Kiến Trúc Vi Dịch Vụ' }),
+    ).toBeEnabled();
+    expect(
+      within(reservationsPanel).getByRole('button', { name: 'Hủy đặt trước Lập Trình Hệ Thống' }),
+    ).toBeEnabled();
+    expect(
+      within(reservationsPanel).queryByRole('button', { name: 'Hủy đặt trước An Toàn Thông Tin' }),
+    ).not.toBeInTheDocument();
   });
 });

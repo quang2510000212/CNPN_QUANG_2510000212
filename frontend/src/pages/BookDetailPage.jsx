@@ -1,9 +1,11 @@
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Button, Col, Descriptions, Row, Space, Tag, Typography } from 'antd';
 import { ArrowLeftOutlined } from '@ant-design/icons';
+import { usePermission } from '../auth/authContext';
 import { ApiErrorState } from '../components/ApiErrorState';
 import { BookCard } from '../components/BookCard';
 import { BookCover } from '../components/BookCover';
+import { ReserveBookAction } from '../components/books/ReserveBookAction';
 import { LoadingState } from '../components/LoadingState';
 import { useBookDetail } from '../hooks/useBookDetail';
 import { formatCurrencyVn } from '../utils/formatters';
@@ -33,7 +35,9 @@ export function BookDetailPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const backTarget = resolveBackTarget(location.state);
-  const { isIdValid, book, similarBooks, isLoading, error, reload } = useBookDetail(id);
+  const canReserveOwn = usePermission('RESERVATION_OWN');
+  const { isIdValid, book, similarBooks, isLoading, error, reload, refreshBook } =
+    useBookDetail(id);
 
   if (!isIdValid || error?.status === 404) {
     return <NotFoundPage />;
@@ -137,6 +141,14 @@ export function BookDetailPage() {
                 {`${availableCopies}/${totalCopies} bản sẵn sàng`}
               </Typography.Text>
             </Space>
+
+            {canReserveOwn ? (
+              <ReserveBookAction
+                bookId={book.id}
+                enabled={!isAvailable}
+                onBookRefresh={refreshBook}
+              />
+            ) : null}
 
             <Descriptions bordered column={DESCRIPTIONS_COLUMN} items={detailItems} />
 
