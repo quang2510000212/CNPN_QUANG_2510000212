@@ -75,7 +75,7 @@ Hợp đồng giữa frontend và backend. Hai bên code theo file này; thiếu
 - Hồ sơ trùng email (CH-07): hồ sơ có cùng email mà chưa gắn tài khoản thì gắn vào tài khoản này, chỉ khi email đã xác minh. Email đã gắn tài khoản khác: `reader` là `null` và `readerIssue` là `EMAIL_IN_USE`; giao diện báo liên hệ thủ thư. Bình thường không có `readerIssue`.
 - `PUT /api/me/profile`: gửi `{ fullName, phone }`, trả `reader`. Không có hồ sơ: 404. Trường khác gửi lên thì bỏ qua.
 - `recommendations`: tham số `limit` (mặc định 8, tối đa 20). Trả mảng thẻ sách (mục 4). Không có hồ sơ độc giả thì trả sách được mượn nhiều.
-- Thông báo: `{ id, type, title, content, createdAt, read }`, mới nhất trước. `unread-count` trả `{ "count": 3 }`.
+- Thông báo: `{ id, type, title, content, createdAt, read }`, mới nhất trước, phân trang như mục 1. `type` là `DUE_SOON`, `OVERDUE`, `RESERVATION_READY` hoặc `SYSTEM`. Đánh dấu đã đọc: 204; thông báo của người khác: 404. `unread-count` trả `{ "count": 3 }`.
 
 ## 3. Vai trò, quyền, người dùng, nhật ký
 
@@ -230,7 +230,7 @@ Hợp đồng giữa frontend và backend. Hai bên code theo file này; thiếu
 - `loan-items?status=OPEN` hoặc `RETURNED`, bỏ trống là tất cả: lượt mượn thêm `daysRemaining` (âm là quá hạn), `renewable`, `renewBlockReasons: [{code, message}]`.
 - `renew` (200): trả lượt mượn với hạn mới. Từ chối: 400 `RENEW_NOT_ALLOWED` kèm mọi lý do.
 - `GET /api/me/fines`: trang khoản phạt (mục 8) thêm trường `totalUnpaid`.
-- `POST /api/me/reservations`: gửi `{ bookId }`. Từ chối: 400 `RESERVE_NOT_ALLOWED` kèm mọi lý do. Trả đặt trước.
+- `POST /api/me/reservations`: gửi `{ bookId }`. Từ chối: 400 `RESERVE_NOT_ALLOWED` kèm mọi lý do. Trả đặt trước, dạng như `GET /api/reservations` (mục 6).
 - `cancel` (200): trả đặt trước. Không còn hiệu lực: 400 `RESERVATION_NOT_ACTIVE`.
 - `reservation-eligibility`: `{ eligible, reasons: [{code, message}], activeReservation }`; `activeReservation` là đặt trước đang có của người này hoặc `null`.
 
@@ -252,7 +252,7 @@ Hợp đồng giữa frontend và backend. Hai bên code theo file này; thiếu
 - `receipt`: PDF, tên file `bien-nhan-{id}.pdf`. Chưa thu: 400 `FINE_NOT_PAID`.
 - `summary`: `{ totalBooks, totalCopies, borrowedCopies, overdueItems, activeReaders, unpaidFineAmount }`. Độc giả hoạt động: thẻ `ACTIVE` và còn hạn.
 - `loans-by-month`: 12 tháng gần nhất, `[{ month: "2027-01", count }]`, tháng không có lượt mượn vẫn có với `count` bằng 0. `top-books`: 10 phần tử `[{ bookId, title, loanCount }]`. `category-share`: `[{ categoryId, name, loanCount }]`, tính theo lượt mượn.
-- `reports/{type}`: `type` là `loans`, `overdue`, `fines`; `format` là `pdf` hoặc `xlsx`; `from`, `to` bắt buộc trừ `overdue`.
+- `reports/{type}`: `type` là `loans`, `overdue`, `fines`; `format` là `pdf` hoặc `xlsx`; `from`, `to` bắt buộc trừ `overdue`, kỳ tối đa 366 ngày. Tên file `bao-cao-{type}.{format}`.
 
 ## 9. Mã lý do nghiệp vụ
 

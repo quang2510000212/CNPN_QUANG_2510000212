@@ -9,7 +9,7 @@
 | Cơ sở dữ liệu | PostgreSQL 16, Flyway |
 | Đăng nhập | Keycloak 26 (OIDC Authorization Code + PKCE) |
 
-Trạng thái: Giai đoạn 3, Sprint 1 (đăng nhập, phân quyền, vai trò).
+Trạng thái: đủ 41 chức năng, đang chờ người dùng nghiệm thu để phát hành v1.0.0.
 
 ## Chạy cả hệ thống
 
@@ -29,5 +29,16 @@ docker compose up -d --build
 - Tài khoản demo và mọi giá trị cấu hình: `.env.example`. Muốn đổi thì chép thành `.env` trước lần chạy đầu.
 - Mật khẩu database và realm Keycloak chỉ được tạo ở lần chạy đầu. Đổi sau đó thì phải chạy `docker compose down -v` (xóa hết dữ liệu) rồi chạy lại.
 - Chạy riêng từng phần khi phát triển: `backend/README.md`, `frontend/README.md`.
+
+## Tài liệu
+
+| Cần | Xem |
+|---|---|
+| Cài đặt, cập nhật, sao lưu, phục hồi | [docs/huong-dan-cai-dat.md](docs/huong-dan-cai-dat.md) |
+| Sử dụng theo từng vai trò | [docs/huong-dan-su-dung.md](docs/huong-dan-su-dung.md) |
+| Yêu cầu, use case, màn hình | [docs/analysis](docs/analysis/00-ma-tran-truy-vet.md) |
+| Kiến trúc, API, quyền | [docs/architecture.md](docs/architecture.md), [docs/api-contract.md](docs/api-contract.md), [docs/permission-matrix.md](docs/permission-matrix.md) |
+| Kế hoạch, kết quả kiểm thử, nghiệm thu | [docs/testing](docs/testing/test-cases.md), [uat.md](docs/testing/uat.md) |
+| Đóng góp code | [CONTRIBUTING.md](CONTRIBUTING.md) |
 
 Jira: [CQ2](https://hutech-team-zrrxvogn.atlassian.net/jira/software/projects/CQ2/summary)
