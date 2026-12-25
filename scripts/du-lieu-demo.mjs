@@ -54,6 +54,7 @@ async function login(username, password) {
       code_verifier: verifier,
     }),
   });
+  if (!token.ok) throw new Error(`Không lấy được token của ${username}: HTTP ${token.status}`);
   return (await token.json()).access_token;
 }
 
@@ -104,15 +105,21 @@ const READERS = [
 const barcode = (book, copy) =>
   `DEMO-${String(book + 1).padStart(2, '0')}-${copy}`;
 
+const PARTIAL_HINT =
+  'Nếu lần chạy trước báo lỗi giữa chừng thì dữ liệu còn thiếu: chạy docker compose down -v' +
+  ' (xóa toàn bộ dữ liệu), dựng lại hệ thống rồi chạy lại script.';
+
 async function main() {
   const staff = await login('thuthu01', env.DEMO_LIBRARIAN_PASSWORD);
   const reader = await login('docgia01', env.DEMO_READER_PASSWORD);
 
   const existing = await api(staff, 'GET', '/books?q=DEMO-ISBN-01');
   if (existing.totalItems > 0) {
-    console.log('Dữ liệu demo đã có, không tạo lại.');
+    console.log(`Dữ liệu demo đã có, không tạo lại. ${PARTIAL_HINT}`);
     return;
   }
+  const me = await api(reader, 'GET', '/me');
+  if (!me.reader) throw new Error(`docgia01 chưa có hồ sơ độc giả (${me.readerIssue}).`);
 
   const lookups = {};
   async function lookup(kind, name) {
@@ -155,7 +162,6 @@ async function main() {
     });
     cards.push(created.cardNumber);
   }
-  const me = await api(reader, 'GET', '/me');
 
   const lend = (cardNumber, ...barcodes) =>
     api(staff, 'POST', '/loans', { cardNumber, barcodes });
