@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.UUID;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -26,8 +27,9 @@ class BookQueryService {
                     "createdAt", "b.created_at",
                     "id", "b.id");
 
-    private static final int DEFAULT_SIMILAR = 8;
-    private static final int MAX_SIMILAR = 20;
+    // Sách tương tự và gợi ý dùng chung khoảng này.
+    private static final int DEFAULT_SUGGESTIONS = 8;
+    private static final int MAX_SUGGESTIONS = 20;
     private static final BookRepository.CopyCount NO_COPIES = new BookRepository.CopyCount(0, 0);
 
     private final BookRepository books;
@@ -82,17 +84,27 @@ class BookQueryService {
      * Sách tương tự (FR-16): {@code limit} mặc định 8, lớn hơn 20 thì cắt về 20, nhỏ hơn 1 là 400.
      */
     List<BookCard> similar(long id, Integer limit) {
-        int count = limit == null ? DEFAULT_SIMILAR : Math.min(limit, MAX_SIMILAR);
+        int count = suggestionCount(limit);
+        if (books.findRow(id).isEmpty()) {
+            throw CatalogErrors.notFound();
+        }
+        return cards(books.findSimilarIds(id, count));
+    }
+
+    /** Gợi ý cho người đang đăng nhập (FR-17); {@code limit} như {@link #similar}. */
+    List<BookCard> recommendations(UUID account, Integer limit) {
+        return cards(books.findRecommendedIds(account, suggestionCount(limit)));
+    }
+
+    private static int suggestionCount(Integer limit) {
+        int count = limit == null ? DEFAULT_SUGGESTIONS : Math.min(limit, MAX_SUGGESTIONS);
         if (count < 1) {
             throw CatalogErrors.invalid(
                     List.of(
                             new ErrorResponse.FieldDetail(
                                     "limit", "Min", "Số sách tối thiểu là 1")));
         }
-        if (books.findRow(id).isEmpty()) {
-            throw CatalogErrors.notFound();
-        }
-        return cards(books.findSimilarIds(id, count));
+        return count;
     }
 
     Optional<BookDetail> detail(long id) {
