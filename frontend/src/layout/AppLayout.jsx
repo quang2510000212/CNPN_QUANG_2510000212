@@ -20,6 +20,7 @@ import { useAuth } from '../auth/authContext';
 import { NotificationBell } from '../components/notifications/NotificationBell';
 import { NotificationsProvider } from '../context/NotificationsProvider';
 import { DESIGN_TOKENS } from '../theme/themeConfig';
+import { getDisplayName } from '../utils/displayName';
 import { filterMenuItems, getOpenGroupKeys, MENU_ITEMS } from './menuConfig';
 import './AppLayout.css';
 
@@ -90,12 +91,7 @@ export function AppLayout({ children }) {
     retryAuth,
     retryAfterAuthLoop,
   } = useAuth();
-  const displayName =
-    account?.reader?.fullName?.trim() ||
-    user?.fullName?.trim() ||
-    account?.fullName?.trim() ||
-    user?.username ||
-    account?.username;
+  const displayName = getDisplayName({ account, user });
 
   const hasBreakpointInfo = Object.keys(screens).length > 0;
   const isDesktop = hasBreakpointInfo ? Boolean(screens.lg) : true;
