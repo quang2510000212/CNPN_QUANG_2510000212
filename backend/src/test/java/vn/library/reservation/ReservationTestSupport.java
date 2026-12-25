@@ -1,12 +1,24 @@
 package vn.library.reservation;
 
+import com.jayway.jsonpath.JsonPath;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import vn.library.loan.LoanTestSupport;
 
 /** Dữ liệu đặt trước cho test. {@link LoanTestSupport} đã dọn bảng {@code reservation}. */
 abstract class ReservationTestSupport extends LoanTestSupport {
+
+    @Autowired private PlatformTransactionManager transactions;
 
     protected long reader(String localPart) {
         return insertReader(localPart, UUID.randomUUID());
@@ -94,6 +106,56 @@ abstract class ReservationTestSupport extends LoanTestSupport {
         return jdbc.queryForList(
                 "SELECT reader_id FROM notification WHERE type = 'RESERVATION_READY' ORDER BY id",
                 Long.class);
+    }
+
+    /**
+     * Giữ khóa đầu sách, gửi lần lượt hai yêu cầu (yêu cầu trước đã dừng ở khóa mới gửi yêu cầu
+     * sau) rồi mới thả: chắc chắn hai giao dịch chồng nhau, và biết ai đến trước. Trả {@code "200"}
+     * hoặc {@code "400 MÃ_LỖI"} theo thứ tự gửi.
+     */
+    protected List<String> whileBookLocked(
+            long bookId, Callable<ResultActions> first, Callable<ResultActions> second)
+            throws Exception {
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            List<Future<String>> calls = new ArrayList<>();
+            new TransactionTemplate(transactions)
+                    .executeWithoutResult(
+                            tx -> {
+                                jdbc.queryForList(
+                                        "SELECT id FROM book WHERE id = ? FOR UPDATE", bookId);
+                                calls.add(pool.submit(() -> outcome(first.call())));
+                                awaitBlocked(1);
+                                calls.add(pool.submit(() -> outcome(second.call())));
+                                awaitBlocked(2);
+                            });
+            return List.of(calls.get(0).get(), calls.get(1).get());
+        } finally {
+            pool.shutdown();
+        }
+    }
+
+    protected static String outcome(ResultActions result) throws Exception {
+        var response = result.andReturn().getResponse();
+        if (response.getStatus() < 300) {
+            return String.valueOf(response.getStatus());
+        }
+        return response.getStatus() + " " + JsonPath.read(response.getContentAsString(), "$.code");
+    }
+
+    protected ResultActions reserve(String token, long bookId) throws Exception {
+        return postJson("/api/me/reservations", token, "{\"bookId\":" + bookId + "}");
+    }
+
+    protected ResultActions cancel(String token, long reservationId) throws Exception {
+        return postJson("/api/me/reservations/" + reservationId + "/cancel", token, null);
+    }
+
+    protected ResultActions giveBack(long loanItemId) throws Exception {
+        return postJson(
+                "/api/returns",
+                librarian,
+                "{\"items\":[{\"loanItemId\":" + loanItemId + ",\"condition\":\"GOOD\"}]}");
     }
 
     /** Bất biến của ERD mục 4: phải đúng sau mọi thao tác, kể cả đồng thời. */
