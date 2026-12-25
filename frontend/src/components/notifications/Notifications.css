@@ -8,7 +8,8 @@
 
 .notification-popover-content {
   width: 360px;
-  max-width: calc(100vw - 32px);
+  /* Trừ thêm 2 bên padding của .ant-popover-inner để tổng khung không vượt 100vw - 16px */
+  max-width: calc(100vw - 16px - var(--space-sm) * 2);
 }
 
 .notification-popover-header {
@@ -175,10 +176,6 @@
 }
 
 @media (max-width: 575px) {
-  .notification-popover-content {
-    max-width: calc(100vw - 24px);
-  }
-
   .notification-tab-header .ant-btn {
     width: 100%;
   }
