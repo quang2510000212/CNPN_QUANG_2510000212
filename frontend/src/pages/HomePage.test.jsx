@@ -18,20 +18,25 @@ function createJsonResponse(data, status = 200) {
   };
 }
 
+const TEST_THEME = { ...appTheme, token: { ...appTheme.token, motion: false } };
+const INITIAL_ENTRIES = ['/'];
+
 function LocationProbe() {
   const location = useLocation();
-  return <div data-testid="current-location">{`${location.pathname}${location.search}`}</div>;
+  return (
+    <div>
+      <div data-testid="current-location">{`${location.pathname}${location.search}`}</div>
+      <div data-testid="location-from">{location.state?.from ?? ''}</div>
+    </div>
+  );
 }
 
-function renderHomePage(authValue = GUEST_AUTH_STATE) {
-  return render(
-    <ConfigProvider
-      locale={viVN}
-      theme={{ ...appTheme, token: { ...appTheme.token, motion: false } }}
-    >
+function HomePageTestTree({ authValue = GUEST_AUTH_STATE }) {
+  return (
+    <ConfigProvider locale={viVN} theme={TEST_THEME}>
       <AntdApp>
         <AuthProvider value={authValue}>
-          <MemoryRouter initialEntries={['/']}>
+          <MemoryRouter initialEntries={INITIAL_ENTRIES}>
             <Routes>
               <Route path="/" element={<HomePage />} />
               <Route path="/tra-cuu" element={<LocationProbe />} />
@@ -40,9 +45,48 @@ function renderHomePage(authValue = GUEST_AUTH_STATE) {
           </MemoryRouter>
         </AuthProvider>
       </AntdApp>
-    </ConfigProvider>,
+    </ConfigProvider>
   );
 }
+
+function renderHomePage(authValue = GUEST_AUTH_STATE) {
+  return render(<HomePageTestTree authValue={authValue} />);
+}
+
+function createSampleBook(id, title) {
+  return {
+    id,
+    isbn: `978-${id}`,
+    title,
+    authors: [{ id, name: `Tác giả ${id}` }],
+    category: { id: 1, name: 'Văn học' },
+    publisher: { id: 1, name: 'Kim Đồng' },
+    publishYear: 2024,
+    coverUrl: null,
+    totalCopies: 3,
+    availableCopies: 1,
+  };
+}
+
+function createRecommendationList(count, prefix = 'Sách gợi ý', startId = 101) {
+  const list = [];
+  for (let index = 0; index < count; index += 1) {
+    list.push(createSampleBook(startId + index, `${prefix} ${index + 1}`));
+  }
+  return list;
+}
+
+const READER_ONE_AUTH = {
+  ...GUEST_AUTH_STATE,
+  isAuthenticated: true,
+  user: { id: 'u-1', username: 'docgia01', fullName: 'Nguyễn An', roles: ['READER'] },
+};
+
+const READER_TWO_AUTH = {
+  ...GUEST_AUTH_STATE,
+  isAuthenticated: true,
+  user: { id: 'u-2', username: 'docgia02', fullName: 'Trần Bình', roles: ['READER'] },
+};
 
 const SAMPLE_NEW_BOOKS = {
   items: [
@@ -85,8 +129,8 @@ describe('HomePage (FR-15, SCR-02)', () => {
     vi.restoreAllMocks();
   });
 
-  // FR-15, SCR-02: trang chủ tải đúng 8 sách mới (createdAt,desc), không hiển thị khối gợi ý FR-17 ở Sprint 2.
-  it('tải khối Sách mới với size=8, sort=createdAt,desc và không có khối Gợi ý cho bạn', async () => {
+  // FR-15, FR-17, SCR-02: khách vào trang chủ chỉ tải 8 sách mới (createdAt,desc), không gọi API gợi ý.
+  it('khách chỉ tải Sách mới (size=8, createdAt,desc) và không gọi API gợi ý', async () => {
     let resolveBooks;
     const fetchMock = vi.fn().mockReturnValue(
       new Promise((resolve) => {
@@ -95,11 +139,7 @@ describe('HomePage (FR-15, SCR-02)', () => {
     );
     globalThis.fetch = fetchMock;
 
-    renderHomePage({
-      ...GUEST_AUTH_STATE,
-      isAuthenticated: true,
-      user: { id: 'u-1', username: 'docgia01', fullName: 'Nguyễn An', roles: ['READER'] },
-    });
+    renderHomePage();
 
     const loadingStatus = screen.getByRole('status', { name: 'Đang tải danh sách sách mới' });
     expect(loadingStatus).toBeInTheDocument();
@@ -191,5 +231,188 @@ describe('HomePage (FR-15, SCR-02)', () => {
     await waitFor(() => {
       expect(screen.getByText('403')).toBeInTheDocument();
     });
+  });
+
+  // FR-17, SCR-02: người đã đăng nhập thấy khối "Gợi ý cho bạn" (tối đa 8 thẻ, limit=8) đặt trên "Sách mới"; ẩn khi đang tải.
+  it('hiển thị khối Gợi ý cho bạn trên Sách mới với limit=8 khi đã đăng nhập', async () => {
+    const user = userEvent.setup();
+    let resolveRecommendations;
+    const nineRecommendations = createRecommendationList(9);
+
+    const fetchMock = vi.fn((url) => {
+      if (url.startsWith('/api/books')) {
+        return Promise.resolve(createJsonResponse(SAMPLE_NEW_BOOKS));
+      }
+      if (url.startsWith('/api/me/recommendations')) {
+        return new Promise((resolve) => {
+          resolveRecommendations = resolve;
+        });
+      }
+      return Promise.reject(new Error(`Unexpected URL: ${url}`));
+    });
+    globalThis.fetch = fetchMock;
+
+    renderHomePage(READER_ONE_AUTH);
+
+    await waitFor(() => {
+      expect(screen.getByText('Dế Mèn Phiêu Lưu Ký')).toBeInTheDocument();
+      expect(resolveRecommendations).toBeTypeOf('function');
+    });
+
+    expect(screen.queryByRole('heading', { name: 'Gợi ý cho bạn' })).not.toBeInTheDocument();
+
+    const recCall = fetchMock.mock.calls.find(([url]) => url.includes('/me/recommendations'));
+    expect(recCall).toBeDefined();
+    const recUrl = new URL(recCall[0], 'http://localhost');
+    expect(recUrl.pathname).toBe('/api/me/recommendations');
+    expect(recUrl.searchParams.get('limit')).toBe('8');
+
+    resolveRecommendations(createJsonResponse(nineRecommendations));
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Gợi ý cho bạn' })).toBeInTheDocument();
+    });
+
+    const recommendationsHeading = screen.getByRole('heading', { name: 'Gợi ý cho bạn' });
+    const newBooksHeading = screen.getByRole('heading', { name: 'Sách mới' });
+    const position = recommendationsHeading.compareDocumentPosition(newBooksHeading);
+    expect(position & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    expect(screen.getByText('Sách gợi ý 1')).toBeInTheDocument();
+    expect(screen.getByText('Sách gợi ý 8')).toBeInTheDocument();
+    expect(screen.queryByText('Sách gợi ý 9')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('link', { name: /Sách gợi ý 1/i }));
+    expect(screen.getByTestId('current-location')).toHaveTextContent('/sach/101');
+    expect(screen.getByTestId('location-from')).toHaveTextContent('/');
+  });
+
+  // FR-17, SCR-02: API gợi ý lỗi hoặc rỗng phải ẩn cả khối (kể cả tiêu đề), không hiện lỗi và không hỏng Sách mới.
+  it('ẩn khối Gợi ý cho bạn khi API lỗi hoặc rỗng mà không hỏng Sách mới', async () => {
+    globalThis.fetch = vi.fn((url) => {
+      if (url.startsWith('/api/books')) {
+        return Promise.resolve(createJsonResponse(SAMPLE_NEW_BOOKS));
+      }
+      if (url.startsWith('/api/me/recommendations')) {
+        return Promise.resolve(
+          createJsonResponse({ status: 500, code: 'INTERNAL_ERROR', message: 'Lỗi gợi ý' }, 500),
+        );
+      }
+      return Promise.reject(new Error(`Unexpected URL: ${url}`));
+    });
+
+    const { unmount } = renderHomePage(READER_ONE_AUTH);
+
+    await waitFor(() => {
+      expect(screen.getByText('Dế Mèn Phiêu Lưu Ký')).toBeInTheDocument();
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(screen.queryByRole('heading', { name: 'Gợi ý cho bạn' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Lỗi gợi ý')).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    unmount();
+
+    globalThis.fetch = vi.fn((url) => {
+      if (url.startsWith('/api/books')) {
+        return Promise.resolve(createJsonResponse(SAMPLE_NEW_BOOKS));
+      }
+      if (url.startsWith('/api/me/recommendations')) {
+        return Promise.resolve(createJsonResponse([]));
+      }
+      return Promise.reject(new Error(`Unexpected URL: ${url}`));
+    });
+
+    renderHomePage(READER_ONE_AUTH);
+
+    await waitFor(() => {
+      expect(screen.getByText('Dế Mèn Phiêu Lưu Ký')).toBeInTheDocument();
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(screen.queryByRole('heading', { name: 'Gợi ý cho bạn' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  // FR-17, SCR-02: hủy yêu cầu khi đổi người dùng/rời trang, bỏ qua phản hồi cũ về muộn và ẩn gợi ý khi đổi người hoặc đăng xuất.
+  it('hủy yêu cầu cũ, bỏ phản hồi muộn và ẩn gợi ý khi đổi người hoặc đăng xuất', async () => {
+    const recommendationRequests = [];
+    const fetchMock = vi.fn((url, options) => {
+      if (url.startsWith('/api/books')) {
+        return Promise.resolve(createJsonResponse(SAMPLE_NEW_BOOKS));
+      }
+      if (url.startsWith('/api/me/recommendations')) {
+        return new Promise((resolve) => {
+          recommendationRequests.push({ resolve, signal: options?.signal });
+        });
+      }
+      return Promise.reject(new Error(`Unexpected URL: ${url}`));
+    });
+    globalThis.fetch = fetchMock;
+
+    const { rerender, unmount } = renderHomePage(READER_ONE_AUTH);
+
+    await waitFor(() => {
+      expect(recommendationRequests).toHaveLength(1);
+    });
+
+    rerender(<HomePageTestTree authValue={READER_TWO_AUTH} />);
+
+    await waitFor(() => {
+      expect(recommendationRequests).toHaveLength(2);
+    });
+    expect(recommendationRequests[0].signal.aborted).toBe(true);
+    expect(recommendationRequests[1].signal.aborted).toBe(false);
+
+    recommendationRequests[1].resolve(
+      createJsonResponse([createSampleBook(201, 'Gợi ý cho Trần Bình')]),
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Gợi ý cho Trần Bình')).toBeInTheDocument();
+    });
+
+    recommendationRequests[0].resolve(
+      createJsonResponse([createSampleBook(101, 'Gợi ý cho Nguyễn An')]),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(screen.getByText('Gợi ý cho Trần Bình')).toBeInTheDocument();
+    expect(screen.queryByText('Gợi ý cho Nguyễn An')).not.toBeInTheDocument();
+
+    // Đổi người dùng khi đã có dữ liệu hiển thị phải ẩn ngay gợi ý của người trước.
+    rerender(<HomePageTestTree authValue={READER_ONE_AUTH} />);
+
+    expect(screen.queryByRole('heading', { name: 'Gợi ý cho bạn' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Gợi ý cho Trần Bình')).not.toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(recommendationRequests).toHaveLength(3);
+    });
+    recommendationRequests[2].resolve(
+      createJsonResponse([createSampleBook(102, 'Gợi ý mới cho Nguyễn An')]),
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Gợi ý mới cho Nguyễn An')).toBeInTheDocument();
+    });
+
+    // Đăng xuất phải ẩn ngay gợi ý và không gọi thêm API.
+    rerender(<HomePageTestTree authValue={GUEST_AUTH_STATE} />);
+
+    expect(screen.queryByRole('heading', { name: 'Gợi ý cho bạn' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Gợi ý mới cho Nguyễn An')).not.toBeInTheDocument();
+    expect(recommendationRequests).toHaveLength(3);
+
+    // Đăng nhập lại rồi rời trang khi đang tải -> hủy yêu cầu bằng AbortController.
+    rerender(<HomePageTestTree authValue={READER_TWO_AUTH} />);
+
+    await waitFor(() => {
+      expect(recommendationRequests).toHaveLength(4);
+    });
+    expect(recommendationRequests[3].signal.aborted).toBe(false);
+
+    unmount();
+    expect(recommendationRequests[3].signal.aborted).toBe(true);
   });
 });

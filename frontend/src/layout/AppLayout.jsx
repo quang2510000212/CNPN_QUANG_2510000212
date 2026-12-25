@@ -1,10 +1,9 @@
 import { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { Alert, Button, Drawer, Grid, Layout, Menu, Typography } from 'antd';
 import {
   AppstoreOutlined,
   BarChartOutlined,
-  BellOutlined,
   BookOutlined,
   HomeOutlined,
   MenuFoldOutlined,
@@ -18,6 +17,8 @@ import {
   UserOutlined,
 } from '@ant-design/icons';
 import { useAuth } from '../auth/authContext';
+import { NotificationBell } from '../components/notifications/NotificationBell';
+import { NotificationsProvider } from '../context/NotificationsProvider';
 import { DESIGN_TOKENS } from '../theme/themeConfig';
 import { filterMenuItems, getOpenGroupKeys, MENU_ITEMS } from './menuConfig';
 import './AppLayout.css';
@@ -74,7 +75,6 @@ export function AppLayout({ children }) {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const location = useLocation();
-  const navigate = useNavigate();
   const screens = Grid.useBreakpoint();
   const {
     isAuthenticated,
@@ -134,7 +134,7 @@ export function AppLayout({ children }) {
   );
 
   return (
-    <>
+    <NotificationsProvider>
       <a href="#main-content" className="skip-link">
         Bỏ qua tới nội dung
       </a>
@@ -194,12 +194,7 @@ export function AppLayout({ children }) {
             <div className="app-header-actions">
               {isAuthenticated ? (
                 <>
-                  <Button
-                    type="text"
-                    icon={<BellOutlined />}
-                    aria-label="Thông báo"
-                    onClick={() => navigate('/tai-khoan')}
-                  />
+                  <NotificationBell />
                   {isDesktop && displayName ? (
                     <Typography.Text>{displayName}</Typography.Text>
                   ) : null}
@@ -260,6 +255,6 @@ export function AppLayout({ children }) {
           </Content>
         </Layout>
       </Layout>
-    </>
+    </NotificationsProvider>
   );
 }
