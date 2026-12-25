@@ -10,7 +10,7 @@ import vn.library.reader.ReaderType;
 
 /**
  * Quy tắc dùng chung của FSD mục 5: "thẻ hợp lệ" (FR-25, FR-26, FR-30, FR-33) và điều kiện mượn
- * (FR-25, FR-26), điều kiện gia hạn (FR-33). Chỉ viết ở đây.
+ * (FR-25, FR-26), đặt trước (FR-30), gia hạn (FR-33). Chỉ viết ở đây.
  */
 @Component
 public class BorrowRules {
@@ -45,6 +45,34 @@ public class BorrowRules {
         // long: số cuốn gửi lên không làm tràn phép cộng.
         if ((long) borrower.counts().openLoanCount() + requested > maxBooks(borrower, rules)) {
             reasons.add(BlockReason.MAX_BOOKS_REACHED);
+        }
+        return reasons;
+    }
+
+    /**
+     * Mọi lý do không được đặt trước (FR-30). Không xét số sách tối đa: số lượng kiểm khi mượn.
+     *
+     * @param bookAvailable đầu sách còn bản sẵn sàng
+     * @param alreadyReserved đang có đặt trước còn hiệu lực cho đầu sách này
+     * @param alreadyBorrowing đang mượn một bản của đầu sách này
+     */
+    public List<BlockReason> reserveReasons(
+            Borrower borrower,
+            boolean bookAvailable,
+            boolean alreadyReserved,
+            boolean alreadyBorrowing) {
+        List<BlockReason> reasons = cardReasons(borrower);
+        if (borrower.counts().overdueLoanCount() > 0) {
+            reasons.add(BlockReason.HAS_OVERDUE_LOAN);
+        }
+        if (bookAvailable) {
+            reasons.add(BlockReason.BOOK_AVAILABLE);
+        }
+        if (alreadyReserved) {
+            reasons.add(BlockReason.ALREADY_RESERVED);
+        }
+        if (alreadyBorrowing) {
+            reasons.add(BlockReason.ALREADY_BORROWING);
         }
         return reasons;
     }

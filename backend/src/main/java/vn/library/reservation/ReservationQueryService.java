@@ -7,6 +7,7 @@ import java.time.OffsetDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.springframework.data.domain.Pageable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -69,6 +70,21 @@ class ReservationQueryService {
                         .query((rs, row) -> map(rs))
                         .list();
         return PageResponse.of(items, page.getPageNumber(), page.getPageSize(), total);
+    }
+
+    ReservationResponse get(long id) {
+        return jdbc.sql(SELECT + " WHERE rv.id = ?").param(id).query((rs, row) -> map(rs)).single();
+    }
+
+    /** Đặt trước còn hiệu lực của một độc giả cho một đầu sách; nhiều nhất một. */
+    Optional<ReservationResponse> findActive(long readerId, long bookId) {
+        return jdbc.sql(
+                        SELECT
+                                + " WHERE rv.reader_id = ? AND rv.book_id = ?"
+                                + " AND rv.status IN ('WAITING', 'READY')")
+                .params(readerId, bookId)
+                .query((rs, row) -> map(rs))
+                .optional();
     }
 
     private static ReservationResponse map(ResultSet rs) throws SQLException {
