@@ -20,6 +20,7 @@ import { MyBooksPage } from './pages/MyBooksPage';
 import { LoansPage } from './pages/LoansPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { ReadersPage } from './pages/ReadersPage';
+import { ReportsPage } from './pages/ReportsPage';
 import { ReturnBooksPage } from './pages/ReturnBooksPage';
 import { RolesPermissionsPage } from './pages/RolesPermissionsPage';
 import { UsersPage } from './pages/UsersPage';
@@ -101,6 +102,14 @@ export function AppRoutes() {
           element={
             <ProtectedRoute permission="FINE_MANAGE">
               <FinesPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/bao-cao"
+          element={
+            <ProtectedRoute permission="REPORT_VIEW">
+              <ReportsPage />
             </ProtectedRoute>
           }
         />
