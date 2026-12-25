@@ -12,6 +12,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
 @TestPropertySource(
         properties = {
             "app.audit.login-events.enabled=false",
+            "app.reservation.expiry.enabled=false",
             "app.notification.due-reminder.enabled=false"
         })
 public abstract class IntegrationTest {
