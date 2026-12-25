@@ -86,12 +86,14 @@ class CopyService {
         if (to == CopyStatus.AVAILABLE && from != CopyStatus.AVAILABLE) {
             availability.becameAvailable(current.bookId(), List.of(id));
         }
+        // Đọc lại: chuyển về sẵn sàng mà có người chờ thì trạng thái thật là RESERVED (FR-31).
+        CopyRow updated = copies.findById(id).orElseThrow();
         auditLog.record(
                 AuditAction.UPDATE,
                 ENTITY,
                 String.valueOf(id),
-                current.barcode() + ": " + from + " → " + to);
-        return CopyResponse.of(copies.findById(id).orElseThrow());
+                current.barcode() + ": " + from + " → " + updated.status());
+        return CopyResponse.of(updated);
     }
 
     @Transactional

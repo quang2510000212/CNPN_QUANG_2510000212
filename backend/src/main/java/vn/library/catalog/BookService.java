@@ -87,7 +87,7 @@ public class BookService {
 
     /**
      * Xóa đầu sách cùng các bản sao của nó. Bản sao đang mượn hoặc đã đặt trước thì từ chối; lịch
-     * sử mượn, đặt trước (Sprint 3, 4) được khóa ngoại chặn, nên vi phạm khóa ngoại cũng ra 409.
+     * sử mượn, đặt trước được khóa ngoại chặn, nên vi phạm khóa ngoại cũng ra 409.
      */
     @Transactional
     void delete(long id) {

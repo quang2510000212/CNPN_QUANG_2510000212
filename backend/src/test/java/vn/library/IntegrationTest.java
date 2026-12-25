@@ -9,7 +9,11 @@ import org.testcontainers.containers.PostgreSQLContainer;
 // Lịch lấy sự kiện đăng nhập tắt trong test; test gọi LoginEventImporter trực tiếp. Đặt ở
 // @TestPropertySource vì lớp con khai @SpringBootTest riêng sẽ thay cả thuộc tính của lớp cha.
 @SpringBootTest
-@TestPropertySource(properties = "app.audit.login-events.enabled=false")
+@TestPropertySource(
+        properties = {
+            "app.audit.login-events.enabled=false",
+            "app.reservation.expiry.enabled=false"
+        })
 public abstract class IntegrationTest {
 
     @ServiceConnection

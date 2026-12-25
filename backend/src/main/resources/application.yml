@@ -39,6 +39,11 @@ app:
     # Lấy sự kiện đăng nhập từ Keycloak vào nhật ký (FR-10); đặt false để tắt lịch.
     login-events:
       enabled: ${AUDIT_LOGIN_EVENTS_ENABLED:true}
+  reservation:
+    # Kết thúc đặt trước quá hạn giữ (FR-31), chạy 00:05 giờ Việt Nam; đặt false để tắt lịch.
+    expiry:
+      enabled: ${RESERVATION_EXPIRY_ENABLED:true}
+      cron: "0 5 0 * * *"
 
 springdoc:
   swagger-ui:
