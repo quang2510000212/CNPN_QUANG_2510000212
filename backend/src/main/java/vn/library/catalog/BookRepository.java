@@ -11,6 +11,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -148,6 +149,39 @@ class BookRepository {
                                 + " ORDER BY (same_category::int + same_author::int) DESC,"
                                 + " created_at DESC, id DESC LIMIT :limit")
                 .param("id", id)
+                .param("limit", limit)
+                .query(Long.class)
+                .list();
+    }
+
+    /**
+     * Gợi ý (FR-17): bỏ mọi đầu sách tài khoản này từng mượn; xếp theo số tiêu chí trùng với sách
+     * đã mượn (thể loại, tác giả), rồi số lượt mượn, rồi mã. Chưa mượn gì hoặc không có hồ sơ độc
+     * giả thì không có tiêu chí nào, còn lại đúng danh sách được mượn nhiều.
+     */
+    List<Long> findRecommendedIds(UUID account, int limit) {
+        return jdbc.sql(
+                        "WITH borrowed AS (SELECT DISTINCT c.book_id FROM reader r"
+                                + " JOIN loan l ON l.reader_id = r.id"
+                                + " JOIN loan_item li ON li.loan_id = l.id"
+                                + " JOIN book_copy c ON c.id = li.copy_id"
+                                + " WHERE r.keycloak_user_id = :account),"
+                                + " same_author AS (SELECT DISTINCT x.book_id FROM book_author x"
+                                + " JOIN book_author y ON y.author_id = x.author_id"
+                                + " WHERE y.book_id IN (SELECT book_id FROM borrowed)),"
+                                + " popularity AS (SELECT c.book_id, count(*) AS loans"
+                                + " FROM loan_item li JOIN book_copy c ON c.id = li.copy_id"
+                                + " GROUP BY c.book_id),"
+                                + " scored AS (SELECT b.id,"
+                                + " (b.category_id IN (SELECT category_id FROM book WHERE id IN"
+                                + " (SELECT book_id FROM borrowed)))::int"
+                                + " + (b.id IN (SELECT book_id FROM same_author))::int AS matches,"
+                                + " COALESCE(p.loans, 0) AS loans"
+                                + " FROM book b LEFT JOIN popularity p ON p.book_id = b.id"
+                                + " WHERE b.id NOT IN (SELECT book_id FROM borrowed))"
+                                + " SELECT id FROM scored WHERE matches > 0 OR loans > 0"
+                                + " ORDER BY matches DESC, loans DESC, id LIMIT :limit")
+                .param("account", account)
                 .param("limit", limit)
                 .query(Long.class)
                 .list();
