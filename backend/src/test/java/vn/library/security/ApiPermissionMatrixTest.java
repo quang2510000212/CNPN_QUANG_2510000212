@@ -79,6 +79,7 @@ class ApiPermissionMatrixTest extends RealTokenTest {
                             "{\"permissionCodes\":[]}"),
                     api(HttpMethod.GET, "/api/readers", "401 OK OK 403"),
                     api(HttpMethod.GET, "/api/readers/{id}", "401 OK OK 403"),
+                    api(HttpMethod.GET, "/api/readers/export", "401 OK OK 403"),
                     api(
                             HttpMethod.POST,
                             "/api/readers",

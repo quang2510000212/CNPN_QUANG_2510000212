@@ -1,8 +1,5 @@
 package vn.library.catalog;
 
-import org.springframework.http.ContentDisposition;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -26,7 +23,7 @@ class BookImportController {
     @GetMapping("/import-template")
     @PreAuthorize("hasAuthority('BOOK_IMPORT')")
     ResponseEntity<byte[]> template() {
-        return download(BookImportTemplate.create(), "mau-import-sach.xlsx");
+        return ExcelWriter.download(BookImportTemplate.create(), "mau-import-sach.xlsx");
     }
 
     @PostMapping("/import")
@@ -35,14 +32,5 @@ class BookImportController {
             @RequestParam("file") MultipartFile file,
             @RequestParam(defaultValue = "false") boolean skipInvalidRows) {
         return importService.importBooks(file, skipInvalidRows);
-    }
-
-    static ResponseEntity<byte[]> download(byte[] workbook, String filename) {
-        return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType(ExcelWriter.CONTENT_TYPE))
-                .header(
-                        HttpHeaders.CONTENT_DISPOSITION,
-                        ContentDisposition.attachment().filename(filename).build().toString())
-                .body(workbook);
     }
 }
