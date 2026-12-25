@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -15,6 +16,7 @@ import vn.library.fine.FineFilter;
 import vn.library.fine.FineRepository;
 import vn.library.fine.FineResponse;
 import vn.library.fine.FineStatus;
+import vn.library.reservation.ReservationQueue;
 
 /**
  * Dữ liệu mượn và phạt của người đang đăng nhập (FR-32). Độc giả luôn lấy từ tài khoản, không nhận
@@ -28,6 +30,7 @@ class MyLoanService {
     private final LoanRulesRepository loanRules;
     private final LoanItemQuery loanItems;
     private final FineRepository fines;
+    private final ReservationQueue reservations;
     private final Clock clock;
 
     MyLoanService(
@@ -36,12 +39,14 @@ class MyLoanService {
             LoanRulesRepository loanRules,
             LoanItemQuery loanItems,
             FineRepository fines,
+            ReservationQueue reservations,
             Clock clock) {
         this.borrowers = borrowers;
         this.borrowRules = borrowRules;
         this.loanRules = loanRules;
         this.loanItems = loanItems;
         this.fines = fines;
+        this.reservations = reservations;
         this.clock = clock;
     }
 
@@ -56,8 +61,20 @@ class MyLoanService {
         LoanRules rules = loanRules.current();
         LocalDate today = LocalDate.now(clock);
         PageResponse<LoanItemResponse> found = loanItems.findByReader(readerId.get(), status, page);
+        Set<Long> waited =
+                reservations.booksWithWaiting(
+                        found.items().stream().map(item -> item.book().id()).toList());
         return PageResponse.of(
-                found.items().stream().map(item -> describe(item, borrower, rules, today)).toList(),
+                found.items().stream()
+                        .map(
+                                item ->
+                                        describe(
+                                                item,
+                                                borrower,
+                                                rules,
+                                                today,
+                                                waited.contains(item.book().id())))
+                        .toList(),
                 found.page(),
                 found.size(),
                 found.totalItems());
@@ -83,8 +100,12 @@ class MyLoanService {
     }
 
     private MyLoanItemResponse describe(
-            LoanItemResponse item, Borrower borrower, LoanRules rules, LocalDate today) {
-        List<BlockReason> reasons = borrowRules.renewReasons(borrower, item, rules);
+            LoanItemResponse item,
+            Borrower borrower,
+            LoanRules rules,
+            LocalDate today,
+            boolean hasWaiting) {
+        List<BlockReason> reasons = borrowRules.renewReasons(borrower, item, rules, hasWaiting);
         // Đã trả thì tính tại ngày trả, khớp với overdueDays.
         LocalDate asOf =
                 item.returnedAt() == null
