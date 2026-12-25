@@ -10,6 +10,7 @@ import java.util.Set;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -57,6 +58,19 @@ class ReaderService {
                 counts.findByReaderIds(page.map(Reader::getId).getContent());
         return PageResponse.of(
                 page, reader -> ReaderDetailResponse.from(reader, byReader.get(reader.getId())));
+    }
+
+    /** Mọi độc giả khớp bộ lọc của danh sách, theo mã thẻ, không phân trang (FR-22). */
+    @Transactional(readOnly = true)
+    public List<ReaderDetailResponse> findAllMatching(
+            String keyword, ReaderType type, CardStatus status) {
+        List<Reader> found =
+                readers.findAll(matching(keyword, type, status), Sort.by("cardNumber"));
+        Map<Long, ReaderCounts> byReader =
+                counts.findByReaderIds(found.stream().map(Reader::getId).toList());
+        return found.stream()
+                .map(reader -> ReaderDetailResponse.from(reader, byReader.get(reader.getId())))
+                .toList();
     }
 
     @Transactional(readOnly = true)
