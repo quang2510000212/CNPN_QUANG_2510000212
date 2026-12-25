@@ -1,5 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { App as AntdApp, ConfigProvider } from 'antd';
 import viVN from 'antd/locale/vi_VN';
@@ -413,5 +421,160 @@ describe('BookCopiesDrawer (FR-14, SCR-07, CQ2-77)', () => {
     });
 
     expect(result.current.items[0].barcode).toBe('BC-BOOK-2');
+  });
+
+  // FR-31, SCR-07: khi thêm bản sao mới cho đầu sách có người đang chờ, server trả RESERVED; bảng phải hiện Đã đặt trước và thông báo rõ để thủ thư không xếp sách ra kệ tự do.
+  it('hiển thị Đã đặt trước và thông báo đã giữ cho người đặt trước khi thêm bản sao trả về RESERVED', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(createJsonResponse([]))
+      .mockResolvedValueOnce(
+        createJsonResponse(
+          { id: 31, barcode: 'BC31', shelfLocation: 'Kệ A3', status: 'RESERVED' },
+          201,
+        ),
+      );
+    globalThis.fetch = fetchMock;
+    const onCopiesChanged = vi.fn();
+
+    renderCopiesDrawer({ onCopiesChanged });
+
+    await screen.findByText('Chưa có bản sao nào.');
+
+    fireEvent.click(screen.getByRole('button', { name: /Thêm bản sao/i }));
+    fireEvent.change(screen.getByLabelText('Mã vạch'), { target: { value: 'BC31' } });
+    fireEvent.change(screen.getByLabelText('Vị trí kệ'), { target: { value: 'Kệ A3' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu' }));
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+    expect(fetchMock.mock.calls[1][0]).toBe('/api/books/1/copies');
+    expect(fetchMock.mock.calls[1][1].method).toBe('POST');
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({
+      barcode: 'BC31',
+      shelfLocation: 'Kệ A3',
+    });
+
+    expect(
+      await screen.findByText('Đã thêm bản sao mới. Bản sao đã được giữ cho người đặt trước.'),
+    ).toBeInTheDocument();
+
+    const row = (await screen.findByText('BC31')).closest('tr');
+    expect(within(row).getByText('Kệ A3')).toBeInTheDocument();
+    expect(within(row).getByText('Đã đặt trước')).toBeInTheDocument();
+    expect(within(row).queryByText('Sẵn sàng')).not.toBeInTheDocument();
+    expect(onCopiesChanged).toHaveBeenCalledTimes(1);
+  });
+
+  // FR-31, SCR-07: khi sửa bản sao từ Hư hỏng về Sẵn sàng mà có người đang chờ, server trả RESERVED; bảng phải hiện Đã đặt trước và báo cho thủ thư biết bản sao đã được giữ.
+  it('hiển thị Đã đặt trước và thông báo đã giữ cho người đang chờ khi sửa bản sao về sẵn sàng trả về RESERVED', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        createJsonResponse([
+          { id: 32, barcode: 'BC32', shelfLocation: 'Kệ B1', status: 'DAMAGED' },
+        ]),
+      )
+      .mockResolvedValueOnce(
+        createJsonResponse({ id: 32, barcode: 'BC32', shelfLocation: 'Kệ B2', status: 'RESERVED' }),
+      );
+    globalThis.fetch = fetchMock;
+    const onCopiesChanged = vi.fn();
+
+    renderCopiesDrawer({ onCopiesChanged });
+
+    await screen.findByText('BC32');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sửa bản sao BC32' }));
+    fireEvent.mouseDown(screen.getByLabelText('Trạng thái'));
+    fireEvent.click(await screen.findByTitle('Sẵn sàng'));
+    fireEvent.change(screen.getByLabelText('Vị trí kệ'), { target: { value: 'Kệ B2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu' }));
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+    expect(fetchMock.mock.calls[1][0]).toBe('/api/copies/32');
+    expect(fetchMock.mock.calls[1][1].method).toBe('PUT');
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({
+      shelfLocation: 'Kệ B2',
+      status: 'AVAILABLE',
+    });
+
+    expect(
+      await screen.findByText(
+        'Đã cập nhật bản sao. Bản sao đã chuyển sang Đã đặt trước cho người đang chờ.',
+      ),
+    ).toBeInTheDocument();
+
+    const row = screen.getByText('BC32').closest('tr');
+    expect(within(row).getByText('Kệ B2')).toBeInTheDocument();
+    expect(within(row).getByText('Đã đặt trước')).toBeInTheDocument();
+    expect(onCopiesChanged).toHaveBeenCalledTimes(1);
+  });
+
+  // FR-31, SCR-07: bản sao đang ở trạng thái Đã đặt trước đang giữ cho người đặt trước nên ô trạng thái phải bị khóa, chỉ sửa được kệ và PUT giữ nguyên RESERVED.
+  it('khóa ô trạng thái với bản sao Đã đặt trước, chỉ cho sửa vị trí kệ và gửi lại đúng RESERVED', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        createJsonResponse([
+          { id: 33, barcode: 'BC33', shelfLocation: 'Kệ C1', status: 'RESERVED' },
+        ]),
+      )
+      .mockResolvedValueOnce(
+        createJsonResponse({
+          id: 33,
+          barcode: 'BC33',
+          shelfLocation: 'Kệ Giữ 1',
+          status: 'RESERVED',
+        }),
+      );
+    globalThis.fetch = fetchMock;
+    const onCopiesChanged = vi.fn();
+
+    renderCopiesDrawer({ onCopiesChanged });
+
+    const initialRow = (await screen.findByText('BC33')).closest('tr');
+    expect(within(initialRow).getByText('Đã đặt trước')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sửa bản sao BC33' }));
+
+    const statusSelect = screen.getByLabelText('Trạng thái');
+    expect(statusSelect).toBeDisabled();
+    const statusFormItem = statusSelect.closest('.ant-form-item');
+    expect(within(statusFormItem).getByText('Đã đặt trước')).toBeInTheDocument();
+    expect(
+      screen.getByText('Không thể đổi tay trạng thái Đang mượn hoặc Đã đặt trước.'),
+    ).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Vị trí kệ'), { target: { value: 'Kệ Giữ 1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu' }));
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+    expect(fetchMock.mock.calls[1][0]).toBe('/api/copies/33');
+    expect(fetchMock.mock.calls[1][1].method).toBe('PUT');
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({
+      shelfLocation: 'Kệ Giữ 1',
+      status: 'RESERVED',
+    });
+
+    expect(await screen.findByText('Đã cập nhật bản sao.')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.queryByLabelText('Trạng thái')).not.toBeInTheDocument();
+    });
+    expect(
+      screen.queryByText(
+        'Đã cập nhật bản sao. Bản sao đã chuyển sang Đã đặt trước cho người đang chờ.',
+      ),
+    ).not.toBeInTheDocument();
+
+    const updatedRow = screen.getByText('BC33').closest('tr');
+    expect(within(updatedRow).getByText('Kệ Giữ 1')).toBeInTheDocument();
+    expect(within(updatedRow).getByText('Đã đặt trước')).toBeInTheDocument();
+    expect(onCopiesChanged).toHaveBeenCalledTimes(1);
   });
 });

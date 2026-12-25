@@ -30,11 +30,18 @@ export function useBookDetail(rawId) {
 
   const [state, setState] = useState(INITIAL_STATE);
   const [attempt, setAttempt] = useState(0);
-  const requestIdRef = useRef(0);
+  const effectIdRef = useRef(0);
+  const bookRequestIdRef = useRef(0);
+  const refreshControllerRef = useRef(null);
 
   useEffect(() => {
-    const requestId = requestIdRef.current + 1;
-    requestIdRef.current = requestId;
+    refreshControllerRef.current?.abort();
+    refreshControllerRef.current = null;
+
+    const effectId = effectIdRef.current + 1;
+    effectIdRef.current = effectId;
+    const bookRequestId = bookRequestIdRef.current + 1;
+    bookRequestIdRef.current = bookRequestId;
 
     if (!isIdValid) {
       return undefined;
@@ -51,7 +58,7 @@ export function useBookDetail(rawId) {
 
     fetchBook(normalizedId, { signal: controller.signal })
       .then((bookData) => {
-        if (controller.signal.aborted || requestId !== requestIdRef.current) {
+        if (controller.signal.aborted || bookRequestId !== bookRequestIdRef.current) {
           return;
         }
         setState((prev) => ({
@@ -66,7 +73,7 @@ export function useBookDetail(rawId) {
         if (
           controller.signal.aborted ||
           err?.name === 'AbortError' ||
-          requestId !== requestIdRef.current
+          bookRequestId !== bookRequestIdRef.current
         ) {
           return;
         }
@@ -81,7 +88,7 @@ export function useBookDetail(rawId) {
 
     fetchSimilarBooks(normalizedId, { limit: SIMILAR_BOOKS_LIMIT }, { signal: controller.signal })
       .then((similarData) => {
-        if (controller.signal.aborted || requestId !== requestIdRef.current) {
+        if (controller.signal.aborted || effectId !== effectIdRef.current) {
           return;
         }
         const items = Array.isArray(similarData) ? similarData : [];
@@ -92,7 +99,7 @@ export function useBookDetail(rawId) {
         }));
       })
       .catch(() => {
-        if (controller.signal.aborted || requestId !== requestIdRef.current) {
+        if (controller.signal.aborted || effectId !== effectIdRef.current) {
           return;
         }
         setState((prev) => ({
@@ -104,12 +111,46 @@ export function useBookDetail(rawId) {
 
     return () => {
       controller.abort();
+      refreshControllerRef.current?.abort();
+      refreshControllerRef.current = null;
     };
   }, [isIdValid, normalizedId, attempt]);
 
   const reload = useCallback(() => {
     setAttempt((value) => value + 1);
   }, []);
+
+  /** Làm mới ngầm thông tin sách, giữ dữ liệu đang hiện để không nháy trang hay mất thông báo lỗi. */
+  const refreshBook = useCallback(() => {
+    if (!isIdValid) {
+      return;
+    }
+
+    refreshControllerRef.current?.abort();
+    const controller = new AbortController();
+    refreshControllerRef.current = controller;
+    const bookRequestId = bookRequestIdRef.current + 1;
+    bookRequestIdRef.current = bookRequestId;
+
+    fetchBook(normalizedId, { signal: controller.signal })
+      .then((bookData) => {
+        if (controller.signal.aborted || bookRequestId !== bookRequestIdRef.current) {
+          return;
+        }
+        setState((prev) => {
+          if (prev.bookId !== normalizedId) {
+            return prev;
+          }
+          return {
+            ...prev,
+            book: bookData,
+          };
+        });
+      })
+      .catch(() => {
+        // Làm mới ngầm lỗi thì giữ nguyên dữ liệu sách đang hiển thị.
+      });
+  }, [isIdValid, normalizedId]);
 
   if (!isIdValid) {
     return {
@@ -119,6 +160,7 @@ export function useBookDetail(rawId) {
       isLoading: false,
       error: null,
       reload,
+      refreshBook,
     };
   }
 
@@ -131,5 +173,6 @@ export function useBookDetail(rawId) {
     isLoading: !isMatchingBook || state.isLoading,
     error: isMatchingBook ? state.error : null,
     reload,
+    refreshBook,
   };
 }

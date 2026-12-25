@@ -2,6 +2,7 @@ package vn.library.loan;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -9,8 +10,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.library.audit.AuditAction;
 import vn.library.audit.AuditLogService;
+import vn.library.catalog.CopyCirculation;
 import vn.library.common.BusinessException;
 import vn.library.common.ErrorResponse;
+import vn.library.reservation.ReservationQueue;
 
 /** Độc giả tự gia hạn lượt mượn của mình (FR-33). */
 @Service
@@ -20,6 +23,8 @@ class RenewService {
     private final BorrowRules borrowRules;
     private final LoanRulesRepository loanRules;
     private final LoanItemQuery loanItems;
+    private final CopyCirculation circulation;
+    private final ReservationQueue reservations;
     private final AuditLogService auditLog;
     private final JdbcClient jdbc;
 
@@ -28,34 +33,38 @@ class RenewService {
             BorrowRules borrowRules,
             LoanRulesRepository loanRules,
             LoanItemQuery loanItems,
+            CopyCirculation circulation,
+            ReservationQueue reservations,
             AuditLogService auditLog,
             JdbcClient jdbc) {
         this.borrowers = borrowers;
         this.borrowRules = borrowRules;
         this.loanRules = loanRules;
         this.loanItems = loanItems;
+        this.circulation = circulation;
+        this.reservations = reservations;
         this.auditLog = auditLog;
         this.jdbc = jdbc;
     }
 
     /**
-     * Khóa độc giả → lượt mượn, cùng thứ tự với trả sách (NFR-10); không đổi bản sao nên không khóa
-     * đầu sách, bản sao. Đọc lại sau khi khóa: bấm hai lần hay đang trả sách đều thấy kết quả
-     * trước.
+     * Khóa độc giả → đầu sách → lượt mượn, cùng thứ tự với trả sách (NFR-10); không đổi bản sao nên
+     * không khóa bản sao. Khóa đầu sách để người khác không đặt trước chen vào giữa lúc kiểm tra và
+     * lúc gia hạn. Đọc lại sau khi khóa: bấm hai lần hay đang trả sách đều thấy kết quả trước.
      */
     @Transactional
     LoanItemResponse renew(long loanItemId, UUID account) {
-        long readerId =
-                borrowers
-                        .findIdByAccount(account)
-                        .filter(reader -> isOwnedBy(loanItemId, reader))
-                        .orElseThrow(RenewService::notFound);
+        long readerId = borrowers.findIdByAccount(account).orElseThrow(RenewService::notFound);
+        long bookId = findOwnBook(loanItemId, readerId).orElseThrow(RenewService::notFound);
         borrowers.lock(readerId);
+        circulation.lockBook(bookId);
         lockItem(loanItemId);
 
         LoanItemResponse item = find(loanItemId);
         LoanRules rules = loanRules.current();
-        List<BlockReason> reasons = borrowRules.renewReasons(borrowers.get(readerId), item, rules);
+        boolean hasWaiting = !reservations.booksWithWaiting(List.of(bookId)).isEmpty();
+        List<BlockReason> reasons =
+                borrowRules.renewReasons(borrowers.get(readerId), item, rules, hasWaiting);
         if (!reasons.isEmpty()) {
             throw notAllowed(reasons);
         }
@@ -74,14 +83,15 @@ class RenewService {
         return find(loanItemId);
     }
 
-    // Người mượn của một lượt không đổi, nên kiểm trước khi khóa là đủ.
-    private boolean isOwnedBy(long loanItemId, long readerId) {
+    // Người mượn và đầu sách của một lượt không đổi, nên đọc trước khi khóa là đủ.
+    private Optional<Long> findOwnBook(long loanItemId, long readerId) {
         return jdbc.sql(
-                        "SELECT EXISTS (SELECT 1 FROM loan_item li JOIN loan l ON l.id = li.loan_id"
-                                + " WHERE li.id = ? AND l.reader_id = ?)")
+                        "SELECT c.book_id FROM loan_item li JOIN loan l ON l.id = li.loan_id"
+                                + " JOIN book_copy c ON c.id = li.copy_id"
+                                + " WHERE li.id = ? AND l.reader_id = ?")
                 .params(loanItemId, readerId)
-                .query(Boolean.class)
-                .single();
+                .query(Long.class)
+                .optional();
     }
 
     private void lockItem(long loanItemId) {

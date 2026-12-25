@@ -62,7 +62,12 @@ const COLUMNS = [
     dataIndex: 'queuePosition',
     key: 'queuePosition',
     align: 'right',
-    render: (queuePosition) => queuePosition ?? '—',
+    render: (queuePosition, reservation) => {
+      if (reservation.status !== 'WAITING') {
+        return '—';
+      }
+      return queuePosition ?? '—';
+    },
   },
   {
     title: 'Trạng thái',
@@ -70,7 +75,7 @@ const COLUMNS = [
     key: 'status',
     render: (status, reservation) => {
       const meta = RESERVATION_STATUS_META[status];
-      const holdUntilText = formatHoldUntil(reservation.holdUntil);
+      const holdUntilText = status === 'READY' ? formatHoldUntil(reservation.holdUntil) : '';
       return (
         <Space size="small" wrap>
           <Tag color={meta?.color || 'default'}>{meta?.label || status || '—'}</Tag>
