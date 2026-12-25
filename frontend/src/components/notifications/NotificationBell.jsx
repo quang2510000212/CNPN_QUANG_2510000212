@@ -104,6 +104,7 @@ export function NotificationBell() {
               isMarking={markingIds.has(notification.id)}
               isDisabled={isMarkingAll}
               onMarkRead={markAsRead}
+              onNavigate={() => handleOpenChange(false)}
             />
           ))}
         </ul>
