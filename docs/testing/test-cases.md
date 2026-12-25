@@ -245,3 +245,92 @@ PIT không tạo đột biến cho cách làm tròn nửa lên và phép nhân c
 - Máy quét mã vạch thật: mới gõ bằng bàn phím do Playwright điều khiển.
 - Firefox, Safari và điện thoại thật; mới giả lập chiều rộng 375 px.
 - Xuất Excel phiếu mượn (FR-39) thuộc Sprint 4.
+
+## 4. Sprint 4 và kiểm thử hệ thống
+
+Chạy ngày 2026-12-25, trên `develop` sau khi merge PR 72; phần giao diện chạy lại sau khi sửa `CQ2-214`, `CQ2-215`.
+
+| Cách kiểm | Ký hiệu | Kết quả |
+|---|---|---|
+| Test tự động backend: `./mvnw -B verify`, PostgreSQL thật qua Testcontainers | Tự động | 890 test đạt, 0 lỗi, 0 bỏ qua; phủ dòng lớp service 98,0% |
+| Test tự động frontend: `npx vitest run` | Tự động FE | 354 test đạt |
+| Script gọi API trên hệ thống chạy bằng Docker Compose từ bản clone sạch, token Keycloak thật | Hệ thống | Đạt |
+| Test đầu cuối: `npm run e2e`, Chrome thật | Playwright | 3/3 luồng đạt |
+| Chrome thật do script điều khiển, 1440 px và 375 px, có xem ảnh chụp | Trình duyệt | Đạt, sau khi sửa `CQ2-214` |
+
+Tác vụ hằng đêm được chạy theo lịch thật, đổi giờ chạy thành mỗi 20 giây cho bản kiểm thử.
+
+### FR-30, FR-31 Đặt trước và hàng đợi (CQ2-142)
+
+| Mã | Nội dung | Cách kiểm | Kết quả |
+|---|---|---|---|
+| TC-30-01 | Bốn API theo ma trận quyền; hủy đặt trước của người khác 404 | Tự động, Hệ thống | Đạt |
+| TC-30-02 | Còn bản sẵn sàng, đang mượn, đã đặt: từ chối đúng lý do | Tự động, Hệ thống | Đạt |
+| TC-30-03 | Thẻ khóa, hết hạn, còn phạt, giữ sách quá hạn: bị chặn; đạt số sách tối đa: vẫn đặt được | Tự động, Hệ thống | Đạt |
+| TC-31-01 | A đặt trước B; trả tốt thì A sẵn sàng; A hủy thì B sẵn sàng | Tự động, Hệ thống | Đạt |
+| TC-31-02 | Quá hạn giữ thì chuyển người kế; hết người chờ thì bản sao về sẵn sàng; chạy lại không đổi gì | Tự động, Hệ thống | Đạt |
+| TC-31-03 | Thêm bản sao hoặc sửa về sẵn sàng khi có người chờ: người đầu hàng được giữ | Tự động, Hệ thống | Đạt |
+| TC-31-04 | Thẻ mất hợp lệ sau khi đặt: vẫn giữ chỗ, không mượn được | Tự động, Hệ thống | Đạt |
+
+### Hồi quy mượn, trả, gia hạn, phạt (CQ2-158)
+
+| Mã | Nội dung | Cách kiểm | Kết quả |
+|---|---|---|---|
+| TC-26-06 | Người được giữ mượn đúng bản: được; người khác: bị từ chối | Tự động, Hệ thống | Đạt |
+| TC-26-07 | Mượn bản khác cùng đầu sách: lượt đặt hoàn tất, bản đang giữ được nhả | Tự động (có người kế), Hệ thống (không còn ai chờ) | Đạt |
+| TC-29-08 | Trả tốt có người chờ: giữ cho người đầu hàng; trả hỏng: không chuyển | Tự động, Hệ thống | Đạt |
+| TC-33-04 | Gia hạn khi có người chờ: từ chối đúng lý do | Tự động, Hệ thống | Đạt |
+| TC-27-01 | Danh sách đặt trước của thủ thư đúng thứ tự, trạng thái | Tự động, Hệ thống, Trình duyệt | Đạt |
+| TC-12-06, TC-14-01 | Không xóa được sách, bản sao có lịch sử mượn hoặc đặt trước | Tự động, Hệ thống | Đạt |
+
+Các test case Sprint 3 được chạy lại bằng bộ test tự động; trên hệ thống thật chỉ chạy lại vòng lập phiếu, trả, tính phạt, thu phạt và gia hạn.
+
+### FR-37 đến FR-41 Báo cáo và thông báo (CQ2-191)
+
+| Mã | Nội dung | Cách kiểm | Kết quả |
+|---|---|---|---|
+| TC-37-01 | Bốn API dashboard và SCR-14 theo ma trận quyền; số liệu khớp truy vấn thẳng vào CSDL | Tự động, Hệ thống, Trình duyệt | Đạt |
+| TC-38-01 | Thiếu kỳ, kỳ ngược, 367 ngày: 400; 366 ngày: được; ba báo cáo xuất ra PDF và Excel | Tự động, Hệ thống, xem file tải về | Đạt |
+| TC-39-01 | Có `REPORT_VIEW` mà thiếu `LOAN_CREATE`: 403 khi xuất phiếu mượn | Tự động, Hệ thống | Đạt |
+| TC-40-01 | A không thấy, không đánh dấu được thông báo của B | Tự động, Hệ thống | Đạt |
+| TC-41-01 | Tác vụ chạy nhiều lần trong ngày: mỗi lượt mượn một thông báo, một email | Tự động, Hệ thống (đọc hộp thư thử) | Đạt |
+
+### Phân quyền mọi API và màn hình (CQ2-195)
+
+- **API:** 81 API trong [ma trận quyền](../permission-matrix.md) khớp danh sách OpenAPI của hệ thống. Khách và ba vai trò: 324 lượt gọi, đúng cả.
+- **Vai trò tự tạo:** lần lượt không có quyền nào rồi từng quyền trong 15 quyền, dùng cùng một token: 1.296 lượt gọi, đúng cả.
+- **Màn hình:** SCR-02 đến SCR-18 với khách và ba vai trò trên Chrome: 68 lượt, đúng cả; không có lỗi JavaScript, không tràn ngang.
+
+### Yêu cầu phi chức năng (CQ2-196)
+
+| Mã | Cách kiểm và số đo | Kết quả |
+|---|---|---|
+| NFR-01 | Thiếu PKCE, luồng implicit, đổi mật khẩu lấy token trực tiếp: đều bị Keycloak từ chối; CSDL ứng dụng không có cột mật khẩu | Đạt |
+| NFR-02 | Token sống 300 giây; API không đặt cookie phiên | Đạt |
+| NFR-03 | Sai 4 lần chưa khóa, lần 5 bị khóa, mật khẩu đúng cũng bị từ chối; sau 75 giây vào lại được | Đạt |
+| NFR-04 | Xem phần phân quyền ở trên | Đạt |
+| NFR-05 | TC-23-01, TC-30-01, TC-32-01, TC-33-03, TC-40-01 | Đạt |
+| NFR-06 | Quét file trong repo: chỉ có `.env.example` với giá trị phát triển | Đạt |
+| NFR-07 | 10.039 đầu sách, 20.065 bản sao, 8 kiểu tra cứu, mỗi kiểu 30 lần: 30/30 dưới 1 giây; chậm nhất 483 ms | Đạt |
+| NFR-08 | 1440 px: SCR-02 đến SCR-18; 375 px: SCR-02 đến SCR-06 | Đạt, sau khi sửa `CQ2-214` |
+| NFR-09 | Trạng thái đang tải, rỗng, lỗi: test tự động frontend, chưa xem tay từng màn hình | Đạt |
+| NFR-10 | 10 vòng đặt, trả, hủy đồng thời: không có lỗi 5xx, không kẹt bản sao; phần mượn, trả, phạt ở mục 3 | Đạt |
+| NFR-11 | Dựng từ CSDL trống; nâng cấp từ CSDL của Sprint 3 | Đạt |
+| NFR-12 | Phủ dòng lớp service 98,0%; lớp thấp nhất 92% | Đạt |
+| NFR-13 | Clone sạch, CSDL trống, một lệnh: chạy được sau 1 phút 57 giây; máy đã có sẵn image nền trong Docker | Đạt |
+| NFR-14 | Đăng nhập được ba tài khoản demo | Đạt |
+| NFR-15 | Trang Swagger mở được; tài liệu có đủ 81 API | Đạt |
+
+**Sao lưu và phục hồi:** làm đúng [hướng dẫn cài đặt](../huong-dan-cai-dat.md), xóa hết dữ liệu, cài mới rồi phục hồi. Nội dung hai database trùng từng dòng, đăng nhập được.
+
+### Lỗi tìm thấy
+
+- `CQ2-214`, nhẹ: khung chuông thông báo bị cắt mép trái ở 375 px. Đã sửa, đo lại ở 375, 768 và 1440 px.
+- `CQ2-215`, nhẹ: lời chào ở Trang chủ không theo họ tên trong hồ sơ. Đã sửa, xem lại trên trình duyệt.
+
+### Chưa kiểm chứng
+
+- Máy hoàn toàn mới, chưa có image Docker nào.
+- Firefox, Safari và điện thoại thật.
+- Gửi email ra hộp thư thật: mới kiểm với hộp thư thử Mailpit.
+- Màn hình với vai trò tự tạo trên trình duyệt: mới kiểm ở API và test tự động frontend.
