@@ -175,14 +175,11 @@ export async function openMenuLink(page, linkName, groupName = null) {
 }
 
 /** Chọn mục trong Ant Design Select xác định qua combobox có aria-label. */
-export async function chooseSelectOption(
-  page,
-  combobox,
-  optionTitle,
-  { container = null, searchText = '' } = {},
-) {
-  const scope = container || page;
-  await scope.locator('.ant-select', { has: combobox }).click();
+export async function chooseSelectOption(page, combobox, optionTitle, { searchText = '' } = {}) {
+  // Ô nhập bị phần hiển thị giá trị che, nên bấm vào khung Select bao quanh.
+  await combobox
+    .locator('xpath=ancestor::*[contains(concat(" ", @class, " "), " ant-select ")][1]')
+    .click();
   if (searchText) {
     await combobox.fill(searchText);
   }

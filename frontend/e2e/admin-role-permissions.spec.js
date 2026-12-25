@@ -92,7 +92,6 @@ test('quản trị tạo vai trò, cấp, thu hồi quyền và xóa', async ({ 
     const assignDialog = page.getByRole('dialog');
     const assignCombobox = assignDialog.getByRole('combobox', { name: 'Vai trò' });
     await chooseSelectOption(page, assignCombobox, roleName, {
-      container: assignDialog,
       searchText: roleName,
     });
     await expect(
@@ -151,7 +150,6 @@ test('quản trị tạo vai trò, cấp, thu hồi quyền và xóa', async ({ 
     const unassignDialog = page.getByRole('dialog');
     const unassignCombobox = unassignDialog.getByRole('combobox', { name: 'Vai trò' });
     await chooseSelectOption(page, unassignCombobox, roleName, {
-      container: unassignDialog,
       searchText: roleName,
     });
     await expect(
