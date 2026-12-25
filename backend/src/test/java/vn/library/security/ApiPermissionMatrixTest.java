@@ -27,8 +27,8 @@ import vn.library.RealTokenTest;
 /**
  * NFR-04, FR-04, TC-04-01: mỗi API của ứng dụng × khách và ba vai trò, trên ma trận khởi tạo.
  *
- * <p>Thêm API mới: thêm một dòng vào {@link #API}, chép từ docs/permission-matrix.md mục 3. Quên
- * thêm thì {@link #everyEndpointIsInTheMatrix()} đỏ.
+ * <p>Thêm API mới: thêm một dòng vào {@link #API}, chép từ Confluence "Ma trận phân quyền" mục 3.
+ * Quên thêm thì {@link #everyEndpointIsInTheMatrix()} đỏ.
  */
 class ApiPermissionMatrixTest extends RealTokenTest {
 
@@ -160,7 +160,7 @@ class ApiPermissionMatrixTest extends RealTokenTest {
                             "{\"loanDays\":14,\"maxBooksStudent\":5,\"maxBooksLecturer\":10,"
                                     + "\"finePerDay\":5000,\"damageFineRate\":0.5,"
                                     + "\"lostFineRate\":1,\"holdDays\":3,\"maxRenewals\":1}"),
-                    // Sprint 2, DEV C: danh mục, sách (docs/permission-matrix.md mục 3)
+                    // Sprint 2, DEV C: danh mục, sách (Confluence "Ma trận phân quyền" mục 3)
                     api(HttpMethod.GET, "/api/categories", "OK OK OK OK"),
                     api(HttpMethod.POST, "/api/categories", "401 OK OK 403", CATALOG_BODY),
                     api(HttpMethod.PUT, "/api/categories/{id}", "401 OK OK 403", CATALOG_BODY),
