@@ -15,6 +15,8 @@ import { NotificationItem } from './NotificationItem';
 import './Notifications.css';
 
 const LOAD_ERROR_FALLBACK = 'Không tải được thông báo.';
+// Bật shiftX để Popover bottomRight trượt vào trong viewport trên màn hình hẹp.
+const POPOVER_AUTO_ADJUST_OVERFLOW = { shiftX: true, adjustY: true };
 
 /** Chuông thông báo ở header kèm khung 10 thông báo mới nhất (FR-40, SCR-05). */
 export function NotificationBell() {
@@ -148,6 +150,7 @@ export function NotificationBell() {
     <Popover
       trigger="click"
       placement="bottomRight"
+      autoAdjustOverflow={POPOVER_AUTO_ADJUST_OVERFLOW}
       open={isOpen}
       onOpenChange={handleOpenChange}
       overlayClassName="notification-popover"
