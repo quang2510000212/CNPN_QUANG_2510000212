@@ -203,9 +203,9 @@ class KeycloakUserClient {
 
     /** Keycloak gửi email chứa liên kết đặt lại mật khẩu. 400 nếu người dùng chưa có email. */
     void sendPasswordResetEmail(String id) {
-        admin.callAllowingBadRequest(
+        admin.callSendingEmail(
                 () ->
-                        admin.http()
+                        admin.emailHttp()
                                 .put()
                                 .uri(USER + "/execute-actions-email", admin.realm(), id)
                                 .contentType(MediaType.APPLICATION_JSON)
