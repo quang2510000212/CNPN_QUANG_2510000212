@@ -717,6 +717,33 @@ describe('LoansPage (FR-27, SCR-12)', () => {
     });
   });
 
+  it('CQ2-221: bảng Đặt trước tự co theo khung, tên sách dài xuống dòng và đủ cột', async () => {
+    const user = userEvent.setup({ delay: null });
+    const longTitle = 'Giáo trình cấu trúc dữ liệu '.repeat(4).trim();
+    const reservation = { ...RESERVATION_WAITING, book: { id: 20, title: longTitle } };
+    globalThis.fetch = vi.fn((url) =>
+      Promise.resolve(
+        createJsonResponse(
+          url.startsWith('/api/loans')
+            ? SAMPLE_LOANS_PAGE
+            : { items: [reservation], page: 0, size: 20, totalItems: 1, totalPages: 1 },
+        ),
+      ),
+    );
+    renderLoansRoute(['LOAN_CREATE']);
+
+    await user.click(screen.getByRole('tab', { name: 'Đặt trước' }));
+    const panel = screen.getByRole('tabpanel', { name: 'Đặt trước' });
+    const title = await within(panel).findByText(longTitle);
+
+    // 'max-content' ép bảng rộng hơn khung và đẩy ba cột cuối ra ngoài.
+    const table = within(panel).getByRole('table');
+    expect(table.style.width).toBe('auto');
+    expect(table.style.minWidth).toBe('100%');
+    expect(title).toHaveClass('table-wrap-text');
+    expect(within(panel).getByRole('columnheader', { name: 'Ngày đặt' })).toBeInTheDocument();
+  });
+
   // FR-39, FR-05, SCR-12: nút Xuất Excel phiếu mượn chỉ hiện khi có quyền LOAN_CREATE; thiếu LOAN_CREATE không có nút.
   it('ẩn nút Xuất Excel khi thiếu quyền LOAN_CREATE và hiện khi có LOAN_CREATE (FR-39)', async () => {
     globalThis.fetch = vi.fn().mockResolvedValue(createJsonResponse(SAMPLE_LOANS_PAGE));

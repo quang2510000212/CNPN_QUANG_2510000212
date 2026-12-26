@@ -143,25 +143,35 @@ export function BooksManagementPage() {
       title: 'Tên sách',
       dataIndex: 'title',
       key: 'title',
-      render: (title) => <Typography.Text strong>{title}</Typography.Text>,
+      render: (title) => (
+        <Typography.Text strong className="table-wrap-text">
+          {title}
+        </Typography.Text>
+      ),
     },
     {
       title: 'Tác giả',
       dataIndex: 'authors',
       key: 'authors',
-      render: formatAuthors,
+      render: (authors) => (
+        <span className="table-wrap-text table-wrap-text--narrow">{formatAuthors(authors)}</span>
+      ),
     },
     {
       title: 'Thể loại',
       dataIndex: 'category',
       key: 'category',
-      render: (category) => category?.name || '—',
+      render: (category) => (
+        <span className="table-wrap-text table-wrap-text--narrow">{category?.name || '—'}</span>
+      ),
     },
     {
       title: 'NXB',
       dataIndex: 'publisher',
       key: 'publisher',
-      render: (publisher) => publisher?.name || '—',
+      render: (publisher) => (
+        <span className="table-wrap-text table-wrap-text--narrow">{publisher?.name || '—'}</span>
+      ),
     },
     {
       title: 'Năm',
@@ -241,10 +251,11 @@ export function BooksManagementPage() {
     body = (
       <Table
         rowKey="id"
+        size="middle"
         columns={columns}
         dataSource={items}
         loading={isLoading}
-        scroll={{ x: 'max-content' }}
+        scroll={{ x: true }}
         pagination={{
           current: page + 1,
           pageSize: size,

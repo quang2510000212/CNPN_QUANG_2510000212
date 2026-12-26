@@ -201,11 +201,13 @@ export function MyReservationsTab() {
       title: 'Sách',
       key: 'book',
       render: (_, reservation) => (
-        <Typography.Text strong>{reservation.book?.title || '—'}</Typography.Text>
+        <Typography.Text strong className="table-wrap-text">
+          {reservation.book?.title || '—'}
+        </Typography.Text>
       ),
     },
     {
-      title: 'Vị trí hàng đợi',
+      title: <span className="my-books-table-heading">Vị trí hàng đợi</span>,
       dataIndex: 'queuePosition',
       key: 'queuePosition',
       align: 'right',
@@ -226,7 +228,7 @@ export function MyReservationsTab() {
       ),
     },
     {
-      title: 'Thao tác',
+      title: <span className="my-books-table-heading">Thao tác</span>,
       key: 'actions',
       render: (_, reservation) => renderCancelAction(reservation, 'table'),
     },
@@ -241,7 +243,7 @@ export function MyReservationsTab() {
           columns={columns}
           dataSource={items}
           loading={isLoading}
-          scroll={{ x: 'max-content' }}
+          scroll={{ x: true }}
           pagination={{
             current: page + 1,
             pageSize: size,

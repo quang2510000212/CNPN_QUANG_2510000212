@@ -246,8 +246,8 @@ describe('ReportsPage (FR-37, SCR-14)', () => {
     expect(within(topBooksSection).getByText('41')).toBeInTheDocument();
   });
 
-  // FR-37, NFR-09, SCR-14: khi mọi số đều bằng 0 hoặc mảng dữ liệu rỗng, từng khối phải hiển thị đúng trạng thái rỗng "Chưa có dữ liệu".
-  it('FR-37: hiển thị "Chưa có dữ liệu" khi mọi số bằng 0 hoặc mảng rỗng ở từng khối', async () => {
+  // FR-37, AC-37-3, NFR-09, SCR-14: khi mọi số đều bằng 0 và mảng dữ liệu rỗng, khối chỉ số tổng quan vẫn hiện đủ 6 thẻ giá trị 0, còn ba khối biểu đồ và bảng hiện "Chưa có dữ liệu".
+  it('FR-37: hiện đủ 6 chỉ số bằng 0 ở khối tổng quan và "Chưa có dữ liệu" ở ba khối còn lại', async () => {
     fetchDashboardSummary.mockResolvedValue({
       totalBooks: 0,
       totalCopies: 0,
@@ -264,13 +264,21 @@ describe('ReportsPage (FR-37, SCR-14)', () => {
 
     renderReportsRoute(['REPORT_VIEW']);
 
+    const summarySection = screen.getByRole('region', { name: 'Chỉ số tổng quan' });
     await waitFor(() => {
-      expect(screen.getAllByText('Chưa có dữ liệu')).toHaveLength(4);
+      expect(within(summarySection).getByText('Tổng đầu sách')).toBeInTheDocument();
+      expect(screen.getAllByText('Chưa có dữ liệu')).toHaveLength(3);
     });
 
-    expect(
-      within(screen.getByRole('region', { name: 'Chỉ số tổng quan' })).getByText('Chưa có dữ liệu'),
-    ).toBeInTheDocument();
+    expect(within(summarySection).queryByText('Chưa có dữ liệu')).not.toBeInTheDocument();
+    expect(within(summarySection).getByText('Tổng bản sao')).toBeInTheDocument();
+    expect(within(summarySection).getByText('Đang mượn')).toBeInTheDocument();
+    expect(within(summarySection).getByText('Quá hạn')).toBeInTheDocument();
+    expect(within(summarySection).getByText('Độc giả hoạt động')).toBeInTheDocument();
+    expect(within(summarySection).getByText('Tiền phạt chưa thu')).toBeInTheDocument();
+    expect(within(summarySection).getAllByText('0')).toHaveLength(5);
+    expect(within(summarySection).getByText('0 đ')).toBeInTheDocument();
+
     expect(
       within(screen.getByRole('region', { name: 'Lượt mượn 12 tháng' })).getByText(
         'Chưa có dữ liệu',
@@ -286,6 +294,21 @@ describe('ReportsPage (FR-37, SCR-14)', () => {
         'Chưa có dữ liệu',
       ),
     ).toBeInTheDocument();
+  });
+
+  it('FR-37: hiển thị "Chưa có dữ liệu" ở khối tổng quan khi summary là null', async () => {
+    fetchDashboardSummary.mockResolvedValue(null);
+    fetchLoansByMonth.mockResolvedValue(SAMPLE_LOANS_BY_MONTH);
+    fetchCategoryShare.mockResolvedValue(SAMPLE_CATEGORY_SHARE);
+    fetchTopBooks.mockResolvedValue(SAMPLE_TOP_BOOKS);
+
+    renderReportsRoute(['REPORT_VIEW']);
+
+    const summarySection = screen.getByRole('region', { name: 'Chỉ số tổng quan' });
+    await waitFor(() => {
+      expect(within(summarySection).getByText('Chưa có dữ liệu')).toBeInTheDocument();
+    });
+    expect(within(summarySection).queryByText('Tổng đầu sách')).not.toBeInTheDocument();
   });
 
   // FR-37, NFR-09, SCR-14: lỗi ở một khối không được làm hỏng các khối khác và bấm Thử lại chỉ tải lại riêng khối bị lỗi.

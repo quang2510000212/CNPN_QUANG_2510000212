@@ -50,6 +50,8 @@ app:
     client-id: ${KEYCLOAK_BACKEND_CLIENT_ID:library-backend}
     client-secret: ${KEYCLOAK_BACKEND_CLIENT_SECRET:}
     timeout: 5s
+    # Thời gian chờ đọc riêng cho lệnh gửi email: Keycloak chờ máy chủ email tối đa 10 giây.
+    email-timeout: 15s
   audit:
     # Lấy sự kiện đăng nhập từ Keycloak vào nhật ký (FR-10); đặt false để tắt lịch.
     login-events:

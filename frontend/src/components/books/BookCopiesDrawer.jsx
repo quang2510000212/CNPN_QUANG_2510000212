@@ -82,7 +82,9 @@ export function BookCopiesDrawer({ book, onCopiesChanged, onClose }) {
       title: 'Vị trí kệ',
       dataIndex: 'shelfLocation',
       key: 'shelfLocation',
-      render: (shelfLocation) => shelfLocation || '—',
+      render: (shelfLocation) => (
+        <span className="table-wrap-text table-wrap-text--narrow">{shelfLocation || '—'}</span>
+      ),
     },
     {
       title: 'Trạng thái',
@@ -148,7 +150,7 @@ export function BookCopiesDrawer({ book, onCopiesChanged, onClose }) {
         dataSource={items}
         loading={isLoading}
         pagination={false}
-        scroll={{ x: 'max-content' }}
+        scroll={{ x: true }}
       />
     );
   }

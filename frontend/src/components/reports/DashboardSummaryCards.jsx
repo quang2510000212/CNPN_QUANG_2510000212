@@ -5,7 +5,7 @@ import { formatCurrencyVn } from '../../utils/formatters';
 import { ApiErrorState } from '../ApiErrorState';
 import { EmptyState } from '../EmptyState';
 import { LoadingState } from '../LoadingState';
-import { formatCountVn, isSummaryEmpty } from './dashboardHelpers';
+import { formatCountVn } from './dashboardHelpers';
 
 export function DashboardSummaryCards() {
   const { data, isLoading, error, reload } = useDashboardSummary();
@@ -30,7 +30,7 @@ export function DashboardSummaryCards() {
     );
   }
 
-  if (isSummaryEmpty(data)) {
+  if (!data) {
     return (
       <section aria-label="Chỉ số tổng quan">
         <Card size="small">

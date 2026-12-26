@@ -35,7 +35,9 @@ const COLUMNS = [
   {
     title: 'Sách',
     key: 'book',
-    render: (_value, reservation) => reservation.book?.title || '—',
+    render: (_value, reservation) => (
+      <span className="table-wrap-text">{reservation.book?.title || '—'}</span>
+    ),
   },
   {
     title: 'Độc giả',
@@ -47,7 +49,7 @@ const COLUMNS = [
       }
       return (
         <div className="loans-reader-cell">
-          <span>{reader.fullName || '—'}</span>
+          <span className="table-wrap-text">{reader.fullName || '—'}</span>
           {reader.cardNumber ? (
             <Typography.Text type="secondary" className="loans-reader-card">
               {reader.cardNumber}
@@ -58,7 +60,7 @@ const COLUMNS = [
     },
   },
   {
-    title: 'Vị trí hàng đợi',
+    title: <span className="table-nowrap">Vị trí hàng đợi</span>,
     dataIndex: 'queuePosition',
     key: 'queuePosition',
     align: 'right',
@@ -144,7 +146,7 @@ export function ReservationsTab() {
         dataSource={items}
         loading={isLoading}
         onChange={handleTableChange}
-        scroll={{ x: 'max-content' }}
+        scroll={{ x: true }}
         pagination={{
           current: query.page + 1,
           pageSize: query.size,

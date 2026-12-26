@@ -53,6 +53,7 @@ public abstract class RealTokenTest extends IntegrationTest {
         registry.add("app.keycloak.admin-url", KEYCLOAK::url);
         registry.add("app.keycloak.client-secret", () -> "test-secret");
         registry.add("app.keycloak.timeout", () -> "1s");
+        registry.add("app.keycloak.email-timeout", () -> "10s");
         registry.add("spring.security.oauth2.resourceserver.jwt.issuer-uri", () -> ISSUER);
         registry.add(
                 "spring.security.oauth2.resourceserver.jwt.jwk-set-uri",

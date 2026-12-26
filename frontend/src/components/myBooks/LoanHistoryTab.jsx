@@ -45,7 +45,11 @@ export function LoanHistoryTab() {
     {
       title: 'Tên sách',
       key: 'title',
-      render: (_, item) => <Typography.Text strong>{item.book?.title || '—'}</Typography.Text>,
+      render: (_, item) => (
+        <Typography.Text strong className="table-wrap-text">
+          {item.book?.title || '—'}
+        </Typography.Text>
+      ),
     },
     {
       title: 'Mã bản sao',
@@ -86,7 +90,7 @@ export function LoanHistoryTab() {
         columns={columns}
         dataSource={items}
         loading={isLoading}
-        scroll={{ x: 'max-content' }}
+        scroll={{ x: true }}
         pagination={{
           current: page + 1,
           pageSize: size,

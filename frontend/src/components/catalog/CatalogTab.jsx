@@ -92,19 +92,23 @@ export function CatalogTab({ kind }) {
       title: config.nameLabel,
       dataIndex: 'name',
       key: 'name',
-      render: (name) => <Typography.Text strong>{name}</Typography.Text>,
+      render: (name) => (
+        <Typography.Text strong className="table-wrap-text">
+          {name}
+        </Typography.Text>
+      ),
     },
     {
       title: 'Mô tả',
       dataIndex: 'description',
       key: 'description',
-      render: (description) => description || '—',
+      render: (description) => <span className="table-wrap-text">{description || '—'}</span>,
     },
   ];
 
   if (canManage) {
     columns.push({
-      title: 'Thao tác',
+      title: <span className="table-nowrap">Thao tác</span>,
       key: 'actions',
       render: (_, item) => (
         <Space size="small" wrap>
@@ -150,7 +154,7 @@ export function CatalogTab({ kind }) {
         columns={columns}
         dataSource={items}
         loading={isLoading}
-        scroll={{ x: 'max-content' }}
+        scroll={{ x: true }}
         pagination={{
           current: page + 1,
           pageSize: size,

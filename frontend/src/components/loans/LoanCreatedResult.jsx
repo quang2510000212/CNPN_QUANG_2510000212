@@ -12,7 +12,7 @@ export function LoanCreatedResult({ loan, onNewLoan }) {
     {
       title: 'Tên sách',
       key: 'title',
-      render: (_value, item) => item.book?.title || '—',
+      render: (_value, item) => <span className="table-wrap-text">{item.book?.title || '—'}</span>,
     },
     {
       title: 'Mã bản sao',
@@ -43,7 +43,7 @@ export function LoanCreatedResult({ loan, onNewLoan }) {
           columns={columns}
           dataSource={items}
           pagination={false}
-          scroll={{ x: 'max-content' }}
+          scroll={{ x: true }}
         />
 
         <div>

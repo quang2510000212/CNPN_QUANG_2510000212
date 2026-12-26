@@ -67,4 +67,34 @@ class ExcelWriterTest {
             assertThat(sheet.getColumnStyle(0).getDataFormatString()).isEqualTo("@");
         }
     }
+
+    // CQ2-217: độ rộng tính theo số ký tự, không theo font của máy chạy. Đơn vị là 1/256 ký tự.
+    @Test
+    void columnWidthsFitTheLongestContent() throws IOException {
+        String name = "nguyễn thị thanh hương lê thị";
+        String capitals = "NGUYỄN THỊ THANH HƯƠNG";
+        String lines = "a".repeat(20) + "\n" + "b".repeat(8);
+        byte[] bytes =
+                ExcelWriter.write(
+                        new ExcelWriter.SheetData(
+                                "S",
+                                List.of("Trả", "Tên", "Hoa", "Dòng", "Dài"),
+                                List.of(
+                                        List.of(
+                                                LocalDate.of(2027, 1, 15),
+                                                name,
+                                                capitals,
+                                                lines,
+                                                "x".repeat(200)))));
+        try (Workbook workbook = new XSSFWorkbook(new ByteArrayInputStream(bytes))) {
+            Sheet sheet = workbook.getSheetAt(0);
+
+            // dd/MM/yyyy là 10 ký tự, cộng đệm 2.
+            assertThat(sheet.getColumnWidth(0)).isEqualTo(12 * 256);
+            assertThat(sheet.getColumnWidth(1)).isEqualTo((name.length() + 2) * 256);
+            assertThat(sheet.getColumnWidth(2)).isGreaterThan((capitals.length() + 4) * 256);
+            assertThat(sheet.getColumnWidth(3)).isEqualTo(22 * 256);
+            assertThat(sheet.getColumnWidth(4)).isEqualTo(60 * 256);
+        }
+    }
 }

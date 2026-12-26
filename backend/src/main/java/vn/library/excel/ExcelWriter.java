@@ -3,6 +3,7 @@ package vn.library.excel;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
@@ -35,6 +36,12 @@ public final class ExcelWriter {
     private static final int MAX_CELL_LENGTH = 32_767;
 
     private static final int MAX_COLUMN_WIDTH = 60 * 256;
+
+    /** Khoảng đệm hai bên chữ, tính theo ký tự. */
+    private static final int COLUMN_PADDING = 2;
+
+    /** Độ dài của ngày dạng dd/MM/yyyy. */
+    private static final int DATE_LENGTH = 10;
 
     private ExcelWriter() {}
 
@@ -99,9 +106,47 @@ public final class ExcelWriter {
         }
         sheet.createFreezePane(0, 1);
         for (int column = 0; column < data.headers().size(); column++) {
-            sheet.autoSizeColumn(column);
-            sheet.setColumnWidth(column, Math.min(sheet.getColumnWidth(column), MAX_COLUMN_WIDTH));
+            sheet.setColumnWidth(column, columnWidth(data, column));
         }
+    }
+
+    // Không dùng autoSizeColumn: nó đo bằng font của máy chạy (container không có Calibri) nên cột
+    // bị hẹp khi mở bằng Excel.
+    private static int columnWidth(SheetData data, int column) {
+        // Tiêu đề in đậm nên rộng hơn chữ thường một chút.
+        double longest = textWidth(data.headers().get(column)) * 1.1;
+        for (List<?> values : data.rows()) {
+            Object value = column < values.size() ? values.get(column) : null;
+            double width =
+                    switch (value) {
+                        case null -> 0;
+                        case Number number ->
+                                BigDecimal.valueOf(number.doubleValue())
+                                        .stripTrailingZeros()
+                                        .toPlainString()
+                                        .length();
+                        case LocalDate date -> DATE_LENGTH;
+                        default -> textWidth(value.toString());
+                    };
+            longest = Math.max(longest, width);
+        }
+        int characters = (int) Math.ceil(longest) + COLUMN_PADDING;
+        return Math.min(characters * 256, MAX_COLUMN_WIDTH);
+    }
+
+    /** Độ rộng ước lượng của dòng dài nhất, đơn vị là bề rộng một chữ số. */
+    private static double textWidth(String text) {
+        return text.lines()
+                .mapToDouble(line -> line.chars().mapToDouble(ExcelWriter::charWidth).sum())
+                .max()
+                .orElse(0);
+    }
+
+    private static double charWidth(int c) {
+        if (c == 'M' || c == 'W' || c == 'm' || c == 'w' || c == '@') {
+            return 1.8;
+        }
+        return Character.isUpperCase(c) ? 1.3 : 1;
     }
 
     private static void writeCell(Cell cell, Object value, Styles styles) {

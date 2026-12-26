@@ -308,6 +308,48 @@ class UserAccessTest extends UserApiTestSupport {
         assertThat(auditEntries()).isEmpty();
     }
 
+    // AC-09-6: Keycloak trả 500 khi máy chủ email lỗi; báo đúng nguyên nhân, không ghi nhật ký.
+    @Test
+    void resetReportsThatTheEmailCouldNotBeSent() throws Exception {
+        KEYCLOAK.failOn("PUT", "/execute-actions-email", 500);
+
+        send(post("/api/users/{id}/reset-password", readerId), admin, null)
+                .andExpect(status().isBadGateway())
+                .andExpect(jsonPath("$.code").value("EMAIL_SEND_FAILED"))
+                .andExpect(
+                        jsonPath("$.message")
+                                .value(
+                                        "Không gửi được email đặt lại mật khẩu, vui lòng thử lại"
+                                                + " sau hoặc kiểm tra cấu hình email"));
+
+        assertThat(auditEntries()).isEmpty();
+    }
+
+    // Máy chủ email treo thì Keycloak trả 500 muộn hơn thời gian chờ thường: vẫn phải chờ được.
+    @Test
+    void resetWaitsLongerThanTheUsualTimeoutForTheEmailError() throws Exception {
+        KEYCLOAK.failOn("PUT", "/execute-actions-email", 500);
+        KEYCLOAK.delayOn("/execute-actions-email", 2000);
+
+        send(post("/api/users/{id}/reset-password", readerId), admin, null)
+                .andExpect(status().isBadGateway())
+                .andExpect(jsonPath("$.code").value("EMAIL_SEND_FAILED"));
+    }
+
+    @Test
+    void resetReportsKeycloakUnavailableForOtherServerErrors() throws Exception {
+        KEYCLOAK.failOn("PUT", "/execute-actions-email", 503);
+
+        send(post("/api/users/{id}/reset-password", readerId), admin, null)
+                .andExpect(status().isBadGateway())
+                .andExpect(jsonPath("$.code").value("KEYCLOAK_UNAVAILABLE"))
+                .andExpect(
+                        jsonPath("$.message")
+                                .value("Keycloak không phản hồi, vui lòng thử lại sau"));
+
+        assertThat(auditEntries()).isEmpty();
+    }
+
     private ResultActions setEnabled(String token, String id, boolean enabled) throws Exception {
         return send(put("/api/users/{id}/enabled", id), token, "{\"enabled\":" + enabled + "}");
     }

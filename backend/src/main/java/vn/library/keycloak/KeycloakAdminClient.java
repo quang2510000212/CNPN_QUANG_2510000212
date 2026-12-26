@@ -14,6 +14,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import vn.library.common.BusinessException;
@@ -39,6 +40,7 @@ public class KeycloakAdminClient {
     private final Clock clock;
     private final RestClient tokens;
     private final RestClient http;
+    private final RestClient emailHttp;
     private AccessToken token;
 
     private record AccessToken(String value, Instant expiresAt) {}
@@ -55,13 +57,16 @@ public class KeycloakAdminClient {
         requests.setReadTimeout(properties.timeout());
         RestClient.Builder base = builder.baseUrl(properties.adminUrl()).requestFactory(requests);
         this.tokens = base.clone().build();
-        this.http =
-                base.requestInterceptor(
-                                (request, body, execution) -> {
-                                    request.getHeaders().setBearerAuth(accessToken());
-                                    return execution.execute(request, body);
-                                })
-                        .build();
+        base.requestInterceptor(
+                (request, body, execution) -> {
+                    request.getHeaders().setBearerAuth(accessToken());
+                    return execution.execute(request, body);
+                });
+        this.http = base.build();
+        SimpleClientHttpRequestFactory emailRequests = new SimpleClientHttpRequestFactory();
+        emailRequests.setConnectTimeout(properties.timeout());
+        emailRequests.setReadTimeout(properties.emailTimeout());
+        this.emailHttp = base.clone().requestFactory(emailRequests).build();
     }
 
     public String realm() {
@@ -71,6 +76,11 @@ public class KeycloakAdminClient {
     /** Client đã tự gắn token. Chỉ dùng bên trong {@link #call}. */
     public RestClient http() {
         return http;
+    }
+
+    /** Như {@link #http}, nhưng chờ đọc lâu hơn. Chỉ dùng bên trong {@link #callSendingEmail}. */
+    public RestClient emailHttp() {
+        return emailHttp;
     }
 
     /**
@@ -84,6 +94,26 @@ public class KeycloakAdminClient {
     /** Như {@link #call}, nhưng 400 cũng trả nguyên (Keycloak từ chối dữ liệu, ví dụ mật khẩu). */
     public <T> T callAllowingBadRequest(Supplier<T> request) {
         return execute(request, true);
+    }
+
+    /**
+     * Như {@link #callAllowingBadRequest}, cho lệnh bảo Keycloak gửi email: 500 nghĩa là Keycloak
+     * không gửi được thư, nên báo 502 {@code EMAIL_SEND_FAILED}.
+     */
+    public <T> T callSendingEmail(Supplier<T> request) {
+        return callAllowingBadRequest(
+                () -> {
+                    try {
+                        return request.get();
+                    } catch (HttpServerErrorException.InternalServerError e) {
+                        log.error("Keycloak không gửi được email", e);
+                        throw new BusinessException(
+                                HttpStatus.BAD_GATEWAY,
+                                "EMAIL_SEND_FAILED",
+                                "Không gửi được email đặt lại mật khẩu, vui lòng thử lại sau hoặc"
+                                        + " kiểm tra cấu hình email");
+                    }
+                });
     }
 
     private <T> T execute(Supplier<T> request, boolean passBadRequest) {
