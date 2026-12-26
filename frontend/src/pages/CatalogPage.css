@@ -1,0 +1,46 @@
+.catalog-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-md);
+}
+
+.catalog-total {
+  font-weight: 500;
+}
+
+.catalog-sort {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.catalog-sort-label {
+  font-size: 14px;
+  color: var(--color-text);
+  white-space: nowrap;
+}
+
+.catalog-sort-select {
+  min-width: 210px;
+}
+
+.catalog-pagination {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--space-lg);
+}
+
+@media (max-width: 991px) {
+  .catalog-sort {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .catalog-sort-select {
+    flex: 1;
+    min-width: 0;
+  }
+}

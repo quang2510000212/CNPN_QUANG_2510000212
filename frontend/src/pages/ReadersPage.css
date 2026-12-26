@@ -1,0 +1,33 @@
+.readers-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-md);
+}
+
+.readers-page-title {
+  margin: 0;
+}
+
+.readers-filter-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+  margin-bottom: var(--space-md);
+}
+
+.readers-filter-keyword {
+  flex: 1 1 280px;
+  max-width: 360px;
+}
+
+.readers-filter-select {
+  width: 180px;
+}
+
+.readers-nowrap {
+  white-space: nowrap;
+}

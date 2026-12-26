@@ -1,0 +1,49 @@
+.book-card-link {
+  display: block;
+  height: 100%;
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--radius-surface);
+}
+
+.book-card-link .book-card {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.book-card-link .book-card .ant-card-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  padding: var(--space-sm);
+}
+
+.book-card-cover {
+  padding: var(--space-sm) var(--space-sm) 0;
+}
+
+.book-card-title {
+  font-weight: var(--font-weight-strong);
+  color: var(--color-text);
+  line-height: 1.4;
+  min-height: 2.8em;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.book-card-authors {
+  font-size: 13px;
+  color: #595959;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.book-card-status {
+  margin-top: auto;
+  padding-top: 4px;
+}

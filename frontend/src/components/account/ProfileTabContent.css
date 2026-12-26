@@ -1,0 +1,26 @@
+.account-descriptions .ant-descriptions-item-content {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.account-profile-form {
+  max-width: 520px;
+}
+
+.account-profile-actions {
+  margin-bottom: 0;
+}
+
+@media (max-width: 575px) {
+  .account-profile-form {
+    max-width: 100%;
+  }
+
+  .account-profile-form .ant-input {
+    min-height: var(--layout-touch-target-mobile);
+  }
+
+  .account-profile-submit {
+    width: 100%;
+  }
+}

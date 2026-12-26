@@ -1,0 +1,63 @@
+.loan-create-title {
+  margin-top: 0;
+  margin-bottom: var(--space-md);
+}
+
+.loan-create-steps,
+.loan-barcode-step-content,
+.loan-result-content,
+.loan-eligibility-wrapper {
+  width: 100%;
+}
+
+.loan-create-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.loan-create-label {
+  font-weight: var(--font-weight-strong);
+  color: var(--color-text);
+}
+
+.loan-create-input-row,
+.loan-barcode-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.loan-create-input {
+  max-width: 360px;
+}
+
+/* Chỉ giãn theo hàng ngang; trong khung xếp dọc thì flex-basis thành chiều cao. */
+.loan-create-input-row .loan-create-input {
+  flex: 1 1 280px;
+}
+
+.loan-create-feedback {
+  margin-top: var(--space-md);
+}
+
+.loan-eligibility-reasons {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.loan-barcode-cell,
+.loan-row-errors {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.loan-row-error-text {
+  font-size: 13px;
+}
+
+.loan-nowrap {
+  white-space: nowrap;
+}

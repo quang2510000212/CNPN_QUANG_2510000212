@@ -1,0 +1,33 @@
+.users-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-md);
+}
+
+.users-page-title {
+  margin: 0;
+}
+
+.users-filter-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+  margin-bottom: var(--space-md);
+}
+
+.users-filter-keyword {
+  flex: 1 1 280px;
+  max-width: 360px;
+}
+
+.users-filter-select {
+  width: 200px;
+}
+
+.users-nowrap {
+  white-space: nowrap;
+}

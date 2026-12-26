@@ -1,0 +1,152 @@
+.my-books-nowrap {
+  white-space: nowrap;
+}
+
+.my-books-card-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.my-books-card {
+  width: 100%;
+  min-width: 0;
+}
+
+.my-books-card-top {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-sm);
+}
+
+.my-books-card-cover {
+  flex: 0 0 auto;
+}
+
+.my-books-card-heading {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.my-books-card-title {
+  overflow-wrap: anywhere;
+}
+
+.my-books-card-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-xs) var(--space-sm);
+}
+
+.my-books-card-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.my-books-card-label {
+  font-size: 12px;
+  color: #595959;
+}
+
+.my-books-card-value {
+  overflow-wrap: anywhere;
+}
+
+.my-books-fines-summary {
+  margin-bottom: var(--space-md);
+}
+
+.my-books-fines-summary-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.my-books-fines-summary-amount {
+  font-size: 16px;
+}
+
+.my-books-pagination {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--space-md);
+}
+
+.my-books-renew-error {
+  margin-bottom: var(--space-md);
+}
+
+.my-books-renew-error-list {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+.my-books-renew-action {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.my-books-renew-action--table {
+  max-width: 240px;
+}
+
+.my-books-renew-action--card {
+  width: 100%;
+  margin-top: var(--space-sm);
+  padding-top: var(--space-sm);
+  border-top: 1px solid #f0f0f0;
+}
+
+.my-books-renew-action--card .ant-btn {
+  min-height: 44px;
+}
+
+.my-books-renew-reasons {
+  margin: 0;
+  padding-left: 16px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #595959;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.my-books-reservation-status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.my-books-reservation-hold {
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: normal;
+}
+
+.my-books-reservation-action {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.my-books-reservation-action--card {
+  width: 100%;
+  margin-top: var(--space-sm);
+  padding-top: var(--space-sm);
+  border-top: 1px solid #f0f0f0;
+}
+
+.my-books-reservation-action--card .ant-btn {
+  min-height: 44px;
+}
