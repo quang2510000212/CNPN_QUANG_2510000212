@@ -40,7 +40,11 @@ export function MyFinesTab() {
     {
       title: 'Sách',
       key: 'book',
-      render: (_, fine) => <Typography.Text strong>{fine.book?.title || '—'}</Typography.Text>,
+      render: (_, fine) => (
+        <Typography.Text strong className="my-books-table-title">
+          {fine.book?.title || '—'}
+        </Typography.Text>
+      ),
     },
     {
       title: 'Số tiền',
@@ -83,7 +87,7 @@ export function MyFinesTab() {
         columns={columns}
         dataSource={items}
         loading={isLoading}
-        scroll={{ x: 'max-content' }}
+        scroll={{ x: true }}
         pagination={{
           current: page + 1,
           pageSize: size,

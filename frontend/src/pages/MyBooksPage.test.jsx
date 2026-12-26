@@ -678,6 +678,32 @@ describe('MyBooksPage (FR-32, SCR-06)', () => {
     expect(screen.getByText('31/12/2099')).toBeInTheDocument();
   });
 
+  it('CQ2-220: bảng tự co theo khung, hiện đủ tên sách dài và mọi lý do chặn gia hạn', async () => {
+    const longTitle = `${'Giáo trình cấu trúc dữ liệu '.repeat(4)}Pneumonoultramicroscopicsilicovolcanoconiosis`;
+    fetchMyLoanItems.mockResolvedValue({
+      items: [
+        {
+          ...OPEN_ITEM_OVERDUE,
+          book: { ...OPEN_ITEM_OVERDUE.book, title: longTitle },
+          renewBlockReasons: [...OPEN_ITEM_OVERDUE.renewBlockReasons, MAX_RENEWALS_REASON],
+        },
+      ],
+      page: 0,
+      size: 20,
+      totalItems: 1,
+      totalPages: 1,
+    });
+    renderMyBooksRoute(['LOAN_VIEW_OWN', 'LOAN_RENEW_OWN']);
+
+    const table = await screen.findByRole('table');
+    // 'max-content' ép bảng rộng hơn khung và đẩy cột Thao tác ra ngoài.
+    expect(table.style.width).toBe('auto');
+    expect(table.style.minWidth).toBe('100%');
+    expect(within(table).getByText(longTitle)).toBeInTheDocument();
+    expect(within(table).getByText('Sách đã quá hạn')).toBeInTheDocument();
+    expect(within(table).getByText(MAX_RENEWALS_REASON.message)).toBeInTheDocument();
+  });
+
   // FR-05, FR-33, SCR-06: thiếu quyền LOAN_RENEW_OWN phải ẩn hoàn toàn cột Thao tác, nút Gia hạn và lý do chặn ở cả bảng desktop lẫn thẻ mobile.
   it('FR-33: ẩn cột Thao tác, nút Gia hạn và lý do khi thiếu quyền LOAN_RENEW_OWN', async () => {
     fetchMyLoanItems.mockResolvedValue({
