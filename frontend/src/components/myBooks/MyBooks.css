@@ -2,6 +2,18 @@
   white-space: nowrap;
 }
 
+/* Bảng tự co theo khung: chữ dài xuống dòng, min-width giữ cột không bị bóp còn mỗi từ một dòng. */
+.my-books-table-title {
+  display: block;
+  min-width: 180px;
+  overflow-wrap: anywhere;
+}
+
+.my-books-table-heading {
+  display: inline-block;
+  min-width: 64px;
+}
+
 .my-books-card-list {
   display: flex;
   flex-direction: column;
@@ -97,6 +109,7 @@
 }
 
 .my-books-renew-action--table {
+  min-width: 180px;
   max-width: 240px;
 }
 
@@ -126,6 +139,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
+  min-width: 140px;
 }
 
 .my-books-reservation-hold {
