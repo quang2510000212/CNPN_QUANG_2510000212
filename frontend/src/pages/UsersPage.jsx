@@ -201,17 +201,22 @@ export function UsersPage() {
       title: 'Tên đăng nhập',
       dataIndex: 'username',
       key: 'username',
-      render: (username) => <span className="users-nowrap">{username}</span>,
+      render: (username) => (
+        <span className="table-wrap-text table-wrap-text--narrow">{username}</span>
+      ),
     },
     {
       title: 'Họ tên',
       key: 'fullName',
-      render: (_value, user) => formatFullName(user),
+      render: (_value, user) => (
+        <span className="table-wrap-text table-wrap-text--narrow">{formatFullName(user)}</span>
+      ),
     },
     {
       title: 'Email',
       dataIndex: 'email',
       key: 'email',
+      render: (email) => <span className="table-wrap-text table-wrap-text--narrow">{email}</span>,
     },
     {
       title: 'Vai trò',
@@ -246,7 +251,7 @@ export function UsersPage() {
                   disabled
                   aria-label={`Trạng thái hoạt động của ${user.username}`}
                 />
-                <span>{statusLabel}</span>
+                <span className="users-nowrap">{statusLabel}</span>
               </Space>
               <Typography.Text type="secondary">
                 Không thể tự khóa tài khoản của chính mình
@@ -282,7 +287,7 @@ export function UsersPage() {
                 aria-label={switchLabel}
               />
             </Popconfirm>
-            <span>{statusLabel}</span>
+            <span className="users-nowrap">{statusLabel}</span>
           </Space>
         );
       },
@@ -355,11 +360,12 @@ export function UsersPage() {
     tableContent = (
       <Table
         rowKey="id"
+        size="middle"
         columns={columns}
         dataSource={items}
         loading={isLoading}
         onChange={handleTableChange}
-        scroll={{ x: 'max-content' }}
+        scroll={{ x: true }}
         pagination={{
           current: query.page + 1,
           pageSize: query.size,

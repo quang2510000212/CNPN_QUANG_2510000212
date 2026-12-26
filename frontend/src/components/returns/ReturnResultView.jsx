@@ -17,7 +17,9 @@ export function ReturnResultView({ result, canManageFines, onStartNewReturn }) {
       title: 'Tên sách',
       key: 'book',
       render: (_value, record) => (
-        <Typography.Text strong>{record.book?.title || '—'}</Typography.Text>
+        <Typography.Text strong className="table-wrap-text">
+          {record.book?.title || '—'}
+        </Typography.Text>
       ),
     },
     {
@@ -79,7 +81,7 @@ export function ReturnResultView({ result, canManageFines, onStartNewReturn }) {
           columns={itemColumns}
           dataSource={returnedItems}
           pagination={false}
-          scroll={{ x: 'max-content' }}
+          scroll={{ x: true }}
         />
       </div>
 

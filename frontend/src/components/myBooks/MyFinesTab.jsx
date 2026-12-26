@@ -41,7 +41,7 @@ export function MyFinesTab() {
       title: 'Sách',
       key: 'book',
       render: (_, fine) => (
-        <Typography.Text strong className="my-books-table-title">
+        <Typography.Text strong className="table-wrap-text">
           {fine.book?.title || '—'}
         </Typography.Text>
       ),

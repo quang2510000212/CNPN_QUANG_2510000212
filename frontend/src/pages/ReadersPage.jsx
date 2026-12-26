@@ -219,11 +219,15 @@ export function ReadersPage() {
       key: 'fullName',
       sorter: true,
       sortOrder: getSortOrder(query.sort, 'fullName'),
+      render: (fullName) => (
+        <span className="table-wrap-text table-wrap-text--narrow">{fullName}</span>
+      ),
     },
     {
       title: 'Email',
       dataIndex: 'email',
       key: 'email',
+      render: (email) => <span className="table-wrap-text table-wrap-text--narrow">{email}</span>,
     },
     {
       title: 'SĐT',
@@ -235,7 +239,7 @@ export function ReadersPage() {
       title: 'Loại',
       dataIndex: 'type',
       key: 'type',
-      render: (type) => getReaderTypeLabel(type),
+      render: (type) => <span className="readers-nowrap">{getReaderTypeLabel(type)}</span>,
     },
     {
       title: 'Hạn thẻ',
@@ -265,14 +269,14 @@ export function ReadersPage() {
       },
     },
     {
-      title: 'Đang mượn',
+      title: <span className="table-nowrap">Đang mượn</span>,
       dataIndex: 'openLoanCount',
       key: 'openLoanCount',
       align: 'right',
       render: (count) => count ?? 0,
     },
     {
-      title: 'Phạt chưa đóng',
+      title: <span className="table-nowrap">Phạt chưa đóng</span>,
       dataIndex: 'unpaidFineCount',
       key: 'unpaidFineCount',
       align: 'right',
@@ -371,11 +375,12 @@ export function ReadersPage() {
     tableContent = (
       <Table
         rowKey="id"
+        size="middle"
         columns={columns}
         dataSource={items}
         loading={isLoading}
         onChange={handleTableChange}
-        scroll={{ x: 'max-content' }}
+        scroll={{ x: true }}
         pagination={{
           current: query.page + 1,
           pageSize: query.size,

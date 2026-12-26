@@ -2,13 +2,6 @@
   white-space: nowrap;
 }
 
-/* Bảng tự co theo khung: chữ dài xuống dòng, min-width giữ cột không bị bóp còn mỗi từ một dòng. */
-.my-books-table-title {
-  display: block;
-  min-width: 180px;
-  overflow-wrap: anywhere;
-}
-
 .my-books-table-heading {
   display: inline-block;
   min-width: 64px;

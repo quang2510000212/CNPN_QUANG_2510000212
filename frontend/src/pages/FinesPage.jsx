@@ -187,7 +187,9 @@ export function FinesPage() {
         }
         return (
           <div className="fines-cell-stack">
-            <span>{reader.fullName || '—'}</span>
+            <span className="table-wrap-text table-wrap-text--narrow">
+              {reader.fullName || '—'}
+            </span>
             {reader.cardNumber ? (
               <Typography.Text type="secondary" className="fines-cell-meta">
                 {reader.cardNumber}
@@ -207,7 +209,7 @@ export function FinesPage() {
         }
         return (
           <div className="fines-cell-stack">
-            <span>{book?.title || '—'}</span>
+            <span className="table-wrap-text">{book?.title || '—'}</span>
             {fine?.barcode ? (
               <Typography.Text type="secondary" className="fines-cell-meta">
                 {fine.barcode}
@@ -335,11 +337,12 @@ export function FinesPage() {
     tableContent = (
       <Table
         rowKey="id"
+        size="middle"
         columns={columns}
         dataSource={items}
         loading={isLoading}
         onChange={handleTableChange}
-        scroll={{ x: 'max-content' }}
+        scroll={{ x: true }}
         pagination={{
           current: query.page + 1,
           pageSize: query.size,
