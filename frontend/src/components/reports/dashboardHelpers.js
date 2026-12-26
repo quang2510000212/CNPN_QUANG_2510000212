@@ -28,20 +28,6 @@ export function formatPercentVn(percent) {
   return `${percentFormatter.format(rounded)}%`;
 }
 
-export function isSummaryEmpty(summary) {
-  if (!summary) {
-    return true;
-  }
-  return (
-    summary.totalBooks === 0 &&
-    summary.totalCopies === 0 &&
-    summary.borrowedCopies === 0 &&
-    summary.overdueItems === 0 &&
-    summary.activeReaders === 0 &&
-    summary.unpaidFineAmount === 0
-  );
-}
-
 export function isLoansByMonthEmpty(items) {
   if (!Array.isArray(items) || items.length === 0) {
     return true;
