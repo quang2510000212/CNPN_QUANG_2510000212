@@ -56,11 +56,14 @@ public final class FakeKeycloakAdmin {
     private volatile String brokenMethod;
     private volatile String failingMethod;
     private volatile String failingPath;
+    private volatile int failingStatus;
     private volatile boolean readsFailAfterWrite;
     private volatile String failAfterMethod;
     private volatile String failAfterPath;
     private static final ThreadLocal<Boolean> REPLY_FAILS = new ThreadLocal<>();
     private volatile long delayMillis;
+    private volatile String slowPath;
+    private volatile long slowMillis;
     private volatile boolean tokenMissing;
     private volatile boolean eventsHaveIds = true;
     private volatile int failingEventCall;
@@ -99,6 +102,7 @@ public final class FakeKeycloakAdmin {
         failAfterMethod = null;
         failAfterPath = null;
         delayMillis = 0;
+        slowPath = null;
         tokenMissing = false;
         eventsHaveIds = true;
         failingEventCall = 0;
@@ -294,8 +298,14 @@ public final class FakeKeycloakAdmin {
 
     /** Yêu cầu dùng phương thức này tới đường dẫn có chứa {@code pathPart} trả 503. */
     public void failOn(String method, String pathPart) {
+        failOn(method, pathPart, 503);
+    }
+
+    /** Như trên, với mã lỗi tùy chọn. */
+    public void failOn(String method, String pathPart, int status) {
         failingMethod = method;
         failingPath = pathPart;
+        failingStatus = status;
     }
 
     /**
@@ -317,6 +327,12 @@ public final class FakeKeycloakAdmin {
 
     public void delay(long millis) {
         delayMillis = millis;
+    }
+
+    /** Chỉ yêu cầu tới đường dẫn có chứa {@code pathPart} bị chậm. */
+    public void delayOn(String pathPart, long millis) {
+        slowPath = pathPart;
+        slowMillis = millis;
     }
 
     /** API lấy token trả 404, như khi cấu hình sai realm. */
@@ -353,8 +369,14 @@ public final class FakeKeycloakAdmin {
             if (delayMillis > 0) {
                 Thread.sleep(delayMillis);
             }
+            if (slowPath != null && path.contains(slowPath)) {
+                Thread.sleep(slowMillis);
+            }
+            if (method.equals(failingMethod) && path.contains(failingPath)) {
+                reply(exchange, failingStatus, null);
+                return;
+            }
             if (method.equals(brokenMethod)
-                    || (method.equals(failingMethod) && path.contains(failingPath))
                     || (readsFailAfterWrite && method.equals("GET") && !writes.isEmpty())) {
                 reply(exchange, 503, null);
                 return;
