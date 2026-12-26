@@ -9,7 +9,7 @@ const COLUMNS = [
   {
     title: 'Tên sách',
     key: 'bookTitle',
-    render: (_value, item) => item.book?.title || '—',
+    render: (_value, item) => <span className="table-wrap-text">{item.book?.title || '—'}</span>,
   },
   {
     title: 'Mã bản sao',
@@ -77,7 +77,7 @@ export function LoanItemsTable({ loanId, detail, isLoading, error, onRetry }) {
       columns={COLUMNS}
       dataSource={items}
       pagination={false}
-      scroll={{ x: 'max-content' }}
+      scroll={{ x: true }}
     />
   );
 }

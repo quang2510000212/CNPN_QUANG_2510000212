@@ -106,7 +106,7 @@ export function OpenLoansTab() {
       title: 'Tên sách',
       key: 'title',
       render: (_, item) => (
-        <Typography.Text strong className="my-books-table-title">
+        <Typography.Text strong className="table-wrap-text">
           {item.book?.title || '—'}
         </Typography.Text>
       ),

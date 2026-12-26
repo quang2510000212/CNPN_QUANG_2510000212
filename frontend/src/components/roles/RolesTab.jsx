@@ -80,7 +80,9 @@ export function RolesTab({
       key: 'name',
       render: (name, role) => (
         <Space size="small" wrap>
-          <Typography.Text strong>{name}</Typography.Text>
+          <Typography.Text strong className="table-nowrap">
+            {name}
+          </Typography.Text>
           {role.system ? <Tag>Hệ thống</Tag> : null}
         </Space>
       ),
@@ -89,7 +91,7 @@ export function RolesTab({
       title: 'Mô tả',
       dataIndex: 'description',
       key: 'description',
-      render: (description) => description || '—',
+      render: (description) => <span className="table-wrap-text">{description || '—'}</span>,
     },
     {
       title: 'Thao tác',
@@ -151,7 +153,7 @@ export function RolesTab({
           columns={columns}
           dataSource={roles}
           pagination={false}
-          scroll={{ x: 'max-content' }}
+          scroll={{ x: true }}
         />
       )}
 

@@ -201,7 +201,7 @@ export function MyReservationsTab() {
       title: 'Sách',
       key: 'book',
       render: (_, reservation) => (
-        <Typography.Text strong className="my-books-table-title">
+        <Typography.Text strong className="table-wrap-text">
           {reservation.book?.title || '—'}
         </Typography.Text>
       ),

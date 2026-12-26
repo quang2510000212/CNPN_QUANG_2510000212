@@ -135,7 +135,9 @@ export function AuditLogsPage() {
       title: 'Người dùng',
       dataIndex: 'username',
       key: 'username',
-      render: (username) => <span className="audit-nowrap">{username || '—'}</span>,
+      render: (username) => (
+        <span className="table-wrap-text table-wrap-text--narrow">{username || '—'}</span>
+      ),
     },
     {
       title: 'Hành động',
@@ -155,13 +157,15 @@ export function AuditLogsPage() {
       title: 'Mã đối tượng',
       dataIndex: 'entityId',
       key: 'entityId',
-      render: (entityId) => <span className="audit-nowrap">{entityId || '—'}</span>,
+      render: (entityId) => (
+        <span className="table-wrap-text table-wrap-text--narrow">{entityId || '—'}</span>
+      ),
     },
     {
       title: 'Chi tiết',
       dataIndex: 'detail',
       key: 'detail',
-      render: (detail) => detail || '—',
+      render: (detail) => <span className="table-wrap-text">{detail || '—'}</span>,
     },
     {
       title: 'Địa chỉ IP',
@@ -190,11 +194,12 @@ export function AuditLogsPage() {
     tableContent = (
       <Table
         rowKey="id"
+        size="middle"
         columns={columns}
         dataSource={items}
         loading={isLoading}
         onChange={handleTableChange}
-        scroll={{ x: 'max-content' }}
+        scroll={{ x: true }}
         pagination={{
           current: query.page + 1,
           pageSize: query.size,

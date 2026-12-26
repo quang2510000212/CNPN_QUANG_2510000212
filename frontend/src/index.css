@@ -43,3 +43,21 @@ body,
     min-width: var(--layout-touch-target-mobile);
   }
 }
+
+/*
+ * Cột chữ dài trong bảng dùng scroll={{ x: true }}: bảng tự co theo khung, chữ xuống dòng,
+ * min-width giữ cột không bị bóp còn mỗi từ một dòng.
+ */
+.table-wrap-text {
+  display: block;
+  min-width: 180px;
+  overflow-wrap: anywhere;
+}
+
+.table-wrap-text--narrow {
+  min-width: 120px;
+}
+
+.table-nowrap {
+  white-space: nowrap;
+}

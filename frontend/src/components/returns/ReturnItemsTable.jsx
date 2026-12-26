@@ -26,7 +26,9 @@ export function ReturnItemsTable({
         const rowError = rowErrorsByKey[record.key];
         return (
           <div>
-            <Typography.Text strong>{record.item?.book?.title || '—'}</Typography.Text>
+            <Typography.Text strong className="table-wrap-text">
+              {record.item?.book?.title || '—'}
+            </Typography.Text>
             {rowError ? (
               <div className="return-row-error" role="alert">
                 <Typography.Text type="danger">{rowError}</Typography.Text>
@@ -48,7 +50,9 @@ export function ReturnItemsTable({
       key: 'reader',
       render: (_value, record) => (
         <div>
-          <div>{record.reader?.fullName || '—'}</div>
+          <div className="table-wrap-text table-wrap-text--narrow">
+            {record.reader?.fullName || '—'}
+          </div>
           {record.reader?.cardNumber ? (
             <Typography.Text type="secondary" className="return-nowrap">
               {record.reader.cardNumber}
@@ -65,7 +69,7 @@ export function ReturnItemsTable({
       ),
     },
     {
-      title: 'Số ngày trễ',
+      title: <span className="table-nowrap">Số ngày trễ</span>,
       key: 'overdueDays',
       align: 'right',
       render: (_value, record) => {
@@ -103,7 +107,7 @@ export function ReturnItemsTable({
       },
     },
     {
-      title: 'Thao tác',
+      title: <span className="table-nowrap">Thao tác</span>,
       key: 'actions',
       render: (_value, record) => {
         const barcode = record.item?.barcode || '';
@@ -143,7 +147,7 @@ export function ReturnItemsTable({
             columns={columns}
             dataSource={items}
             pagination={false}
-            scroll={{ x: 'max-content' }}
+            scroll={{ x: true }}
           />
           <div className="return-summary-bar">
             <Typography.Text type="secondary">

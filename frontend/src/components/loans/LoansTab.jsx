@@ -144,7 +144,7 @@ export function LoansTab() {
         }
         return (
           <div className="loans-reader-cell">
-            <span>{reader.fullName || '—'}</span>
+            <span className="table-wrap-text">{reader.fullName || '—'}</span>
             {reader.cardNumber ? (
               <Typography.Text type="secondary" className="loans-reader-card">
                 {reader.cardNumber}
@@ -155,7 +155,7 @@ export function LoansTab() {
       },
     },
     {
-      title: 'Số sách',
+      title: <span className="table-nowrap">Số sách</span>,
       dataIndex: 'itemCount',
       key: 'itemCount',
       align: 'right',
@@ -198,7 +198,7 @@ export function LoansTab() {
         dataSource={items}
         loading={isLoading}
         onChange={handleTableChange}
-        scroll={{ x: 'max-content' }}
+        scroll={{ x: true }}
         expandable={{
           expandedRowKeys,
           onExpand: handleExpandRow,
