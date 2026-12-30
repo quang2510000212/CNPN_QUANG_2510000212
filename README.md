@@ -31,6 +31,6 @@ docker compose up -d --build
 - Tạo dữ liệu demo, chạy một lần khi hệ thống đang bật (cần Node.js 20 trở lên): `node scripts/du-lieu-demo.mjs`.
 - Chạy riêng từng phần khi phát triển: `backend/README.md`, `frontend/README.md`.
 
-Tài liệu (hướng dẫn sử dụng, vận hành, kết quả kiểm thử, nghiệm thu): [Confluence](https://hutech-team-zrrxvogn.atlassian.net/wiki/spaces/SD/pages/2982174)
+Tài liệu và thiết kế giao diện: [docs/](docs/README.md). Bản gốc: [Confluence](https://hutech-team-zrrxvogn.atlassian.net/wiki/spaces/SD/pages/2982174) (cần đăng nhập).
 
 Jira: [CQ2](https://hutech-team-zrrxvogn.atlassian.net/jira/software/projects/CQ2/summary)
